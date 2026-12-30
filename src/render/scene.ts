@@ -1,0 +1,496 @@
+import { speciesById, type Species } from '../config/fish';
+import type { GameEvent, Session } from '../game/session';
+import type { Input } from '../game/input';
+import { makeRng } from '../rules/rng';
+import type { Light, RGB } from './light';
+import type { Renderer, Ring, WaterState } from './renderer';
+
+const CREAM: RGB = [0.98, 0.94, 0.82];
+const RED: RGB = [0.88, 0.3, 0.2];
+const LAMP: RGB = [1, 0.76, 0.4];
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
+const outBack = (x: number) => { const t = clamp(x) - 1; return 1 + 2.1 * t ** 3 + 1.1 * t ** 2; };
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const mix3 = (a: RGB, b: RGB, t: number): RGB => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+
+interface Bit { x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; kind: 0 | 1 | 2 | 3; g: number; col: RGB; a: number }
+type Pt = [number, number];
+
+/** How far below the horizon something at this distance sits, 0..1. */
+export const depthOf = (dist: number) => Math.min(0.78, 3.2 / (dist + 0.4));
+
+export class Scene {
+  time = 0;
+  calm = 0;
+  dim = 0;
+  gauge: 'arc' | 'ring' = 'arc';
+  revealStyle: 'paint' | 'lamp' = 'paint';
+  reducedMotion = false;
+  private rings: Ring[] = [];
+  private bits: Bit[] = [];
+  private r = makeRng(4242);
+  private rodBack = 0;
+  private bend = 0;
+  private bendV = 0;
+  private side = 0;
+  private raise = 0;
+  private aside = 0;
+  private lean = 0;
+  private whip = -9;
+  private shake = 0;
+  private hookFlash = 0;
+  private gaugeOn = 0;
+  private leap = -9;
+  private leapAt = { x: 0, s: 0.3 };
+  private lastDrip = 0;
+  private departing: { sp: Species; t: number; w: number; x: number } | null = null;
+  private shadow = { x: 0, s: 0.3, len: 0.1, dark: 0, dx: 1, dy: 0 };
+  private wander = { x: -0.9, s: 0.24, on: false, dir: 1 };
+  private heron = { here: true, flip: false, a: 1, next: 40 };
+  private cloud = 0;
+  private beacon = 0;
+  private tip: Pt = [0, 0];
+  private bob: Pt = [0, 0];
+  private fishPrevX = 0;
+
+  constructor(private R: Renderer, private session: () => Session, private input: Input) {}
+
+  toScreen(x: number, s: number): Pt {
+    const R = this.R;
+    return [R.w / 2 + x * R.w * (0.5 + 0.7 * s), R.horizon + s * (R.h - R.horizon)];
+  }
+  /** Water shader coordinates for a point in play. */
+  private toLake(x: number, s: number) {
+    return x * (0.5 + 0.7 * s);
+  }
+
+  private ring(power: number, x = this.session().x, s = depthOf(this.session().dist)) {
+    this.rings.push({ x: this.toLake(x, s), s, age: 0, power });
+    if (this.rings.length > 8) this.rings.shift();
+  }
+  private spray(n: number, power: number, at: Pt = this.bob, col?: RGB) {
+    const s = clamp((at[1] - this.R.horizon) / (this.R.h - this.R.horizon), 0.1, 1), L = this.R.light;
+    const k = 0.35 + s;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (this.r() - 0.5) * 1.9, v = (60 + this.r() * 190) * power * k;
+      this.bits.push({ x: at[0] + (this.r() - 0.5) * 14 * k, y: at[1], vx: Math.cos(a) * v * 0.7, vy: Math.sin(a) * v, age: 0, life: 0.5 + this.r() * 0.6 * power, size: (3 + this.r() * 8 * power) * k, kind: this.r() < 0.5 ? 0 : 3, g: 420 * k, col: col ?? mix3(L.skyLow, L.glint, this.r()), a: 0.9 });
+    }
+  }
+
+  on(e: GameEvent) {
+    const s = this.session();
+    switch (e.type) {
+      case 'cast': this.whip = this.time; this.heronNudge(); break;
+      case 'plop': this.updateBob(); this.ring(1); this.spray(9, 0.55); break;
+      case 'twitch': this.ring(0.45); break;
+      case 'nibble': this.ring(e.species.nibble === 'lean' ? 0.12 : 0.3 + e.strength); break;
+      case 'bite': this.ring(1); this.spray(e.species.size === 'small' ? 5 : 12, e.species.size === 'large' ? 0.9 : 0.5); break;
+      case 'spook': this.ring(0.6); break;
+      case 'missed': this.ring(0.7); break;
+      case 'hook': this.hookFlash = 1; this.shake = e.species.size === 'large' ? 1 : e.species.size === 'medium' ? 0.45 : 0; this.spray(8, 0.7); this.ring(0.9); break;
+      case 'tell': this.ring(0.8); break;
+      case 'move': {
+        if (e.kind === 'run' || e.kind === 'haul' || e.kind === 'dive') { this.ring(1); this.spray(e.kind === 'haul' ? 26 : 14, e.kind === 'haul' ? 1.1 : 0.8); this.shake = Math.max(this.shake, e.kind === 'haul' ? 0.9 : 0.35); }
+        if (e.kind === 'shake' && s.hooked?.species.id === 'pike') { this.leap = this.time; this.leapAt = { x: s.x, s: depthOf(s.dist) }; this.spray(24, 1.1); this.ring(1); }
+        break;
+      }
+      case 'tug': this.ring(0.6); this.shake = Math.max(this.shake, 0.2); break;
+      case 'lost': this.ring(1); this.spray(e.how === 'snapped' ? 16 : 7, 0.8); this.shake = e.how === 'snapped' ? 0.6 : 0; this.bendV = -9; break;
+      case 'landing': this.ring(1); this.spray(e.species.size === 'small' ? 14 : 44, e.species.size === 'large' ? 1.7 : 1); break;
+      case 'letgo': this.departing = { sp: e.species, t: 0, w: this.fishW(e.species), x: 0 }; break;
+      case 'quiet':
+        if (e.on) this.wander = { x: -0.95 * (this.wander.dir = this.r() < 0.5 ? 1 : -1), s: 0.2, on: true, dir: this.wander.dir };
+        break;
+    }
+  }
+
+  /** The heron only ever moves when you are busy. */
+  private heronNudge() {
+    if (this.time < this.heron.next) return;
+    this.heron.next = this.time + 45 + this.r() * 60;
+    const roll = this.r();
+    if (roll < 0.35) this.heron.here = !this.heron.here;
+    else this.heron.flip = !this.heron.flip;
+  }
+
+  private fishW(sp: Species) {
+    const kg = this.session().caught?.kg ?? sp.weight.typical;
+    return sp.length * this.R.w * Math.cbrt(kg / sp.weight.typical);
+  }
+
+  private updateBob() {
+    const s = this.session();
+    if (s.phase === 'air') {
+      const f = s.flight, d = mix(3, s.castDist, f), k = depthOf(d), p = this.toScreen(s.x * f, k), start = this.tip;
+      const arc = Math.sin(Math.PI * Math.pow(f, 0.8)) * this.R.h * (0.1 + 0.16 * s.castPower);
+      const j = ease(f * 3);
+      this.bob = [mix(start[0], p[0], j), mix(start[1], p[1], j) - arc];
+    } else this.bob = this.toScreen(s.x, depthOf(s.dist));
+  }
+
+  update(dt: number) {
+    const s = this.session(), R = this.R;
+    this.time += dt;
+    this.calm += (s.quiet - this.calm) * Math.min(1, dt * 2);
+    for (const r of this.rings) r.age += dt;
+    this.rings = this.rings.filter((r) => r.age < 4);
+    for (const b of this.bits) { b.age += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+    this.bits = this.bits.filter((b) => b.age < b.life);
+
+    const f = s.phase === 'fight' ? s.fight : null;
+    const heavy = f ? (s.hooked!.species.size === 'large' ? 1 : s.hooked!.species.size === 'medium' ? 0.5 : 0.15) : 0;
+
+    // Rod: a spring that chases the tension on the line.
+    const want = f ? 0.18 + f.tension * 0.95 + (f.tell ? 0.12 : 0) : s.phase === 'bite' ? 0.26 : s.phase === 'landing' ? 0.75 * (1 - s.t) : s.dip * 0.12;
+    this.bendV += ((want - this.bend) * 210 - this.bendV * 17) * dt;
+    this.bend += this.bendV * dt;
+    const back = this.input.aiming ? 0.55 + 0.45 * this.input.load : 0;
+    this.rodBack += (back - this.rodBack) * Math.min(1, dt * (this.input.aiming ? 12 : 9));
+    const sideWant = f ? f.x * 1.1 + (f.dir * (f.move.side ?? 0)) * 0.3 : s.phase === 'ready' ? 0 : s.x * 0.4;
+    this.side += (sideWant - this.side) * Math.min(1, dt * 4);
+    this.lean += ((f && s.holding ? 1 : 0) - this.lean) * Math.min(1, dt * 7);
+    this.raise += ((f || s.phase === 'landing' ? 1 : s.phase === 'bite' ? 0.25 : 0) - this.raise) * Math.min(1, dt * 7);
+    this.aside += ((s.phase === 'reveal' ? 1 : 0) - this.aside) * Math.min(1, dt * 5);
+    this.shake = Math.max(0, this.shake - dt * 1.7);
+    this.hookFlash = Math.max(0, this.hookFlash - dt * 2.4);
+    this.gaugeOn += ((f ? 1 : 0) - this.gaugeOn) * Math.min(1, dt * (f ? 9 : 5));
+
+    // Camera leans in on a heavy fish.
+    const focus = f ? heavy * (0.05 + 0.05 * clamp(f.tension)) : 0;
+    const v = R.view, still = this.reducedMotion ? 0 : 1;
+    v.zoom += (1 + focus * still - v.zoom) * Math.min(1, dt * 2.5);
+    const j = this.shake * this.shake * 0.006 * still;
+    v.x = Math.sin(this.time * 61) * j - this.side * (v.zoom - 1) * 0.5;
+    v.y = Math.cos(this.time * 53) * j + (v.zoom - 1) * 0.12;
+    const revealing = s.phase === 'reveal' || (s.phase === 'landing' && s.t > 0.45);
+    const dimWant = revealing ? 0.62 : f ? heavy * 0.2 : 0;
+    this.dim += (dimWant - this.dim) * Math.min(1, dt * (revealing ? 6 : 2));
+
+    this.updateBob();
+
+    // Something at the end of the line.
+    const sh = this.shadow;
+    if (f) {
+      const len = s.hooked!.species.length, k = depthOf(s.dist);
+      const vx = (f.x - this.fishPrevX) / Math.max(dt, 0.001);
+      this.fishPrevX = f.x;
+      sh.x = this.toLake(f.x, k);
+      sh.s = k + 0.02;
+      sh.len = Math.max(0.03, Math.min(len, 1.5) * (0.12 + k * 0.42));
+      sh.dark += ((f.move.kind === 'dive' ? 0.12 : f.move.kind === 'still' ? 0.3 : clamp(0.3 + (k - 0.12) * 1.7, 0.26, 0.86)) - sh.dark) * Math.min(1, dt * 3);
+      const ax = clamp(vx * 9, -1, 1), ay = f.pull > 0.5 ? -0.55 : 0.35, l = Math.hypot(ax, ay) || 1;
+      sh.dx += (ax / l - sh.dx) * Math.min(1, dt * 3);
+      sh.dy += (ay / l - sh.dy) * Math.min(1, dt * 3);
+      if (this.time - this.lastDrip > (f.pull > 0.55 ? 0.28 : 0.7)) { this.lastDrip = this.time; this.ring(0.35 + f.pull * 0.5); if (f.hard) this.spray(4, 0.5); }
+    } else if (this.departing) {
+      const d = this.departing;
+      d.t += dt;
+      if (d.t - dt < 0.55 && d.t >= 0.55) { const p = this.toScreen(0, 0.68); this.spray(d.sp.size === 'large' ? 40 : 14, d.sp.size === 'large' ? 1.4 : 0.8, p); this.ring(1, 0, 0.68); }
+      const k = clamp((d.t - 0.6) / 2.6);
+      const wig = Math.sin(d.t * 3) * 0.03;
+      sh.x = wig + k * k * 0.12; sh.s = mix(0.66, 0.24, Math.pow(k, 0.8)); sh.len = d.sp.length * (0.12 + sh.s * 0.42); sh.dark = d.t < 0.6 ? 0 : 0.8 * (1 - k); sh.dx = 0.25; sh.dy = -0.97;
+      if (d.t > 3.2) { this.departing = null; sh.dark = 0; }
+    } else if (this.wander.on) {
+      const w = this.wander;
+      w.x += w.dir * dt * 0.034;
+      sh.x = w.x; sh.s = 0.2 + 0.05 * Math.sin(w.x * 3); sh.len = 0.21; sh.dx = w.dir; sh.dy = 0.08; sh.dark = 0.5 * this.calm;
+      if (Math.abs(w.x) > 1 || !s.quietOn) w.on = false;
+    } else sh.dark = Math.max(0, sh.dark - dt * 1.4);
+
+    const id = s.hooked?.species.id;
+    this.beacon += ((id === 'lantern' && (f || s.phase === 'bite') ? 0.75 : 0) - this.beacon) * Math.min(1, dt * 2.5);
+    this.cloud += ((id === 'sexton' && f && f.move.kind === 'still' ? 0.75 : 0) - this.cloud) * Math.min(1, dt * 1.2);
+    this.heron.a += ((this.heron.here && this.calm < 0.5 ? 1 : 0) - this.heron.a) * Math.min(1, dt * 1.5);
+
+    // Motes: pollen in the gold, fireflies in the dark.
+    const L = R.light;
+    if (this.r() < dt * (L.dark > 0.7 ? 0.7 : 1.1) * (1 - this.calm)) {
+      const night = L.dark > 0.5;
+      this.bits.push({ x: this.r() * R.w, y: R.horizon + this.r() * R.h * 0.42, vx: (this.r() - 0.4) * 9, vy: -2 - this.r() * 5, age: 0, life: 4 + this.r() * 4, size: night ? 5 : 3 + this.r() * 2, kind: 1, g: 0, col: night ? [0.92, 0.95, 0.5] : L.glint, a: night ? 0.75 : 0.4 });
+    }
+  }
+
+  private drawFar(L: Light) {
+    const R = this.R, W = R.w, w = Math.max(W * 1.25, 460), h = w * R.ratio('shore'), H = R.horizon;
+    const sw = Math.max(17, W * 0.047), sH = sw * R.ratio('steeple');
+    R.draw('steeple', { x: W * 0.755, y: H - sH * 0.44, w: sw, low: mix3(L.shoreDark, L.skyLow, 0.22), high: mix3(L.shoreLit, L.skyLow, 0.35), fog: 0.35 + L.mist * 0.5 });
+    R.draw('shore', { x: W * 0.245 - (392 / 1500 - 0.5) * w, y: H - h * 0.47, w, low: mix3(L.shoreDark, L.hills, 0.12), high: L.shoreLit, fog: 0.12 + L.mist * 0.6 });
+    // Its smoke never drifts. The house itself is always dark.
+  }
+
+  private rod(): { pts: Pt[]; width: (t: number) => number } {
+    const R = this.R, s = this.session(), W = R.w, H = R.h, len = Math.min(H * 0.5, W * 1.08);
+    const since = this.time - this.whip;
+    // Load back, snap forward past the rest angle, settle.
+    const whip = since < 0.7 ? -0.62 * Math.exp(-since * 6) * Math.cos(since * 13) : 0;
+    let a = -1.98 + this.rodBack * 0.62 + whip + this.side * 0.3 + this.lean * 0.13 + this.raise * 0.42 + this.aside * 0.5;
+    a += Math.sin(this.time * 0.9) * 0.006;
+    const base: Pt = [W * (0.86 + this.side * 0.05 + this.aside * 0.3), H + 26 - this.lean * 10];
+    const n = 20, seg = len / n, pts: Pt[] = [base];
+    // Bend towards wherever the line is pulling.
+    const mid: Pt = [base[0] + Math.cos(a) * len, base[1] + Math.sin(a) * len];
+    const to = Math.atan2(this.bob[1] - mid[1], this.bob[0] - mid[0]);
+    let turn = to - a;
+    while (turn > Math.PI) turn -= Math.PI * 2;
+    while (turn < -Math.PI) turn += Math.PI * 2;
+    const loaded = s.phase === 'ready' || s.phase === 'air' ? 0 : 1;
+    // Always bows at least a little, or a fish straight ahead would look weightless.
+    let bend = this.bend * loaded * clamp(Math.min(turn, -1.15), -2.3, 0) * 1.25;
+    bend += this.rodBack * 0.35 + (since < 0.5 ? whip * -1.1 : 0);
+    let x = base[0], y = base[1], ang = a;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      ang += bend * (0.25 + 2.25 * t * t) / n;
+      x += Math.cos(ang) * seg; y += Math.sin(ang) * seg;
+      pts.push([x, y]);
+    }
+    return { pts, width: (t) => mix(9, 1.6, Math.pow(t, 0.7)) };
+  }
+
+  private linePts(): Pt[] {
+    const s = this.session(), a = this.tip, b = this.bob, n = 26, pts: Pt[] = [];
+    const f = s.fight, tight = s.phase === 'fight' && f ? clamp((f.tension - 0.05) / 0.35) : s.phase === 'air' ? 0.75 : s.phase === 'bite' ? 0.6 : 0.12;
+    const drop = Math.hypot(a[0] - b[0], a[1] - b[1]) * 0.34 * (1 - tight);
+    const hum = s.phase === 'fight' && f && f.tension > 0.7 ? (f.tension - 0.7) * 9 : 0;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, sag = 4 * t * (1 - t);
+      pts.push([mix(a[0], b[0], t) + Math.sin(t * 15 + this.time * 90) * hum * sag * 0.6, mix(a[1], b[1], t) + sag * drop + (1 - tight) * Math.sin(this.time * 1.3 + t * 4) * 2 * sag]);
+    }
+    return pts;
+  }
+
+  render(dt: number) {
+    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, t = this.time;
+    const dockH = W * R.ratio('dock'), dockTop = H - dockH;
+    const lampSwing = Math.sin(t * 1.1) * 0.035 + Math.sin(t * 0.43) * 0.02;
+    const lampW = W * 0.112, hook: Pt = [W * (282 / 1200), dockTop + dockH * (156 / 860)];
+    const flick = 0.94 + 0.04 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 12.7);
+    // The lamp burns lower when the lake goes quiet.
+    R.lampPower = L.lamp * flick * (1 - 0.5 * this.calm);
+    R.lampPos = [hook[0], hook[1] + lampW * 0.9];
+
+    const bs = depthOf(s.dist);
+    const cl = this.cloud, sh = this.shadow;
+    const ws: WaterState = {
+      calm: this.calm, rings: this.rings,
+      shadow: { ...sh },
+      beacon: { x: sh.x, s: sh.s || bs, r: 0.09 + bs * 0.12, power: this.beacon },
+      cloud: { x: sh.x, s: sh.s, r: 0.2, power: cl },
+      windowX: 0.245 - 0.5 - (13 / 1500) * Math.max(1.25, 460 / W),
+    };
+    R.background(t, dt, ws, () => this.drawFar(L));
+    R.begin(this.dim * 0.8);
+    const veil = (c: RGB): RGB => mix3(c, L.ink, this.dim * 0.7);
+    const tint = veil(L.ambient);
+
+    // Heron on its post, and what the water makes of it.
+    const hp = this.toScreen(0.42, 0.2), hw = W * 0.105, hh = hw * R.ratio('heron');
+    const hopt = { x: hp[0], w: hw, tint: mix3(tint, L.skyLow, 0.12), flat: true, flip: this.heron.flip };
+    R.draw('heronpost', { ...hopt, flip: false, y: hp[1] - hh * 0.43, h: hh });
+    if (this.heron.a > 0.02) {
+      R.draw('heron', { ...hopt, y: hp[1] - hh * 0.43, h: hh, alpha: this.heron.a });
+      R.draw('heron', { ...hopt, y: hp[1] + hh * 0.47, h: -hh, alpha: this.heron.a * 0.26, swim: t * 1.4, swimAmp: 0.06 });
+    }
+    R.draw('heronpost', { ...hopt, flip: false, y: hp[1] + hh * 0.47, h: -hh, alpha: 0.26, swim: t * 1.4, swimAmp: 0.06 });
+
+    // The leap.
+    const lt = t - this.leap;
+    if (lt < 0.85 && s.hooked) {
+      const p = this.toScreen(this.leapAt.x, this.leapAt.s), k = lt / 0.85, w = W * s.hooked.species.length * (0.24 + this.leapAt.s * 0.55);
+      R.draw(s.hooked.species.id, { x: p[0] + (k - 0.5) * w * 0.5, y: p[1] - Math.sin(k * Math.PI) * w * 0.55, w, rot: mix(0.95, -0.75, k), swim: t * 22, swimAmp: 0.05, tint, alpha: clamp(Math.min(k, 1 - k) * 9), flip: true });
+      if (k > 0.86 && this.lastDrip < t - 0.1) { this.lastDrip = t; this.spray(20, 1, p); this.ring(1); }
+    }
+
+    this.drawRings();
+    // What is on the line, or passing, or leaving. Vague far out, unmistakable near the dock.
+    if (sh.dark > 0.02) {
+      const w = sh.len * W * 2.1, flat = 0.5, dl = Math.hypot(sh.dx, sh.dy * flat) || 1, grip = s.phase === 'fight' ? w * 0.43 : 0;
+      // The hook is in its mouth, so the body trails out from the line.
+      const p: Pt = [W / 2 + sh.x * W - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
+      const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
+      R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
+    }
+    const reedSway = (0.02 + 0.018 * Math.sin(t * 0.7) + 0.008 * Math.sin(t * 1.9)) * (1 - this.calm * 0.9);
+    const rw = Math.min(W * 0.42, H * 0.2), rh = rw * R.ratio('reeds');
+    R.draw('reeds', { x: W * 0.93, y: H - rh * 0.32, w: rw * 0.8, h: rh * 0.8, flip: true, sway: -reedSway, tint: mix3(tint, L.deep, 0.15), flat: true });
+    R.draw('reeds', { x: rw * 0.36, y: H - rh * 0.44, w: rw, h: rh, sway: reedSway, tint });
+
+    // Bobber.
+    const rod = this.rod();
+    this.tip = rod.pts[rod.pts.length - 1]!;
+    if (s.phase === 'ready' || s.phase === 'landing') this.bob = s.phase === 'ready' ? [this.tip[0] + Math.sin(t * 1.7) * 3, this.tip[1] + H * 0.075] : this.bob;
+    this.updateBobIfOut();
+    const bz = s.phase === 'ready' ? 0.62 : s.phase === 'air' ? mix(0.62, 0.32 + bs, s.flight) : 0.32 + bs;
+    const bw = W * 0.052 * bz, bh = bw * R.ratio('bobber');
+    const showLine = s.phase !== 'landing' && s.phase !== 'reveal' && s.phase !== 'lost';
+    if (showLine && s.phase !== 'fight') {
+      const sink = s.dip * bh * 0.85, bobble = s.phase === 'wait' ? Math.sin(t * 2.1) * 1.4 * bz * (1 - this.calm * 0.85) : 0;
+      if (s.phase === 'wait' || s.phase === 'bite') R.draw('bobber', { x: this.bob[0], y: this.bob[1] + bh * 0.42, w: bw, h: -bh * 0.8, alpha: 0.28 * (1 - s.dip), tint, swim: t * 3, swimAmp: 0.05 });
+      const tilt = s.phase === 'wait' ? s.lean * 0.6 + Math.sin(t * 1.3) * 0.06 * (1 - this.calm) : s.phase === 'air' ? t * 9 : 0;
+      if (s.dip < 0.92) R.draw('bobber', { x: this.bob[0], y: this.bob[1] - bh * 0.2 + sink + bobble, w: bw, h: bh * (1 - s.dip * 0.55), rot: tilt, tint: mix3(tint, CREAM, 0.35 * (1 - this.dim)), alpha: clamp((0.95 - s.dip) * 6), glow: 0.35 });
+      // A bright cue the moment it goes under.
+      if (s.phase === 'bite') {
+        const k = (s.t * 1.7) % 1;
+        const pts: Pt[] = []; for (let i = 0; i <= 30; i++) { const a = (i / 30) * Math.PI * 2; pts.push([this.bob[0] + Math.cos(a) * (12 + k * 34), this.bob[1] + Math.sin(a) * (5 + k * 14)]); }
+        R.strip(pts, () => 2.4, L.dark > 0.5 ? CREAM : [1, 1, 0.95], () => 0.85 * (1 - k));
+      }
+    }
+
+    this.drawBits();
+    R.draw('dock', { x: W / 2, y: H - dockH / 2, w: W * 1.004, tint });
+    const steam = (0.25 + 0.75 * L.dark) * (1 - this.dim);
+    for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; R.dab(3, W * 0.277 + Math.sin(k * 5 + i) * 5 * (0.4 + k), H - dockH * 0.342 - k * 34, 8 + k * 15, 13 + k * 17, k * 2 + i, L.skyLow, 0.16 * steam * Math.sin(k * Math.PI)); }
+    if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.42, LAMP, 0.3 * R.lampPower * (1 - this.dim * 0.7));
+    R.draw('lamp', { x: hook[0], y: hook[1] + lampW * R.ratio('lamp') * 0.48, w: lampW, rot: lampSwing, pivot: [0, -lampW * 0.75], tint, glow: clamp(L.lamp * 1.1) * (1 - this.dim * 0.4) });
+    if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.09, [1, 0.93, 0.72], 0.6 * R.lampPower);
+
+    // Line, then rod.
+    if (showLine) {
+      const f = s.fight, hot = s.phase === 'fight' && f ? ease((f.tension - f.spec.band[1] + 0.12) / 0.2) : 0;
+      const col = mix3(mix3(CREAM, L.glint, 0.4), RED, hot);
+      const base = s.phase === 'fight' ? 0.95 : 0.6;
+      const w = s.phase === 'fight' ? 1.7 + hot * 0.9 : 1.1;
+      const pts = s.phase === 'ready' ? [this.tip, [this.bob[0], this.bob[1] - bh * 0.5] as Pt] : this.linePts();
+      R.strip(pts, () => w, veil(col), (q) => base * (1 - 0.3 * q));
+    }
+    const wood = veil(mix3([0.42, 0.26, 0.15], L.ink, 0.25 + 0.35 * L.dark)), hi = veil(mix3([0.86, 0.66, 0.4], L.ink, 0.45 * L.dark));
+    R.strip(rod.pts, (q) => rod.width(q) + 1.4, mix3(wood, [0, 0, 0], 0.45), () => 1);
+    R.strip(rod.pts, rod.width, wood, () => 1);
+    R.strip(rod.pts.map(([x, y]) => [x - 1.2, y - 0.6] as Pt), (q) => rod.width(q) * 0.3, hi, (q) => 0.8 - q * 0.3);
+    for (const i of [5, 9, 13, 17]) { const [x, y] = rod.pts[i]!; R.dab(1, x, y, 7 - i * 0.2, 5, 0.4, hi, 0.9); }
+
+    if (this.gaugeOn > 0.02 && s.hooked) this.drawGauge();
+    this.drawCatch(dt);
+    R.flush();
+  }
+
+  private updateBobIfOut() {
+    const p = this.session().phase;
+    if (p !== 'ready') this.updateBob();
+  }
+
+  /** Ripples as broken, brushed ellipses: light on the far lip, dark on the near one. */
+  private drawRings() {
+    const R = this.R, L = R.light;
+    for (const r of this.rings) {
+      const life = r.age / 2.6;
+      if (life >= 1) continue;
+      const cx = R.w / 2 + r.x * R.w, cy = R.horizon + r.s * (R.h - R.horizon), k = 0.3 + r.s * 1.5;
+      for (let n = 0; n < 2; n++) {
+        const age = r.age - n * 0.28;
+        if (age <= 0) continue;
+        const rx = (5 + 52 * Math.pow(age, 0.72)) * k * (0.6 + 0.4 * r.power), ry = rx * (0.2 + 0.22 * r.s), a = r.power * (1 - life) ** 1.5 * (n ? 0.45 : 0.85);
+        const arc = (a0: number, a1: number, col: RGB, al: number, w: number) => {
+          const pts: Pt[] = [];
+          for (let i = 0; i <= 14; i++) { const q = mix(a0, a1, i / 14); pts.push([cx + Math.cos(q) * rx, cy + Math.sin(q) * ry]); }
+          R.strip(pts, (q) => w * k * Math.sin(Math.PI * clamp(q, 0.06, 0.94)), col, () => al);
+        };
+        arc(3.35, 6.05, L.glint, a * 0.8, 3.4); arc(0.35, 2.75, L.glint, a * 0.65, 4.2);
+        arc(0.15, 2.95, L.deep, a * 0.45, 7);
+      }
+    }
+  }
+
+  private drawBits() {
+    const R = this.R;
+    for (const b of this.bits) {
+      const k = b.age / b.life, slow = b.g === 0;
+      const a = b.a * (slow ? Math.sin(k * Math.PI) * (0.55 + 0.45 * Math.sin(b.age * 3 + b.size * 9)) : 1 - k * k);
+      const len = slow ? 1 : 1 + Math.min(1.6, Math.hypot(b.vx, b.vy) / 160);
+      if (slow && b.a > 0.6) R.glow(b.x, b.y, 11, b.col, a * 0.5);
+      R.dab(b.kind, b.x, b.y, b.size * len * (1 - 0.4 * k), b.size * (1 - 0.4 * k), slow ? 0 : Math.atan2(b.vy, b.vx), b.col, a);
+    }
+  }
+
+  /** Tension as a painted arc. Pale is safe, red is not. */
+  private drawGauge() {
+    const R = this.R, s = this.session(), f = s.fight, W = R.w, on = this.gaugeOn;
+    if (!f) return;
+    const [lo, hi] = f.spec.band, max = 1.1;
+    const ring = this.gauge === 'ring';
+    const cx = ring ? this.bob[0] : W / 2, cy = ring ? this.bob[1] : R.h * 0.855, r = ring ? W * 0.1 : Math.min(W * 0.27, R.h * 0.15);
+    const a0 = ring ? Math.PI * 0.8 : Math.PI * 1.14, a1 = ring ? Math.PI * 2.2 : Math.PI * 1.86;
+    const at = (v: number, rr: number): Pt => { const a = mix(a0, a1, clamp(v / max)); return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
+    const arc = (v0: number, v1: number, rr: number) => { const pts: Pt[] = []; for (let i = 0; i <= 22; i++) pts.push(at(mix(v0, v1, i / 22), rr)); return pts; };
+    const k = ring ? 0.6 : 1, hot = ease((f.tension - hi + 0.1) / 0.16), cold = ease((lo + 0.06 - f.tension) / 0.12);
+    const saved = R.batchPar;
+    R.flush();
+    R.batchPar = 0;
+    R.strip(arc(0, max, r), () => 25 * k, [0.04, 0.08, 0.09], () => 0.5 * on);
+    R.strip(arc(0, lo - 0.012, r), () => 7 * k, [0.55, 0.68, 0.72], () => (0.55 + cold * 0.45) * on);
+    R.strip(arc(lo + 0.012, hi - 0.012, r), () => 13 * k, CREAM, () => (0.88 - hot * 0.35) * on);
+    R.strip(arc(hi + 0.012, max, r), () => (7 + hot * 5) * k, RED, () => (0.7 + hot * 0.3) * on);
+    // Frayed line eats into the safe band from the right.
+    if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13 * k, mix3(RED, [0.45, 0.1, 0.08], 0.3), () => 0.85 * on);
+    const jx = hot > 0.4 && !this.reducedMotion ? Math.sin(this.time * 80) * 1.6 * hot : 0;
+    const p = at(f.tension, r), q = at(f.tension, r - 19 * k), o = at(f.tension, r + 16 * k), c = hot > 0.5 ? [1, 0.55, 0.4] as RGB : [1, 1, 0.97] as RGB;
+    R.glow(p[0] + jx, p[1], 30 * k, c, 0.5 * on);
+    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 9 * k, [0.05, 0.09, 0.1], () => 0.8 * on);
+    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 5.5 * k, c, () => on);
+    R.flush();
+    R.batchPar = saved;
+  }
+
+  /** The fish coming up, the reveal, and letting it go. */
+  private drawCatch(_dt: number) {
+    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, cy = H * 0.4, t = this.time;
+    if (this.departing && this.departing.t < 0.6) {
+      const d = this.departing, k = ease(d.t / 0.58), w = Math.min(d.w, W * 1.05) * mix(1, 0.34, k), p = this.toScreen(0, 0.7);
+      R.draw(d.sp.id, { x: W / 2, y: mix(cy, p[1], k * k), w, rot: mix(0, -0.7, k), swim: t * 14, swimAmp: 0.04, tint: L.ambient, alpha: 1 - ease((k - 0.85) / 0.15), par: 0 });
+      return;
+    }
+    const sp = s.hooked?.species;
+    if (!sp || (s.phase !== 'landing' && s.phase !== 'reveal')) return;
+    const kg = s.hooked!.kg, full = sp.length * W * Math.cbrt(kg / sp.weight.typical), huge = full > W * 1.25;
+    const rise = s.phase === 'landing' ? s.t : 1, r = s.phase === 'reveal' ? s.t : 0;
+    const pale = mix3(L.skyLow, L.glint, 0.35);
+
+    // Backlight: loose strokes of pale paint behind the shape.
+    const g = s.phase === 'reveal' ? 1 : ease((rise - 0.45) / 0.55);
+    R.flush();
+    R.batchPar = 0;
+    if (g > 0) {
+      const gr = W * (huge ? 0.95 : clamp(0.42 + full / W * 0.35, 0.42, 0.72)) * outBack(g);
+      R.glow(W / 2, cy, gr * 1.15, pale, 0.55 * g);
+      const rr = makeRng(77);
+      const n = 46;
+      for (let i = n; i > 0; i--) {
+        // Sunflower spacing keeps the pool of light even; strokes thin out at the rim.
+        const q = Math.sqrt(i / n), a = i * 2.39996, d = q * gr * 0.8, sz = gr * (0.42 - 0.16 * q) * (0.8 + rr() * 0.4);
+        R.dab(2, W / 2 + Math.cos(a) * d * 1.05 + Math.sin(t * 0.5 + i) * 2, cy + Math.sin(a) * d * 0.62, sz * 1.9, sz * 0.62, (rr() - 0.5) * 0.24, mix3(pale, L.cloudShade, q * 0.3 + rr() * 0.12), (0.34 - 0.2 * q) * g);
+      }
+    }
+    R.flush();
+
+    // From the water to eye level.
+    const start = this.toScreen(s.x, 0.7), up = outBack(rise / 0.95);
+    let x = mix(start[0], W / 2, ease(rise)), y = mix(start[1] + 30, cy, up), w = full * mix(0.4, 1, ease(rise)), rot = mix(1.15, 0, ease(rise * 1.1));
+    let paint = this.revealStyle === 'paint' ? clamp((r - 0.35) / (sp.size === 'small' ? 0.55 : 1.05)) : 1, dir = 0, dark = this.revealStyle === 'lamp' ? 1 - ease((r - 0.4) / 0.9) : 0;
+    if (huge) {
+      // Too big for the screen. Travel along it from the tail, meet its eye, then step back.
+      const pan = ease((r - 0.25) / 2.7), stepBack = ease((r - 3.5) / 1.1), scale = mix(1, (W * 0.94) / full, stepBack);
+      w = full * mix(0.4, 1, ease(rise)) * scale;
+      const tailView = W / 2 - full * 0.34, headView = W / 2 + full * 0.36;
+      x = mix(mix(tailView, headView, pan), W / 2, stepBack);
+      if (s.phase === 'landing') x = mix(start[0], tailView, ease(rise));
+      if (this.revealStyle === 'paint') { paint = clamp((r - 0.5) / 2.7); dir = 1; }
+    }
+    y += Math.sin(t * 1.2) * 3;
+    const tint: RGB = mix3([1, 1, 1], L.ambient, 0.25).map((v) => v * (1 - dark)) as unknown as RGB;
+    R.draw(sp.id, { x, y, w, rot, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint });
+    // Drips.
+    if (r < 2.5 && this.r() < 0.25) this.bits.push({ x: x + (this.r() - 0.5) * Math.min(w, W) * 0.8, y: y + w * 0.1, vx: 0, vy: 20, age: 0, life: 0.7, size: 4, kind: 0, g: 500, col: pale, a: 0.8 });
+    if (sp.id === 'lantern') { const k = s.phase === 'landing' ? 0.9 : mix(0.9, 0.45, ease(r - 1)); R.glow(x - w * 0.27, y + w * 0.02, w * 0.2, [1, 0.84, 0.45], k * (0.85 + 0.15 * Math.sin(t * 2))); }
+    R.flush();
+    this.drawBits();
+    R.flush();
+    R.batchPar = 1;
+  }
+
+  /** For tests: where things are on screen. */
+  probe() {
+    return { bob: this.bob, tip: this.tip };
+  }
+  static species = speciesById;
+}

@@ -1,0 +1,25 @@
+{
+  "name": "strange-waters",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test": "vitest run",
+    "art": "node tools/art/build.mjs",
+    "simulate": "vitest run --config vitest.sim.config.ts",
+    "e2e": "node tools/play/e2e.mjs",
+    "check": "npm run test && npm run build && npm run e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/averia-serif-libre": "^6.0.0"
+  }
+}

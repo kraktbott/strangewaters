@@ -1,0 +1,32 @@
+@font-face { font-family: Averia; font-weight: 400; font-display: swap; src: url('@fontsource/averia-serif-libre/files/averia-serif-libre-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: Averia; font-weight: 700; font-display: swap; src: url('@fontsource/averia-serif-libre/files/averia-serif-libre-latin-700-normal.woff2') format('woff2'); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #101c20; overscroll-behavior: none; }
+body { font: 400 18px/1.4 Averia, Georgia, serif; color: #fbf1d8; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* A tall window onto the lake. On wide screens it stays a portrait picture. */
+#stage { position: fixed; inset: 0; margin: auto; max-width: calc(100dvh * 0.64); background: #1d2f33; overflow: hidden; }
+#lake { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#ui { position: absolute; inset: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); pointer-events: none; text-align: center; }
+#ui > *, #card > * { text-shadow: 0 1px 2px rgb(8 18 22 / .6), 0 0 16px rgb(8 18 22 / .5); }
+#title { position: absolute; top: 11%; width: 100%; font-size: clamp(38px, 11.5vw, 54px); line-height: 1; font-weight: 700; opacity: 0; transition: opacity 1.6s; }
+#title.show { opacity: 1; }
+#hint { position: absolute; top: 24%; width: 100%; padding: 0 24px; font-size: 23px; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+#hint.show { opacity: 1; transform: none; }
+#hint.now { font-size: 34px; font-weight: 700; transition-duration: .08s; }
+#hint.quiet { font-size: 20px; }
+#card { position: absolute; top: 57%; width: 100%; padding: 0 28px; opacity: 0; transform: translateY(10px); transition: opacity .5s, transform .6s; }
+#card.show { opacity: 1; transform: none; }
+#fish { font-size: 36px; line-height: 1.05; font-weight: 700; }
+#weight { font-size: 25px; margin-top: 6px; color: #ffdf9e; }
+#note { font-size: 19px; line-height: 1.35; margin: 12px auto 0; max-width: 20em; text-wrap: balance; }
+#mark { font-size: 17px; margin-top: 10px; color: #ffdf9e; min-height: 1.4em; }
+#after { position: absolute; bottom: 7%; width: 100%; font-size: 18px; opacity: 0; transition: opacity .6s; }
+#after.show { opacity: .92; }
+#mute { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; pointer-events: auto; background: rgb(12 26 30 / .34); border: 0; border-radius: 50%; color: #fbf1d8; opacity: .85; }
+#mute:focus-visible { outline: 3px solid #ffdf9e; }
+#mute .off { display: none; }
+#mute[aria-pressed=true] .on { display: none; }
+#mute[aria-pressed=true] .off { display: inline; }
+#wait { position: absolute; top: 45%; width: 100%; padding: 0 30px; text-align: center; font-size: 21px; transition: opacity .8s; pointer-events: none; }
+#wait.gone { opacity: 0; }
+@media (max-height: 700px) { #fish { font-size: 31px; } #note { font-size: 17.5px; margin-top: 8px; } #card { top: 56%; } }

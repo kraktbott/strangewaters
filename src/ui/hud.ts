@@ -1,0 +1,112 @@
+import { formatWeight } from '../rules/catch';
+import type { GameEvent, Session } from '../game/session';
+import type { Input } from '../game/input';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** Words on the lake. Teaches by doing, then gets out of the way. */
+export class Hud {
+  private hint = $('hint');
+  private card = $('card');
+  private shown = '';
+  private clearAt = Infinity;
+  private learned: Record<string, number>;
+  private now = 0;
+  private lastPhase = '';
+
+  constructor(private session: () => Session, private input: Input, private memory: { learned: Record<string, number>; save(): void }) {
+    this.learned = memory.learned;
+  }
+
+  /** Counts a skill as used. After a few times its hint stops appearing. */
+  private learn(k: string) {
+    this.learned[k] = (this.learned[k] ?? 0) + 1;
+    this.memory.save();
+  }
+  private knows(k: string, n: number) {
+    return (this.learned[k] ?? 0) >= n;
+  }
+
+  private say(text: string, cls = '', seconds = Infinity) {
+    if (this.shown === text + cls) {
+      this.clearAt = this.now + seconds;
+      return;
+    }
+    this.shown = text + cls;
+    if (text) this.hint.textContent = text;
+    this.hint.className = text ? `show ${cls}` : this.hint.className.replace('show', '');
+    this.clearAt = this.now + seconds;
+  }
+
+  showTitle(on: boolean) {
+    $('title').classList.toggle('show', on);
+  }
+
+  on(e: GameEvent) {
+    switch (e.type) {
+      case 'cast':
+        this.learn('cast');
+        this.showTitle(false);
+        this.say('');
+        break;
+      case 'plop':
+        if (!this.knows('hook', 2)) this.say('Wait for it to go under', 'quiet', 6);
+        break;
+      case 'spook':
+        this.say(this.knows('hook', 3) ? '' : 'Too soon. Let it go right under', 'quiet', 2.6);
+        break;
+      case 'bite':
+        this.say(this.knows('hook', 6) ? '' : 'Tap!', 'now');
+        break;
+      case 'missed':
+        this.say(this.session().lostText, 'quiet', 3.4);
+        break;
+      case 'hook':
+        this.learn('hook');
+        this.say(this.knows('land', 3) ? '' : 'Hold to reel', '', 2.5);
+        break;
+      case 'lost':
+        this.say(this.session().lostText, '', 5);
+        break;
+      case 'landing':
+        this.learn('land');
+        if (e.species.size !== 'small') this.learn('battle');
+        this.say('');
+        break;
+      case 'letgo':
+        $('card').classList.remove('show');
+        $('after').classList.remove('show');
+        break;
+    }
+  }
+
+  update(dt: number) {
+    this.now += dt;
+    const s = this.session();
+    if (s.phase === 'ready') {
+      if (this.lastPhase !== 'ready' && this.lastPhase !== '' && this.shown.startsWith(s.lostText) && s.lostText) this.clearAt = Math.min(this.clearAt, this.now + 0.2);
+      if (this.now - 0 > 1.2 && !this.knows('cast', 2) && !this.input.aiming) this.say('Flick up to cast');
+      else if (performance.now() / 1000 - this.input.weakAt < 2) this.say('Flick up to cast', '', 0.5);
+    }
+    if (s.phase === 'fight' && s.fight && !this.knows('battle', 4)) {
+      const f = s.fight, [lo, hi] = f.spec.band;
+      if (s.hooked!.species.size !== 'small') {
+        if ((f.tension > hi || (f.tell && !this.knows('battle', 2))) && s.holding) this.say('Let go!', 'now', 0.5);
+        else if (f.tension < lo + 0.03 && !s.holding && f.time > 0.5) this.say('Reel', 'now', 0.5);
+      } else if (!s.holding && f.time > 0.7) this.say('Hold to reel', '', 0.6);
+    }
+    if (s.phase === 'reveal') {
+      const c = s.caught!, wait = c.species.revealTime;
+      if (s.t > wait * 0.72 && !this.card.classList.contains('show')) {
+        $('fish').textContent = c.species.name;
+        $('weight').textContent = formatWeight(c.kg);
+        $('note').textContent = c.note;
+        $('mark').textContent = c.first ? 'Your first' : c.best ? 'Your heaviest yet' : '';
+        this.card.classList.add('show');
+      }
+      if (s.t > wait + 0.5) $('after').classList.add('show');
+    }
+    if (this.now > this.clearAt) this.say('');
+    this.lastPhase = s.phase;
+  }
+}
