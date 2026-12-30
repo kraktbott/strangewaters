@@ -10,7 +10,7 @@
 All 30 fish, 4 known places and 2 hidden ones, clock, weather, moon, sitting, three baits, the book, papers in bottles, the map with a pencil, each lake drawing its own secrets, and saving on the phone.
 
 ## Broken
-Nothing known. Unproven: speed on a real phone, and the phone's keyboard over the naming box.
+Nothing known. Unproven: speed on a real phone, the phone's keyboard over the naming box, and play at the real link (it needs the owner's sign-in, so only the hosted files were compared, and they match).
 
 ## Next step
 Wait for the owner's word. If approved, do any fixes first, then Milestone 3 (brief, section 12). The story is already planned in `spoilers/story.md`.
