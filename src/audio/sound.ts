@@ -1,5 +1,5 @@
 import type { GameEvent, Session } from '../game/session';
-import type { Light } from '../render/light';
+import type { Sky } from '../render/light';
 import { Ambience, moodFrom } from './ambience';
 import { Effects } from './effects';
 import { lakeEcho, type Ctx } from './kit';
@@ -61,7 +61,15 @@ export class Sound {
     react(this.rig.effects, e, s, this.ctx.currentTime + 0.005);
   }
 
-  update(_dt: number, s: Session, L: Light) {
+  private live() { return this.ctx && this.rig && this.ctx.state === 'running' && !this.muted ? this.rig.effects : null; }
+  ui(name: 'paper' | 'oar' | 'tap' | 'found') {
+    const fx = this.live(), at = (this.ctx?.currentTime ?? 0) + 0.005;
+    if (!fx) return;
+    if (name === 'paper') fx.paper(at); else if (name === 'oar') fx.oar(at); else if (name === 'tap') fx.tick(at, 0, 0.25); else fx.found(at);
+  }
+  thunder(delay: number, power: number) { this.live()?.thunder(this.ctx!.currentTime + delay, power); }
+
+  update(_dt: number, s: Session, L: Sky) {
     if (!this.ctx || !this.rig || this.ctx.state !== 'running' || this.muted) return;
     drive(this.rig, this.ctx.currentTime, AHEAD, s, L, danger(s));
   }
@@ -69,8 +77,8 @@ export class Sound {
 
 export const danger = (s: Session) => (s.phase === 'fight' && s.hooked ? (s.hooked.species.size === 'large' ? 1 : s.hooked.species.size === 'medium' ? 0.45 : 0) : 0);
 
-export function drive(rig: Rig, now: number, ahead: number, s: Session, L: Light, d: number) {
-  rig.ambience.update(now, ahead, moodFrom(L, s.quiet, d));
+export function drive(rig: Rig, now: number, ahead: number, s: Session, L: Sky, d: number) {
+  rig.ambience.update(now, ahead, moodFrom(L, s.quiet, d, s.world.save.spot));
   rig.effects.fight(now, ahead, s.phase === 'fight' ? s.fight : null, s.holding, s.hooked?.species.size ?? null);
 }
 

@@ -125,6 +125,27 @@ export class Effects {
     this.splash(at, sp.size === 'small' ? 0.35 : sp.size === 'medium' ? 0.65 : 1);
     if (sp.size === 'large') this.thump(at, 0.7);
   }
+  /** A page: two soft scuffs. */
+  paper(at: number) {
+    for (const [d, f, g] of [[0, 1500, 0.16], [0.11, 2100, 0.1]] as const) burst(this.ctx, this.bus, this.pink, at + d, { hz: f, to: f * 1.5, q: 0.9, attack: 0.03, len: 0.13, gain: g, where: 0.1 });
+  }
+  /** One pull: the rowlock knocks, the blade bites, the drips run off. */
+  oar(at: number) {
+    this.creak(at, 0.7);
+    this.click(at + 0.03, 0.06, 520);
+    burst(this.ctx, this.bus, this.pink, at + 0.1, { hz: 520, to: 900, q: 0.7, attack: 0.12, len: 0.32, gain: 0.26 });
+    for (let i = 0; i < 6; i++) bubble(this.ctx, this.bus, at + 0.4 + rand(0, 0.35), rand(500, 1300), rand(0.02, 0.05), rand(0.02, 0.07), 0.6, rand(-0.6, 0.6));
+  }
+  /** Somewhere new. The same four notes both times. */
+  found(at: number) {
+    [[0, -14], [0.5, -7], [1.0, -3], [1.75, 0]].forEach(([t, n], i) => { note(this.ctx, this.bus, at + t!, hz(n!), 0.13, 4, 0, 0.4); note(this.ctx, this.wet, at + t!, hz(n!), 0.13 + i * 0.01, 3.4, 0, 0.4); });
+  }
+  /** A long way off: a roll, never a crack. */
+  thunder(at: number, power: number) {
+    const g = MIX.thunder * power;
+    burst(this.ctx, this.bus, this.pink, at, { type: 'lowpass', hz: 240, to: 120, q: 0.4, attack: 0.5, hold: 0.4, len: 3.6, gain: g, where: -0.2 });
+    for (let i = 0; i < 5; i++) burst(this.ctx, this.wet, this.pink, at + 0.3 + i * rand(0.35, 0.6), { type: 'lowpass', hz: rand(220, 420), to: 130, q: 0.5, attack: rand(0.08, 0.25), len: rand(0.7, 1.5), gain: g * rand(0.3, 0.7), where: rand(-0.7, 0.7) });
+  }
   letgo(at: number, sp: Species) {
     this.splash(at + 0.55, sp.size === 'small' ? 0.25 : sp.size === 'medium' ? 0.5 : 0.9);
   }
@@ -133,6 +154,11 @@ export class Effects {
     const { ctx, bus, wet } = this;
     const play = (list: readonly (readonly [number, number, number])[], g: number, len: number, bright: number) => { for (const [t, semi, a] of list) { note(ctx, bus, at + t, hz(semi), g * a, len, 0, bright); note(ctx, wet, at + t, hz(semi), g * a * 0.7, len * 0.7, 0, bright); } };
     if (sp.rarity === 'common') play([[0.35, -5, 0.8], [0.52, 2, 1]], 0.17, 2.2, 0.5);
+    else if (sp.rarity === 'mythic') {
+      // Three low bells, then the chord that never comes anywhere else.
+      for (let i = 0; i < 3; i++) { bell(ctx, wet, at + 0.5 + i * 1.05, hz(-24), 0.22, 7); bell(ctx, bus, at + 0.5 + i * 1.05, hz(-24), 0.05, 5); }
+      play([[3.6, -26, 1], [3.6, -19, 0.8], [3.75, -14, 0.8], [3.95, -10, 0.8], [4.2, -7, 0.9], [4.6, 0, 0.9]], 0.19, 6.5, 0.4);
+    } else if (sp.rarity === 'epic') play([[0.5, -21, 1], [0.5, -14, 0.7], [1.3, -9, 0.8], [1.9, -5, 0.8], [2.5, -2, 0.9], [3.2, 3, 1], [3.2, -9, 0.6]], 0.19, 5, 0.45);
     else if (sp.rarity === 'uncommon') play([[0.4, -10, 0.8], [0.62, -3, 0.9], [0.84, 0, 0.9], [1.25, 6, 1]], 0.17, 3.4, 0.55);
     else {
       play([[0.5, -26, 1], [0.5, -19, 0.6], [1.6, -14, 0.8], [2.35, -11, 0.8], [3.2, -8, 1], [3.2, -14, 0.6]], 0.2, 5.5, 0.4);

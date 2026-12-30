@@ -5,7 +5,7 @@ const fail = (m) => { throw new Error(m); };
 const until = async (page, f, ms, what) => { try { await page.waitForFunction(f, null, { timeout: ms, polling: 50 }); } catch { fail(`never happened: ${what} (${await page.evaluate(() => sw.session.phase)})`); } };
 
 async function play(size) {
-  const { browser, page, errors } = await open(s.url, { size, query: '?debug&seed=11' });
+  const { browser, page, errors } = await open(s.url, { size, query: '?debug&keep&seed=11' });
   const { width: W, height: H } = page.viewportSize(), t = await touch(page), phase = () => page.evaluate(() => sw.session.phase);
   // A headless machine draws slowly; the smallest picture keeps the timing honest.
   await page.evaluate(() => { while (sw.renderer.lowerQuality()); sw.session.force = 'bream'; });
@@ -42,9 +42,9 @@ async function play(size) {
   }
   await page.tap('#mute');
   if ((await page.getAttribute('#mute', 'aria-pressed')) !== 'true') fail('mute did not take');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters:m1')));
-  if (!saved.muted || !(saved.bests.bream > 0)) fail('the phone forgot');
-  if (typeof saved.hour !== 'number') fail('the hour was not remembered');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters')));
+  if (!saved.muted || !(saved.fish.bream?.n > 0)) fail('the phone forgot');
+  if (!(saved.last > 0)) fail('the hour was not remembered');
   if (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1)) fail('page scrolls');
   if (errors.length) fail('console: ' + errors.join(' | '));
   await browser.close();
@@ -84,6 +84,76 @@ async function battle() {
   return 'big fish ok';
 }
 
+/** The lake around the rod: buttons, bottle, papers, map, bait, sitting, and coming back later. */
+async function lake(size) {
+  const { browser, page, errors, ctx } = await open(s.url, { size, query: '?debug&keep&seed=23' });
+  const heard = []; page.on('console', (m) => heard.push(m.text()));
+  const { width: W, height: H } = page.viewportSize(), t = await touch(page), ev = (f, a) => page.evaluate(f, a);
+  const shows = (sel, what) => until(page, `document.querySelector('${sel}')?.className.includes('show')`, 9000, what);
+  const fits = async (what) => { const bad = await ev(() => [...document.querySelectorAll('#sheet.show button, #news.show button, #news.show .words, #bar.show button')].filter((b) => !b.hidden && b.offsetParent && !b.closest('#body')).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
+  await ev(() => { while (sw.renderer.lowerQuality()); });
+  // Nothing but the lake until there is something to put in the book.
+  if (await ev(() => document.getElementById('bar').className.includes('show'))) fail('buttons before the first fish');
+  await ev(() => { const w = sw.world, m = { kg: 0.4, at: w.time, m: w.moment(12) }; for (const id of ['minnow', 'bream', 'penny', 'rudd', 'trout', 'carp', 'loaf']) w.save.fish[id] = { n: 1, first: m, best: m }; w.save.sinceBottle = 9; w.maybeBottle(); });
+  await shows('#bar', 'buttons');
+  await until(page, () => sw.scene.bottleAt() && sw.scene.bottleAt()[0] < innerWidth * 0.5, 12000, 'the bottle drifting in');
+  const b = await ev(() => sw.scene.bottleAt());
+  await t.down(b[0], b[1]); await t.up();
+  await shows('#news', 'a paper'); await fits('paper');
+  await page.tap('#news .main');
+  await until(page, () => sw.world.save.papers.length === 1 && !sw.panels.open, 4000, 'keeping the paper');
+  // A flick that starts on a button is a cast, not a press.
+  await shows('#bar', 'buttons again');
+  const btn = await ev(() => { const r = document.getElementById('b-book').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await t.flick(btn[0], btn[1], 40, -H * 0.3);
+  await until(page, () => ['air', 'wait'].includes(sw.session.phase), 1500, 'a flick from a button');
+  if (await ev(() => !!sw.panels.open)) fail('the flick opened a panel too');
+  await until(page, () => sw.session.phase === 'wait', 6000, 'the splash');
+  await t.flick(W / 2, H * 0.5, 0, H * 0.2);
+  await until(page, () => sw.session.phase === 'ready', 9000, 'reeling in');
+  await shows('#bar', 'buttons after reeling in');
+  await page.tap('#b-book'); await shows('#sheet', 'the book'); await fits('book');
+  if ((await page.locator('.tile').count()) !== 30) fail('the book has the wrong number of fish');
+  await page.tap('.tab:nth-child(2)'); if ((await page.locator('.sheet').count()) !== 1) fail('the paper is not in the book');
+  await page.tap('.tab:nth-child(1)'); await page.tap('.tile.met'); await page.waitForSelector('.portrait'); await page.tap('.back');
+  await page.tap('#close');
+  // Row somewhere. No boat yet: only the path.
+  const place = (x, y) => ev(([x, y]) => { const r = document.querySelector('canvas.map').getBoundingClientRect(); return [r.left + x * r.width, r.top + (y / 1.3) * r.height]; }, [x, y]);
+  const map = async (x, y) => { await shows('#bar', 'buttons'); await page.tap('#b-map'); await shows('#sheet', 'the map'); await page.waitForTimeout(300); const p = await place(x, y); await t.down(...p); await t.up(); await page.waitForTimeout(80); };
+  await map(0.42, 0.62);
+  if (!(await page.textContent('.where')).includes('boat')) fail('no word about needing a boat');
+  const q = await place(0.2, 0.98); await t.down(...q); await t.up(); await page.tap('.foot .main');
+  await until(page, () => sw.world.save.spot === 'reeds' && !sw.panels.open, 9000, 'walking to the reeds');
+  await ev(() => { sw.world.save.gear.boat = true; });
+  await map(0.42, 0.62); await fits('map');
+  // A pencil line snaps to landmarks and counts strokes.
+  const m1 = await place(0.055, 0.69), m2 = await place(0.94, 0.55);
+  await t.down(...m1); for (let i = 1; i <= 8; i++) await t.move(m1[0] + (m2[0] - m1[0]) * i / 8, m1[1] + (m2[1] - m1[1]) * i / 8); await t.up();
+  const line = await ev(() => sw.world.save.pencil[0]);
+  if (!line || line[0] !== 0.055 || line[2] !== 0.94) fail('the pencil did not find the landmarks');
+  await page.tap('.foot .main');
+  await until(page, () => sw.world.save.spot === 'still' && !sw.panels.open, 9000, 'rowing out');
+  // Sit until night.
+  await shows('#bar', 'buttons'); await page.tap('#b-sit'); await shows('#sheet', 'sitting'); await fits('sit');
+  await page.tap('.chip:nth-child(4)'); await page.tap('#body .main');
+  await until(page, () => sw.world.sitting, 2000, 'sitting');
+  await until(page, () => !sw.world.sitting && sw.world.sky.time === 'night', 40000, 'night');
+  // A tap gets up early, and does not cast.
+  await shows('#bar', 'buttons'); await page.tap('#b-sit'); await page.tap('#body .main'); await until(page, () => sw.world.sitting, 2000, 'sitting again');
+  await t.down(W / 2, H * 0.5); await t.up();
+  if (await ev(() => !!sw.world.sitting || sw.session.phase !== 'ready')) fail('a tap did not end the sitting');
+  // Come back later: same lake, same place.
+  const before = await ev(() => ({ seed: sw.world.save.seed, papers: sw.world.save.papers, spot: sw.world.save.spot, t: sw.world.time, lake: [sw.world.lake.hidA, sw.world.lake.hidB].flat().map((v) => v.toFixed(3)), needs: Object.values(sw.world.lake.needs).map((n) => JSON.stringify(n)) }));
+  const text = await ev(() => document.documentElement.outerHTML + location.href);
+  for (const secret of [...before.lake, ...before.needs]) if (text.includes(secret) || heard.some((h) => h.includes(secret))) fail('an answer showed up in the page or console');
+  await page.waitForTimeout(300); await page.reload(); await page.waitForSelector('#wait.gone', { state: 'attached' });
+  const after = await ev(() => ({ seed: sw.world.save.seed, papers: sw.world.save.papers, spot: sw.world.save.spot, t: sw.world.time }));
+  if (after.seed !== before.seed || after.spot !== before.spot || after.papers.join() !== before.papers.join() || after.t < before.t) fail('the lake forgot');
+  if (errors.length) fail('console: ' + errors.join(' | '));
+  void ctx; await browser.close();
+  return `lake ${size} ok`;
+}
+
 async function plain() {
   const { browser, page, errors } = await open(s.url, { query: '' });
   if (await page.evaluate(() => 'sw' in window)) fail('debug tools are exposed');
@@ -94,7 +164,7 @@ async function plain() {
 }
 
 try {
-  console.log((await Promise.all([play('small'), play('big'), battle(), plain()])).join('\n'));
+  console.log((await Promise.all(process.argv[2] === 'lake' ? [lake('small'), lake('big')] : process.argv[2] === 'rod' ? [play('small'), play('big'), battle(), plain()] : [play('small'), play('big'), battle(), plain(), lake('small'), lake('big')])).join('\n'));
 } catch (e) { console.error('E2E FAILED:', e.message); process.exitCode = 1; }
 s.close();
 process.exit();

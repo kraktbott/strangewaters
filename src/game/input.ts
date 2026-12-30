@@ -12,6 +12,10 @@ export class Input {
   touched = false;
   /** Set when a touch was too small to be a cast, so the hint can answer. */
   weakAt = -99;
+  /** Sees a touch first. Returning true keeps it from the rod. */
+  gate: () => boolean = () => false;
+  /** A touch too small to be a cast, in case something was under it. */
+  tapped: (x: number, y: number) => boolean = () => false;
   private id: number | null = null;
   private x0 = 0;
   private y0 = 0;
@@ -28,13 +32,22 @@ export class Input {
     addEventListener('blur', () => this.cancel());
     addEventListener('keydown', (e) => {
       if (e.code !== 'Space' || e.repeat) return;
+      if (document.activeElement && document.activeElement !== document.body) return;
       e.preventDefault();
       onTouch();
+      if (this.gate()) return;
       const s = session();
       if (s.phase === 'ready') s.cast(0.6, 0);
       else s.press();
     });
     addEventListener('keyup', (e) => e.code === 'Space' && session().release());
+  }
+
+  /** A flick that began on a button is still a flick. */
+  adopt(first: PointerEvent, now: PointerEvent) {
+    if (this.id !== null || this.session().phase !== 'ready' || this.gate()) return;
+    this.down(first);
+    this.move(now);
   }
 
   private cancel() {
@@ -45,10 +58,11 @@ export class Input {
 
   private down = (e: PointerEvent) => {
     if (this.id !== null) return;
+    this.onTouch();
+    this.touched = true;
+    if (this.gate()) return;
     this.id = e.pointerId;
     try { this.el.setPointerCapture(e.pointerId); } catch { /* synthetic events have no capture */ }
-    this.touched = true;
-    this.onTouch();
     this.x0 = e.clientX;
     this.y0 = this.low = e.clientY;
     this.trail = [{ t: e.timeStamp, x: e.clientX, y: e.clientY }];
@@ -91,7 +105,7 @@ export class Input {
     const speed = Math.max(0, (from.y - end.y) / h / dt);
     const dx = x - this.x0;
     if (travel < TUNING.cast.minTravel) {
-      this.weakAt = performance.now() / 1000;
+      if (!this.tapped(x, y)) this.weakAt = performance.now() / 1000;
       return;
     }
     const aim = (dx / Math.max(1, Math.abs(y - this.y0))) * 0.55;

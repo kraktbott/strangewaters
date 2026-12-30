@@ -5,7 +5,7 @@ void main(){ vUv = aPos*0.5+0.5; gl_Position = vec4(aPos,0.,1.); }`;
 const COMMON = `
 uniform sampler2D uStrokes, uNoise;
 uniform vec3 uSkyTop,uSkyMid,uSkyLow,uCloudLit,uCloudShade,uHills,uSun,uGlint,uDeep,uNear,uInk;
-uniform vec2 uSunPos; uniform float uTime,uMist,uDark,uAspect;
+uniform vec2 uSunPos; uniform float uTime,uMist,uDark,uAspect,uCover,uFog,uPhase,uFlash;
 vec4 noise(vec2 p){ return texture(uNoise,p); }
 // Which stroke covers uv? Returns its id and relief; mid is exactly the same for all its pixels.
 vec2 strokeAt(vec2 uv, out vec2 mid){
@@ -26,16 +26,18 @@ vec3 sky(vec2 p){
   c = mix(c,uSkyTop,smoothstep(0.3,1.0,y));
   vec2 d = vec2((p.x-uSunPos.x)*uAspect, p.y-uSunPos.y);
   float glow = exp(-dot(d,d)*7.0);
-  c = mix(c,uSun,glow*0.55*(1.-uDark*0.55));
+  c = mix(c,uSun,glow*0.55*(1.-uDark*0.55)*(1.-0.8*uCover)*(0.15+0.85*uPhase));
   // Long flat clouds, thinner as they near the horizon.
   vec2 q = vec2(p.x*uAspect*0.34+uDrift, y*1.15+0.13);
   vec2 e = vec2(uDrift*0.55,uDrift*0.22);       // the finer layer slides past, so shapes slowly change
   float n = noise(q).r*0.6 + noise(q*vec2(2.1,2.7)+0.37+e).g*0.4;
-  float cover = smoothstep(0.5,0.68,n+0.06*sin(y*9.0));
+  float cover = smoothstep(0.5-0.3*uCover,0.68-0.2*uCover,n+0.06*sin(y*9.0))*(1.-0.6*uFog);
   float lit = smoothstep(0.42,0.75, noise(q+vec2(0.0,-0.035)).r*0.6+noise(q*vec2(2.1,2.7)+vec2(0.37,0.31)+e).g*0.4 );
   vec3 cloud = mix(uCloudLit,uCloudShade,lit);
   cloud = mix(cloud,uSun,glow*0.5);
   c = mix(c,cloud,cover*0.8*smoothstep(0.03,0.22,y));
+  // Lightning, a long way off and inside the cloud. No bolt, no crack.
+  if(uFlash>0.001){ vec2 f = vec2((p.x-0.3-0.5*fract(floor(uFlash)*0.37))*uAspect*0.8,p.y-0.3); c += vec3(0.62,0.66,0.6)*fract(uFlash)*exp(-dot(f,f)*6.)*(0.35+0.65*cover); }
   return c;
 }
 void main(){
@@ -56,7 +58,12 @@ void main(){
   vec2 dd = vec2((vUv.x-uSunPos.x)*uAspect, vUv.y-uSunPos.y);
   float rim = length(dd)+(b.a-0.5)*0.006+(a.b-0.5)*0.004;
   float veil = smoothstep(0.52,0.7,noise(vec2(ca.x*0.34+uDrift,ca.y*1.15+0.13)).r);
-  c = mix(c,uSun*(0.96+0.06*noise(dd*2.3+0.5).g),smoothstep(0.066,0.059,rim)*(1.-0.6*veil)*smoothstep(-0.1,0.05,uSunPos.y));
+  float disc = smoothstep(0.066,0.059,rim)*smoothstep(-0.1,0.05,uSunPos.y)*(1.-0.6*veil)*(1.-0.94*smoothstep(0.35,0.75,uCover));
+  // Half a moon is lit from the left. No moon is still there, as a place with no stars in it.
+  float lit = uPhase>0.98 ? 1. : smoothstep(-0.004,0.004,(0.13*uPhase-0.065)-dd.x*0.96-dd.y*0.28);
+  float ring = smoothstep(0.012,0.,abs(rim-0.060))*(1.-uPhase)*0.16;
+  c = mix(c,uSkyTop*0.8,disc*(1.-lit)*0.75);
+  c = mix(c,uSun*(0.96+0.06*noise(dd*2.3+0.5).g),max(disc*lit,ring*(1.-uCover)));
   c *= 0.965+0.07*relief;
   // Stars: a few small dabs, each breathing in its own time, hidden by cloud.
   if(uDark>0.6){
@@ -67,7 +74,7 @@ void main(){
     float tw = 0.55+0.45*sin(uTime*(0.5+1.3*fract(h2.g*13.))+h.b*40.);
     float star = smoothstep(size,size*0.35,length((g-at)*vec2(1.,0.82)))*on*tw;
     float hid = smoothstep(0.46,0.6,noise(vec2(px.x*0.34+uDrift,vUv.y*1.15+0.13)).r);
-    c = mix(c,uSun,star*(1.-hid)*smoothstep(0.6,0.95,uDark)*smoothstep(0.3,0.55,vUv.y)*0.85);
+    c = mix(c,uSun,star*(1.-hid)*(1.-uCover)*(1.25-0.6*uPhase)*smoothstep(0.6,0.95,uDark)*smoothstep(0.3,0.55,vUv.y)*0.85);
   }
   // Land stays put: its strokes do not ride with the sky.
   strokeAt(px*vec2(0.62,0.95)+0.13,ca); ca = (ca-0.13)/vec2(0.62,0.95);
@@ -81,6 +88,8 @@ void main(){
   c = mix(c,far*(0.96+0.08*relief),k1);
   c = mix(c,mid*(0.95+0.1*relief),k2);
   c = mix(c,uSkyLow,uMist*0.75*smoothstep(0.16,0.0,vUv.y+(noise(vec2(px.x*0.4+uDrift*2.,0.2)).r-0.5)*0.12));
+  // Fog takes the far shore first.
+  c = mix(c,uSkyLow,uFog*(0.45+0.5*smoothstep(0.7,0.05,vUv.y+(noise(px*vec2(0.3,0.5)+uDrift*3.).r-0.5)*0.5)));
   o = vec4(c,1.);
 }`;
 
@@ -92,7 +101,7 @@ void main(){
 export const WATER_FRAG = COMMON + `
 in vec2 vUv; out vec4 o;
 uniform sampler2D uFar;
-uniform float uCalm,uFarRatio,uWindow;
+uniform float uCalm,uFarRatio,uWindow,uChop;
 uniform vec4 uRings[8];   // x, s, age, strength
 uniform vec4 uShadow;     // x, s, length, darkness
 uniform vec2 uShadowDir;
@@ -108,7 +117,7 @@ vec3 lake(float x, float s, float id, out float spark){
   float t = uTime;
   float ss = max(s,0.004);
   vec2 w = vec2(x*uAspect/(ss+0.10), 0.42/(ss+0.06));   // rough world position
-  float amp = mix(1.0,0.10,uCalm);
+  float amp = mix(uChop,0.10,uCalm);
   vec4 n1 = noise(w*vec2(0.055,0.10)+vec2(t*0.010,t*0.017));
   vec4 n2 = noise(w*vec2(0.13,0.21)+vec2(-t*0.016,t*0.011)+0.4);
   float wave = (n1.r-0.5)*1.2+(n2.g-0.5)*0.8;
@@ -153,7 +162,7 @@ vec3 lake(float x, float s, float id, out float spark){
   c = mix(c,uGlint,clamp(ring,0.,1.)*0.55); c = mix(c,uDeep*0.6,clamp(-ring,0.,1.)*0.6);
   // The road of light under the sun or moon.
   float road = exp(-pow((x+0.5-uSunPos.x-slope*0.05)/(0.035+0.12*s),2.));
-  spark = road*smoothstep(0.30,0.55,crest+id*0.42-0.05)*smoothstep(-0.35,0.05,uSunPos.y);
+  spark = road*smoothstep(0.30,0.55,crest+id*0.42-0.05)*smoothstep(-0.35,0.05,uSunPos.y)*(1.-0.93*uCover)*uPhase;
   c = mix(c,uSun,spark*(0.85-0.35*s));
   // One lit window, in the water only.
   float wx = exp(-pow((x-uWindow+slope*0.02)/0.006,2.))*smoothstep(0.004,0.02,s)*smoothstep(0.085,0.03,s);
@@ -169,7 +178,9 @@ vec3 lake(float x, float s, float id, out float spark){
     c = mix(c,mix(uDeep,uNear,0.6)*0.8,exp(-dot(d,d)*1.4)*uCloud.w);
   }
   // Haze where the lake meets the shore.
-  c = mix(c,uSkyLow,(0.10+uMist*0.6)*smoothstep(0.10,0.0,s));
+  c = mix(c,uSkyLow,min(1.,0.10+uMist*0.6)*smoothstep(0.10,0.0,s));
+  c = mix(c,uSkyLow,uFog*0.95*smoothstep(0.42,0.02,s+(n1.b-0.5)*0.22));
+  c += vec3(0.5,0.54,0.5)*fract(uFlash)*0.3*smoothstep(0.7,0.,s);
   return c;
 }
 void main(){
@@ -228,11 +239,25 @@ export const SPRITE_FRAG = `
 in vec2 vUv; in vec2 vScreen; out vec4 o;
 uniform sampler2D uTex, uStrokes;
 uniform vec3 uTint,uLampCol,uInkCol,uLow,uHigh; uniform vec4 uLampPos; // x,y,radius,strength
-uniform float uAlpha,uMode,uPaint,uGlow,uPaintDir,uFogBase; uniform vec2 uStrokeScale;
+uniform float uAlpha,uMode,uPaint,uGlow,uPaintDir,uFogBase,uMut; uniform vec2 uStrokeScale;
 void main(){
-  vec4 t = texture(uTex,vUv);
+  vec2 uv = vUv;
+  if(uMut>3.5&&uMut<4.5) uv.x = 0.02+0.98*min(uv.x,1.-uv.x)*0.98;   // two-headed: it only ever got as far as the middle
+  vec4 t = texture(uTex,uv);
   if(t.a<0.004) discard;
   vec3 c = t.rgb/max(t.a,0.001);
+  float lift = 0.;
+  if(uMut>0.5){
+    float v = dot(c,vec3(0.3,0.59,0.11)), warm = smoothstep(0.12,0.4,c.r-c.b)*smoothstep(0.2,0.5,c.r);
+    if(uMut<1.5) c = mix(vec3(0.62,0.55,0.55),vec3(1.0,0.97,0.93),smoothstep(0.02,0.62,v))+vec3(0.05,-0.05,-0.03)*warm;
+    else if(uMut<2.5) c = mix(mix(vec3(0.24,0.12,0.03),vec3(0.86,0.58,0.16),smoothstep(0.04,0.45,v)),vec3(1.,0.93,0.6),smoothstep(0.42,0.85,v));
+    else if(uMut<3.5){ c = mix(vec3(0.02,0.13,0.15),vec3(0.62,1.,0.8),smoothstep(0.08,0.75,v)); lift = 0.85; }
+    else if(uMut>4.5){
+      vec4 k = texture(uStrokes,uv*uStrokeScale*2.3), k2 = texture(uStrokes,uv*uStrokeScale*0.9+0.3);
+      c = mix(c*vec3(0.62,0.66,0.6),vec3(0.36,0.42,0.3),0.4);
+      c = mix(c,vec3(0.78,0.78,0.66),step(0.8,k.b)*0.5); c = mix(c,vec3(0.25,0.36,0.22),step(0.72,k2.b)*0.55);
+    }
+  }
   if(uMode>0.5){            // value study: map dark-to-light onto the hour's colours
     float v = c.r;
     c = mix(uLow,uHigh,smoothstep(0.05,0.75,v));
@@ -240,7 +265,7 @@ void main(){
   } else {
     float d = length(vScreen-uLampPos.xy)/uLampPos.z;
     vec3 lit = uTint + uLampCol*uLampPos.w*exp(-d*d);
-    c = mix(c*lit,c,uGlow);
+    c = mix(c*lit,c,max(uGlow,lift));
     if(uPaint<1.){          // silhouette first, then colour arrives a stroke at a time
       vec4 k = texture(uStrokes,vUv*uStrokeScale);
       float cx = vUv.x+k.r/1024./uStrokeScale.x;

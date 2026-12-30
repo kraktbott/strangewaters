@@ -1,16 +1,27 @@
 import { Painter, spline, ramp, mix, hex, smooth, clamp } from './painter.js';
 
 const P2 = (d) => new Path2D(d);
-const poly = (pts) => { const p = new Path2D(); pts.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q))); p.closePath(); return p; };
+export const poly = (pts) => { const p = new Path2D(); pts.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q))); p.closePath(); return p; };
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /** Rough round timber seen from the front: darker sides, lit from upper left. */
-function post(p, x, y0, y1, w, cols, seed = 0) {
+export function post(p, x, y0, y1, w, cols, seed = 0) {
   const path = spline([[x - w / 2, y0 + 4], [x, y0 - 2], [x + w / 2, y0 + 5], [x + w * 0.51, y0 + 60], [x + w * 0.53, (y0 + y1) / 2], [x + w * 0.51, y1 - 30], [x + w * 0.42, y1], [x - w * 0.42, y1], [x - w * 0.51, y1 - 30], [x - w * 0.52, (y0 + y1) / 2], [x - w * 0.51, y0 + 60]], true);
   p.fill(path, (px, py) => { const u = (px - x) / w + 0.5; let c = ramp(cols, clamp(u + (p.noise(px * 0.06 + seed, py * 0.012) - 0.5) * 0.5)); return mix(c, hex('#1c2524'), 0.45 * smooth(y1 - 90, y1, py)); }, () => 1.57, [{ len: 120, width: 20, cover: 3, jitter: 9, wander: 0.08 }, { len: 80, width: 8, cover: 2, jitter: 16, wander: 0.08 }, { len: 60, width: 4, cover: 0.8, jitter: 26, wander: 0.05 }], { base: hex('#5b5447') });
   // Cut top.
   const top = spline([[x - w * 0.48, y0 + 5], [x, y0 - 9], [x + w * 0.48, y0 + 6], [x, y0 + 17]], true);
   p.fill(top, () => hex('#b5a588'), () => 0.1, [{ len: 34, width: 8, cover: 4, jitter: 14 }], { base: hex('#a89a7e') });
+}
+
+/** Enamel mug, still warm. */
+export function mug(p, mx, my) {
+      const w = 74, h = 72;
+      for (let k = 0; k < 14; k++) p.stroke(mx + 26 + p.r() * 34, my + h + p.r() * 8, 0, 80, 11, [26, 30, 28], 0.4);
+      const handle = []; for (let q = 0; q <= 10; q++) { const a = -1.4 + q * 0.28; handle.push([mx + w / 2 + Math.cos(a) * 25, my + h * 0.5 + Math.sin(a) * 23]); } p.line(handle, 10, hex('#c9cdbd'), { taper: 1 });
+      const body = spline([[mx - w / 2, my + 4], [mx + w / 2, my + 4], [mx + w / 2 - 3, my + h * 0.6], [mx + w / 2 - 8, my + h], [mx, my + h + 7], [mx - w / 2 + 8, my + h], [mx - w / 2 + 3, my + h * 0.6]], true);
+      p.fill(body, (x) => ramp([[0, '#8e9a90'], [0.3, '#e9e8d6'], [0.6, '#c2c8b8'], [1, '#6a7b76']], (x - mx) / w + 0.5), () => 1.57, [{ len: 40, width: 12, cover: 4, jitter: 7 }, { len: 24, width: 5, cover: 2, jitter: 10 }], { base: hex('#c2c8b8') });
+      const rim = (rx, ry, f) => { p.g.fillStyle = f; p.g.beginPath(); p.g.ellipse(mx, my + 3, rx, ry, 0, 0, 7); p.g.fill(); };
+      rim(w / 2 + 1, 12, '#2e4a5c'); rim(w / 2 - 4, 9, '#3c2a1c'); rim(w / 2 - 14, 5, '#5a3d26');
 }
 
 export const SCENE = {
@@ -47,16 +58,7 @@ export const SCENE = {
     { const pts = []; for (let q = 0; q <= 16; q++) { const t = q / 16; pts.push([1024 - t * 110 + Math.sin(t * 5) * 14, 492 + t * 150 + Math.sin(t * 7) * 10]); } p.line(pts, 14, hex('#b29a6b'), { taper: 0.8, jitter: 26 }); }
     // Iron hook for the lantern.
     p.line([[196, 128], [232, 118], [266, 122], [284, 140], [282, 160]], 10, hex('#2b2f2f'), { taper: 0.8 });
-    // Enamel mug.
-    {
-      const mx = 330, my = 566, w = 74, h = 72;
-      for (let k = 0; k < 14; k++) p.stroke(mx + 26 + p.r() * 34, my + h + p.r() * 8, 0, 80, 11, [26, 30, 28], 0.4);
-      const handle = []; for (let q = 0; q <= 10; q++) { const a = -1.4 + q * 0.28; handle.push([mx + w / 2 + Math.cos(a) * 25, my + h * 0.5 + Math.sin(a) * 23]); } p.line(handle, 10, hex('#c9cdbd'), { taper: 1 });
-      const body = spline([[mx - w / 2, my + 4], [mx + w / 2, my + 4], [mx + w / 2 - 3, my + h * 0.6], [mx + w / 2 - 8, my + h], [mx, my + h + 7], [mx - w / 2 + 8, my + h], [mx - w / 2 + 3, my + h * 0.6]], true);
-      p.fill(body, (x) => ramp([[0, '#8e9a90'], [0.3, '#e9e8d6'], [0.6, '#c2c8b8'], [1, '#6a7b76']], (x - mx) / w + 0.5), () => 1.57, [{ len: 40, width: 12, cover: 4, jitter: 7 }, { len: 24, width: 5, cover: 2, jitter: 10 }], { base: hex('#c2c8b8') });
-      const rim = (rx, ry, f) => { p.g.fillStyle = f; p.g.beginPath(); p.g.ellipse(mx, my + 3, rx, ry, 0, 0, 7); p.g.fill(); };
-      rim(w / 2 + 1, 12, '#2e4a5c'); rim(w / 2 - 4, 9, '#3c2a1c'); rim(w / 2 - 14, 5, '#5a3d26');
-    }
+    mug(p, 330, 566);
     // Tackle tin.
     {
       const x = 770, y0 = 566, w = 176, h = 66;

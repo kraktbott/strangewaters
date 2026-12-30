@@ -2,6 +2,7 @@ import { formatWeight } from '../rules/catch';
 import type { GameEvent, Session } from '../game/session';
 import type { Input } from '../game/input';
 
+const MUT = { albino: 'Not a mark of colour on it.', golden: 'Golden.', glowing: 'It gives off its own light.', 'two-headed': 'Two heads. They agree.', ancient: 'Very, very old.' } as const;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Words on the lake. Teaches by doing, then gets out of the way. */
@@ -15,14 +16,14 @@ export class Hud {
   private lastPhase = '';
   private offerBack = Infinity;
 
-  constructor(private session: () => Session, private input: Input, private memory: { learned: Record<string, number>; save(): void }) {
+  constructor(private session: () => Session, private input: Input, memory: { learned: Record<string, number> }, private save: () => void) {
     this.learned = memory.learned;
   }
 
   /** Counts a skill as used. After a few times its hint stops appearing. */
   private learn(k: string) {
     this.learned[k] = (this.learned[k] ?? 0) + 1;
-    this.memory.save();
+    this.save();
   }
   private knows(k: string, n: number) {
     return (this.learned[k] ?? 0) >= n;
@@ -38,6 +39,12 @@ export class Hud {
     this.hint.className = text ? `show ${cls}` : this.hint.className.replace('show', '');
     this.clearAt = this.now + seconds;
   }
+
+  /** A line from outside the rod: arrivals, bottles, the sky. */
+  note(text: string, seconds: number) { this.say(text, 'quiet', seconds); this.held = this.now + seconds; }
+  private held = 0;
+  private sat = false;
+  sitting(sky: string) { this.sat = true; this.say(`${sky}\n(Tap to pick up the rod.)`, 'quiet', 0.3); }
 
   showTitle(on: boolean) {
     $('title').classList.toggle('show', on);
@@ -67,6 +74,9 @@ export class Hud {
         this.learn('hook');
         this.offerBack = Infinity;
         this.say(this.knows('land', 3) ? '' : 'Hold to reel', '', 2.5);
+        break;
+      case 'sign':
+        this.say(e.text, 'quiet', 4.5);
         break;
       case 'lost':
         this.say(this.session().lostText + (this.knows('battle', 2) || !this.big() ? '' : e.how === 'snapped' ? '\n(Let go before it pulls.)' : '\n(Reel whenever it rests.)'), 'quiet', 5);
@@ -99,7 +109,9 @@ export class Hud {
     const s = this.session();
     if (s.phase === 'ready') {
       if (this.lastPhase !== 'ready' && this.lastPhase !== '' && this.shown.startsWith(s.lostText) && s.lostText) this.clearAt = Math.min(this.clearAt, this.now + 0.2);
-      if (s.t > 1.2 && !this.knows('cast', 2) && !this.input.aiming) this.say('Flick up to cast');
+      if (this.sat) this.sat = false;
+      else if (this.now < this.held) { /* let it be read */ }
+      else if (s.t > 1.2 && !this.knows('cast', 2) && !this.input.aiming) this.say('Flick up to cast');
       else if (performance.now() / 1000 - this.input.weakAt < 2) this.say('Flick up to cast', '', 0.5);
     }
     if (s.phase === 'fight' && s.fight && !this.knows('battle', 4)) {
@@ -119,7 +131,7 @@ export class Hud {
         $('fish').textContent = c.species.name;
         $('weight').textContent = formatWeight(c.kg);
         $('note').textContent = c.note;
-        $('mark').textContent = c.first ? 'Your first' : c.best ? 'Your heaviest yet' : '';
+        $('mark').textContent = `${c.mut ? `${MUT[c.mut]} ` : ''}${c.first ? 'Your first' : c.best ? 'Your heaviest yet' : ''}`.trim();
         this.card.classList.add('show');
       }
       if (s.t > wait + 0.5) $('after').classList.add('show');

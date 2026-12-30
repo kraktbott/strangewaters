@@ -1,7 +1,7 @@
 import { dropTarget, makeDataTexture, makeFloatTexture, makePicture, makeTarget, Program, type GL, type Picture, type Target } from './gl';
 import { BATCH_FRAG, BATCH_VERT, BLIT_FRAG, QUAD_VERT, SKY_FRAG, SPRITE_FRAG, SPRITE_VERT, WATER_FRAG } from './shaders';
 import { noiseMap, strokeMap, STROKE_SIZE } from './strokes';
-import type { Light, RGB } from './light';
+import type { RGB, Sky } from './light';
 
 export interface View { x: number; y: number; zoom: number }
 export interface SpriteOpts {
@@ -11,6 +11,8 @@ export interface SpriteOpts {
   /** Treat the picture as a value study and colour it from these. */
   low?: RGB; high?: RGB; fog?: number;
   flat?: boolean;
+  /** 1 albino, 2 golden, 3 glowing, 4 two-headed, 5 ancient. */
+  mut?: number;
 }
 export interface Ring { x: number; s: number; age: number; power: number }
 
@@ -21,6 +23,7 @@ export interface WaterState {
   beacon: { x: number; s: number; r: number; power: number };
   cloud: { x: number; s: number; r: number; power: number };
   windowX: number;
+  chop: number;
 }
 
 const GRID = 28;
@@ -34,7 +37,11 @@ export class Renderer {
   /** Horizon, CSS pixels from the top. */
   horizon = 300;
   quality = 0;
-  light!: Light;
+  light!: Sky;
+  /** Distant lightning: whole part says where, fraction how bright. */
+  flash = 0;
+  /** Clouds hurry while time does. */
+  hurry = 1;
   lampPos: readonly [number, number] = [0, 0];
   lampPower = 0;
   view: View = { x: 0, y: 0, zoom: 1 };
@@ -112,6 +119,12 @@ export class Renderer {
   addPicture(name: string, img: ImageBitmap | HTMLImageElement) {
     this.pics.set(name, makePicture(this.gl, img));
   }
+  dropPicture(name: string) {
+    const p = this.pics.get(name);
+    if (!p) return;
+    this.gl.deleteTexture(p.tex);
+    this.pics.delete(name);
+  }
   has(name: string) {
     return this.pics.has(name);
   }
@@ -161,6 +174,7 @@ export class Renderer {
     p.v3('uSkyTop', L.skyTop).v3('uSkyMid', L.skyMid).v3('uSkyLow', L.skyLow).v3('uCloudLit', L.cloudLit).v3('uCloudShade', L.cloudShade);
     p.v3('uHills', L.hills).v3('uSun', L.sun).v3('uGlint', L.glint).v3('uDeep', L.deep).v3('uNear', L.near).v3('uInk', L.ink);
     p.f('uSunPos', L.sunX, L.sunY).f('uTime', time).f('uMist', L.mist).f('uDark', L.dark);
+    p.f('uCover', L.cover).f('uFog', L.fog).f('uPhase', L.phase).f('uFlash', this.flash);
   }
 
   /** Repaints sky and far shore a few times a second; drawFar adds the distant sprites. */
@@ -170,7 +184,7 @@ export class Renderer {
     this.waterAge += dt;
     gl.disable(gl.BLEND);
     // Clouds slide on a high wind, and nearly stop when the lake goes quiet.
-    this.drift += dt * 0.0046 * (1 - 0.88 * state.calm);
+    this.drift += dt * 0.0046 * (1 - 0.88 * state.calm) * this.hurry;
     if (this.skyAge > this.skyEvery) {
       this.skyAge = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.far.fbo);
@@ -195,7 +209,7 @@ export class Renderer {
       this.common(p, time);
       const lh = this.h - this.horizon;
       p.tex('uFar', 2, this.far.tex);
-      p.f('uAspect', this.w / lh).f('uFarRatio', lh / this.horizon).f('uCalm', state.calm).f('uWindow', state.windowX);
+      p.f('uAspect', this.w / lh).f('uFarRatio', lh / this.horizon).f('uCalm', state.calm).f('uWindow', state.windowX).f('uChop', state.chop);
       const rings = new Float32Array(32);
       state.rings.slice(-8).forEach((r, i) => rings.set([r.x, r.s, r.age, r.power], i * 4));
       p.v4s('uRings', rings);
@@ -236,7 +250,7 @@ export class Renderer {
     const far = this.drawingFar;
     p.f('uRes', this.w, far ? this.horizon : this.h).f('uPar', far ? 0 : (o.par ?? 1)).f('uView', this.view.x, this.view.y, this.view.zoom, 0);
     p.v3('uTint', o.tint ?? this.light.ambient).f('uLampPos', this.lampPos[0], this.lampPos[1], this.w * 0.52, o.flat ? 0 : this.lampPower);
-    p.f('uAlpha', o.alpha ?? 1).f('uGlow', o.glow ?? 0).f('uPaint', o.paint ?? 1).f('uPaintDir', o.paintDir ?? 0).v3('uInkCol', o.ink ?? this.light.ink);
+    p.f('uAlpha', o.alpha ?? 1).f('uGlow', o.glow ?? 0).f('uPaint', o.paint ?? 1).f('uPaintDir', o.paintDir ?? 0).f('uMut', o.mut ?? 0).v3('uInkCol', o.ink ?? this.light.ink);
     p.f('uStrokeScale', Math.max(0.3, o.w / 900), Math.max(0.22, h / 620));
     if (o.low && o.high) p.f('uMode', 1).v3('uLow', o.low).v3('uHigh', o.high).v3('uLampCol', this.light.skyLow).f('uFogBase', o.fog ?? 0);
     else p.f('uMode', 0).f('uLampCol', 1.15, 0.74, 0.34);

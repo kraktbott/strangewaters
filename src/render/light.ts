@@ -1,3 +1,5 @@
+import type { Moon, Weather } from '../config/world';
+
 /** The colours of the lake at each hour. See docs/STYLE.md. */
 export type RGB = readonly [number, number, number];
 const c = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as unknown as RGB;
@@ -34,8 +36,9 @@ export type HourName = keyof typeof KEYS;
 type Key = (typeof KEYS)['golden'];
 export type Light = { [K in keyof Key]: Key[K] };
 
+/** Through the day from first light. The hours themselves are in tuning.ts. */
 const CYCLE: readonly [number, HourName][] = [
-  [0, 'golden'], [0.14, 'golden'], [0.3, 'dusk'], [0.36, 'dusk'], [0.5, 'night'], [0.7, 'night'], [0.8, 'dawn'], [0.84, 'dawn'], [0.9, 'day'], [0.95, 'day'], [1, 'golden'],
+  [0, 'dawn'], [0.08, 'dawn'], [0.17, 'day'], [0.42, 'day'], [0.53, 'golden'], [0.585, 'golden'], [0.66, 'dusk'], [0.695, 'dusk'], [0.76, 'night'], [0.95, 'night'], [1, 'dawn'],
 ];
 
 export function lightAt(t: number): Light {
@@ -59,7 +62,49 @@ export function lightAt(t: number): Light {
   return out as Light;
 }
 
-export const hourTime: Record<HourName, number> = { golden: 0.05, dusk: 0.33, night: 0.6, dawn: 0.82, day: 0.92 };
+export const hourTime: Record<HourName, number> = { golden: 0.56, dusk: 0.68, night: 0.85, dawn: 0.05, day: 0.3 };
+
+/** What the weather adds to the hour. All 0 on a clear night. */
+export interface Air { cover: number; fog: number; rain: number; chop: number; phase: number }
+export type Sky = Light & Air;
+
+const towards = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const lum = (a: RGB) => 0.3 * a[0] + 0.59 * a[1] + 0.11 * a[2];
+
+/** Lays weather over the hour's colours. */
+export function under(l: Light, mix: Record<Weather, number>, moon: Moon): Sky {
+  const { rain, fog, storm } = mix, wet = Math.min(1, rain + storm), o = { ...l } as { -readonly [K in keyof Sky]: Sky[K] };
+  const grey = (a: RGB, tone: RGB, k: number): RGB => { const v = lum(a); return towards(a, [tone[0] * v, tone[1] * v, tone[2] * v], k); };
+  const cool: RGB = [0.86, 0.98, 1.04], bruise: RGB = [0.5, 0.6, 0.66], milk: RGB = [1.02, 1.04, 1.02];
+  for (const k of ['skyTop', 'skyMid', 'skyLow', 'cloudLit', 'cloudShade', 'hills', 'shoreLit', 'glint', 'sun', 'ambient', 'near'] as const) {
+    let c = grey(o[k], cool, rain * 0.72);
+    c = grey(c, bruise, storm * 0.85);
+    o[k] = c;
+  }
+  const dull = 1 - 0.14 * rain - 0.2 * storm;
+  for (const k of ['skyTop', 'skyMid', 'cloudLit', 'ambient'] as const) o[k] = towards([0, 0, 0], o[k], dull);
+  // A storm keeps one strip of odd light along the bottom of the sky.
+  o.skyLow = towards(o.skyLow, [0.74 * (1 - 0.6 * l.dark), 0.76 * (1 - 0.5 * l.dark), 0.55 * (1 - 0.45 * l.dark)], storm * 0.4);
+  if (fog > 0) {
+    // Everything leans towards one pale colour, as fog does.
+    const f = grey(towards(l.skyMid, l.skyLow, 0.6), milk, 0.75);
+    for (const [k, v] of [['skyTop', 0.72], ['skyMid', 0.86], ['skyLow', 0.9], ['cloudLit', 0.86], ['cloudShade', 0.86], ['hills', 0.8], ['shoreDark', 0.55], ['shoreLit', 0.62], ['glint', 0.4], ['deep', 0.3], ['near', 0.22]] as const) o[k] = towards(o[k], k === 'deep' ? towards([0, 0, 0], f, 0.72) : f, fog * v);
+  }
+  o.mist = Math.min(1.25, l.mist + rain * 0.35 + storm * 0.25 + fog * 0.9);
+  o.lamp = Math.max(l.lamp, wet * 0.5, fog * 0.6);
+  o.cover = Math.min(1, rain * 0.8 + storm + fog * 0.55);
+  o.fog = fog;
+  o.rain = Math.min(1, rain * 0.55 + storm);
+  o.chop = 1 + rain * 0.2 + storm * 0.75 - fog * 0.5;
+  // Night belongs to the moon: it lights the lake when full, and is missing when new.
+  const night = Math.max(0, (l.dark - 0.6) / 0.4), phase = moon === 'full' ? 1 : moon === 'half' ? 0.5 : 0;
+  o.phase = 1 - night * (1 - phase);
+  if (night > 0) {
+    const k = moon === 'full' ? 1.3 : moon === 'new' ? 0.76 : 1;
+    for (const key of ['skyTop', 'skyMid', 'skyLow', 'cloudLit', 'ambient', 'near', 'shoreLit'] as const) { const v = 1 + (k - 1) * night; o[key] = [o[key][0] * v, o[key][1] * v, o[key][2] * v]; }
+  }
+  return o;
+}
 
 /** Relative luminance of the sky where words sit, 0..1. Decides pale or dark lettering. */
 export function skyBrightness(l: Light): number {

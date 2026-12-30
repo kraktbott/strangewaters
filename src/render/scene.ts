@@ -2,7 +2,9 @@ import { speciesById, type Species } from '../config/fish';
 import type { GameEvent, Session } from '../game/session';
 import type { Input } from '../game/input';
 import { makeRng } from '../rules/rng';
-import type { Light, RGB } from './light';
+import type { RGB, Sky as Light } from './light';
+import { drawPlace, PLACE_LOOKS } from './places';
+import { MUTATIONS } from '../game/save';
 import { Swim } from './swim';
 import type { Renderer, Ring, WaterState } from './renderer';
 
@@ -46,7 +48,7 @@ export class Scene {
   /** Screen offset of the hook while a leap carries it off, easing back afterwards. */
   private off: Pt = [0, 0];
   private lastDrip = 0;
-  private departing: { sp: Species; t: number; w: number; x: number } | null = null;
+  private departing: { sp: Species; t: number; w: number; x: number; mut: number } | null = null;
   private shadowFlip = false;
   private shadow = { x: 0, s: 0.3, len: 0.1, dark: 0, dx: 1, dy: 0 };
   private wander = { x: -0.9, s: 0.24, on: false, dir: 1 };
@@ -57,8 +59,30 @@ export class Scene {
   private tip: Pt = [0, 0];
   private bob: Pt = [0, 0];
   private swim = new Swim();
+  private drops = Array.from({ length: 80 }, () => [this.r(), this.r(), 0.7 + this.r() * 0.6] as const);
+  private bolt = { next: 6, t: 9, power: 0, where: 0 };
+  /** Set by main: a rumble this many seconds after the light. */
+  thunder: (delay: number, power: number) => void = () => undefined;
+  private bottleIn = 0;
 
   constructor(private R: Renderer, private session: () => Session, private input: Input) {}
+
+  /** Somewhere else now: nothing from the last place comes along. */
+  arrive() {
+    this.rings = []; this.bits = []; this.departing = null; this.wander.on = false; this.bottleIn = Math.min(this.bottleIn, 0.4);
+    this.R.refresh();
+  }
+
+  private get spot() { return this.session().world.save.spot; }
+  /** Which oddity is on the hook, as the sprite shader counts them. */
+  private get mut() { const s = this.session(), m = s.caught?.mut ?? s.hooked?.mut; return m && s.phase !== 'ready' ? MUTATIONS.indexOf(m) + 1 : 0; }
+
+  /** Where the bottle floats, in screen pixels, or null. */
+  bottleAt(): Pt | null {
+    if (!this.session().world.save.bottle || this.bottleIn < 0.5) return null;
+    const k = 1 - ease(this.bottleIn / 4), t = this.time, p = this.toScreen(-0.1 + k * 0.75 + Math.sin(t * 0.31) * 0.02, 0.56);
+    return [p[0], p[1] + Math.sin(t * 1.5) * 3];
+  }
 
   toScreen(x: number, s: number): Pt {
     const R = this.R;
@@ -103,7 +127,7 @@ export class Scene {
       case 'tug': this.ring(0.6); this.shake = Math.max(this.shake, 0.2); break;
       case 'lost': this.ring(1); this.spray(e.how === 'snapped' ? 16 : 7, 0.8); this.shake = e.how === 'snapped' ? 0.6 : 0; this.bendV = -9; break;
       case 'landing': this.ring(1); this.spray(e.species.size === 'small' ? 14 : 44, e.species.size === 'large' ? 1.7 : 1); break;
-      case 'letgo': this.departing = { sp: e.species, t: -0.16, w: this.fishW(e.species), x: 0 }; break;
+      case 'letgo': this.departing = { sp: e.species, t: -0.16, w: this.fishW(e.species), x: 0, mut: this.mut }; break;
       case 'quiet':
         if (e.on) this.wander = { x: -0.95 * (this.wander.dir = this.r() < 0.5 ? 1 : -1), s: 0.2, on: true, dir: this.wander.dir };
         break;
@@ -187,6 +211,16 @@ export class Scene {
     const dimWant = revealing ? 0.62 : f ? heavy * 0.2 : 0;
     this.dim += (dimWant - this.dim) * Math.min(1, dt * (revealing ? 6 : 2));
 
+    this.bottleIn = s.world.save.bottle ? this.bottleIn + dt : 0;
+    // Lightning stays far off: a soft double pulse inside the cloud, then a wait, then the rumble.
+    const bt = this.bolt, storm = clamp((R.light.rain - 0.6) / 0.35) * (1 - this.calm * 0.7);
+    bt.t += dt;
+    if (storm > 0.3 && (bt.next -= dt) < 0) {
+      Object.assign(bt, { next: 9 + this.r() * 15, t: 0, power: storm * (0.45 + this.r() * 0.5), where: 1 + Math.floor(this.r() * 40) });
+      this.thunder(1.6 + this.r() * 2.6, bt.power);
+    }
+    const pulse = bt.t < 1.1 ? Math.exp(-(((bt.t - 0.09) / 0.07) ** 2)) * 0.7 + Math.exp(-(((bt.t - 0.34) / 0.17) ** 2)) : 0;
+    R.flash = pulse > 0.01 ? bt.where + Math.min(0.95, pulse * bt.power * (this.reducedMotion ? 0.3 : 1)) : 0;
     this.swim.update(dt, f, s.dist);
     this.updateBob();
 
@@ -229,13 +263,14 @@ export class Scene {
     if (bd.t >= 0 && bd.life === 0) {
       const dir = this.r() < 0.5 ? 1 : -1;
       Object.assign(bd, { t: 0, life: 27, n: 1 + Math.floor(this.r() * 3), dir, x0: dir > 0 ? -12 : R.w + 12, y: R.horizon * (0.34 + this.r() * 0.36) });
-      if (R.light.dark > 0.7) bd.t = -20;
+      if (R.light.dark > 0.7 || R.light.cover > 0.7) bd.t = -20;
       if (bd.t < 0) bd.life = 0;
     }
 
     // Motes: pollen in the gold, fireflies in the dark.
     const L = R.light;
-    if (this.r() < dt * (L.dark > 0.7 ? 0.7 : 1.1) * (1 - this.calm)) {
+    if (this.spot === 'hidA' && this.r() < dt * 0.8 * (1 - this.calm)) this.bits.push({ x: this.r() * R.w, y: R.horizon * (0.7 + this.r() * 0.5), vx: -8 + this.r() * 10, vy: 14 + this.r() * 12, age: 0, life: 6 + this.r() * 3, size: 6 + this.r() * 3, kind: 2, g: 0.01, col: mix3([0.62, 0.68, 0.32], L.ambient, 0.3), a: 0.75 });
+    if (this.r() < dt * (L.dark > 0.7 ? 0.7 : 1.1) * (1 - this.calm) * (1 - L.rain)) {
       const night = L.dark > 0.5;
       this.bits.push({ x: this.r() * R.w, y: R.horizon + this.r() * R.h * 0.42, vx: (this.r() - 0.4) * 9, vy: -2 - this.r() * 5, age: 0, life: 4 + this.r() * 4, size: night ? 5 : 3 + this.r() * 2, kind: 1, g: 0, col: night ? [0.92, 0.95, 0.5] : L.glint, a: night ? 0.75 : 0.4 });
     }
@@ -255,10 +290,11 @@ export class Scene {
   }
 
   private drawFar(L: Light) {
-    const R = this.R, W = R.w, w = Math.max(W * 1.25, 460), h = w * R.ratio('shore'), H = R.horizon;
-    const sw = Math.max(17, W * 0.047), sH = sw * R.ratio('steeple');
-    R.draw('steeple', { x: W * 0.755, y: H - sH * 0.44, w: sw, low: mix3(L.shoreDark, L.skyLow, 0.22), high: mix3(L.shoreLit, L.skyLow, 0.35), fog: 0.35 + L.mist * 0.5 });
-    R.draw('shore', { x: W * 0.245 - (392 / 1500 - 0.5) * w, y: H - h * 0.47, w, low: mix3(L.shoreDark, L.hills, 0.12), high: L.shoreLit, fog: 0.12 + L.mist * 0.6 });
+    const R = this.R, W = R.w, P = PLACE_LOOKS[this.spot], w = Math.max(W * 1.25, 460) * Math.max(0.86, P.shore.k), h = w * R.ratio('shore') * (P.shore.k / Math.max(0.86, P.shore.k)), H = R.horizon;
+    const sw = Math.max(17, W * 0.047) * (P.steeple?.k ?? 1), sH = sw * R.ratio('steeple');
+    if (P.steeple) R.draw('steeple', { x: W * P.steeple.x, y: H - sH * 0.44, w: sw, low: mix3(L.shoreDark, L.skyLow, 0.22), high: mix3(L.shoreLit, L.skyLow, 0.35), fog: Math.min(1, 0.35 + L.mist * 0.5), alpha: 1 - L.fog * 0.85 });
+    const sx = P.shore.x === 0 ? W * 0.245 - (392 / 1500 - 0.5) * w : W * 0.5 + clamp(P.shore.x, -1, 1) * Math.max(0, w - W) * 0.5;
+    R.draw('shore', { x: sx, flip: !!P.shore.flip, y: H - h * 0.47, w, h, low: mix3(L.shoreDark, L.hills, 0.12), high: L.shoreLit, fog: Math.min(1, 0.12 + L.mist * 0.6), alpha: 1 - L.fog * 0.75 });
     // Its smoke never drifts. The house itself is always dark.
   }
 
@@ -304,8 +340,11 @@ export class Scene {
   }
 
   render(dt: number) {
-    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, t = this.time;
-    const dockH = W * R.ratio('dock'), dockTop = H - dockH;
+    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, t = this.time, spot = this.spot, P = PLACE_LOOKS[spot];
+    // A boat is never quite still.
+    const afloat = P.stand === 'bow' ? 1 : 0, rock = afloat * (0.6 + 0.5 * L.chop) * (this.reducedMotion ? 0.3 : 1) * (1 - 0.7 * this.calm);
+    const roll = rock * (Math.sin(t * 0.83) * 0.006 + Math.sin(t * 0.51) * 0.005), heave = rock * (Math.sin(t * 1.07) * 2.2 + 2);
+    const dockH = W * R.ratio('dock'), dockTop = H - dockH + heave;
     const lampSwing = Math.sin(t * 1.1) * 0.035 + Math.sin(t * 0.43) * 0.02;
     const lampW = W * 0.112, hook: Pt = [W * (282 / 1200), dockTop + dockH * (156 / 860)];
     const flick = 0.94 + 0.04 * Math.sin(t * 7.3) + 0.03 * Math.sin(t * 12.7);
@@ -320,7 +359,8 @@ export class Scene {
       shadow: { ...sh },
       beacon: { x: sh.x, s: sh.s || bs, r: 0.09 + bs * 0.12, power: this.beacon },
       cloud: { x: sh.x, s: sh.s, r: 0.2, power: cl },
-      windowX: 0.245 - 0.5 - (13 / 1500) * Math.max(1.25, 460 / W),
+      windowX: this.spot === 'dock' && L.fog < 0.3 ? 0.245 - 0.5 - (13 / 1500) * Math.max(1.25, 460 / W) : 9,
+      chop: L.chop * P.chop,
     };
     R.background(t, dt, ws, () => this.drawFar(L));
     R.begin(this.dim * 0.8);
@@ -329,7 +369,8 @@ export class Scene {
     const tint = veil(L.ambient);
 
     // Heron on its post, and what the water makes of it.
-    const hp = this.toScreen(0.42, 0.2), hw = W * 0.105, hh = hw * R.ratio('heron');
+    if (P.heron) {
+    const hp = this.toScreen(...P.heron), hw = W * 0.105, hh = hw * R.ratio('heron');
     const hopt = { x: hp[0], w: hw, tint: mix3(tint, L.skyLow, 0.12), flat: true, flip: this.heron.flip };
     R.draw('heronpost', { ...hopt, flip: false, y: hp[1] - hh * 0.43, h: hh });
     if (this.heron.a > 0.02) {
@@ -337,12 +378,15 @@ export class Scene {
       R.draw('heron', { ...hopt, y: hp[1] + hh * 0.47, h: -hh, alpha: this.heron.a * 0.26, swim: t * 1.4, swimAmp: 0.06 });
     }
     R.draw('heronpost', { ...hopt, flip: false, y: hp[1] + hh * 0.47, h: -hh, alpha: 0.26, swim: t * 1.4, swimAmp: 0.06 });
+    }
+    drawPlace(spot, this, R, L, tint, t, this.calm);
+    this.drawBottle(tint, t);
 
     // The leap.
     const air = this.leaping();
     if (air) {
       const { k, w, at, dir, rot, water } = air;
-      R.above(water[1], () => R.draw(s.hooked!.species.id, { x: at[0], y: at[1], w, rot, swim: t * 22, swimAmp: 0.05, tint, flip: dir > 0 }));
+      R.above(water[1], () => R.draw(s.hooked!.species.id, { x: at[0], y: at[1], w, rot, swim: t * 22, swimAmp: 0.05, tint, flip: dir > 0, mut: this.mut }));
       if (k > 0.8 && this.lastDrip < t - 0.12) { this.lastDrip = t; this.spray(20, 1, [air.mouth[0], water[1]]); this.ring(1); }
     }
 
@@ -356,18 +400,21 @@ export class Scene {
       // The hook is in its mouth, so the body trails out from the line.
       const p: Pt = [W / 2 + sh.x * W + this.off[0] - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
       const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
-      // Each fish keeps its own outline under the surface. The giant, and the thing that passes, stay vague.
+      // Each fish keeps its own outline under the surface. The ones in the papers, and the thing that passes, stay vague.
       const own = f ? s.hooked!.species.id : this.departing?.sp.id, shape = { x: p[0], y: p[1], swim: this.swim.stroke, swimAmp: 0.034 + this.swim.effort * 0.026, flat: true, alpha: clamp(sh.dark * 0.95) };
-      if (own && own !== 'sexton' && R.has(own)) {
+      if (own && !speciesById(own)?.called && R.has(own)) {
         if (Math.abs(sh.dx) > 0.12) this.shadowFlip = sh.dx > 0;
         const fw = w * 0.92, ink = mix3(L.ink, L.deep, 0.25);
-        R.draw(own, { ...shape, w: fw, h: fw * R.ratio(own) * 0.8, rot: rot - (this.shadowFlip ? Math.PI : 0), flip: this.shadowFlip, paint: 0, ink, alpha: shape.alpha * 0.85 });
+        R.draw(own, { ...shape, w: fw, h: fw * R.ratio(own) * 0.8, rot: rot - (this.shadowFlip ? Math.PI : 0), flip: this.shadowFlip, paint: 0, ink, alpha: shape.alpha * 0.85, mut: f ? this.mut : this.departing?.mut ?? 0 });
       } else R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: this.swim.stroke, swimAmp: 0.034 + this.swim.effort * 0.026, tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
     }
+    if (this.mut === 3 && s.phase === 'fight' && sh.dark > 0.02) R.glow(W / 2 + sh.x * W, R.horizon + sh.s * (H - R.horizon), W * (0.1 + sh.len * 0.5), [0.45, 1, 0.78], 0.4 + 0.1 * Math.sin(t * 2));
     const reedSway = (0.02 + 0.018 * Math.sin(t * 0.7) + 0.008 * Math.sin(t * 1.9)) * (1 - this.calm * 0.9);
+    if (spot === 'dock') {
     const rw = Math.min(W * 0.42, H * 0.2), rh = rw * R.ratio('reeds');
     R.draw('reeds', { x: W * 0.93, y: H - rh * 0.32, w: rw * 0.8, h: rh * 0.8, flip: true, sway: -reedSway, tint: mix3(tint, L.deep, 0.15), flat: true });
     R.draw('reeds', { x: rw * 0.36, y: H - rh * 0.44, w: rw, h: rh, sway: reedSway, tint });
+    }
 
     // Bobber.
     const rod = this.rod();
@@ -391,8 +438,9 @@ export class Scene {
     }
 
     this.drawBits();
-    R.draw('dock', { x: W / 2, y: H - dockH / 2, w: W * 1.004, tint });
-    const steam = (0.25 + 0.75 * L.dark) * (1 - this.dim);
+    this.drawWeather(L, t);
+    R.draw(P.stand, { x: W / 2, y: H - dockH / 2 + heave, w: W * (afloat ? 1.03 : 1.004), rot: roll, tint });
+    const steam = P.stand !== 'dock' ? 0 : (0.25 + 0.75 * L.dark) * (1 - this.dim);
     for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; R.dab(3, W * 0.277 + Math.sin(k * 5 + i) * 5 * (0.4 + k), H - dockH * 0.342 - k * 34, 8 + k * 15, 13 + k * 17, k * 2 + i, L.skyLow, 0.16 * steam * Math.sin(k * Math.PI)); }
     if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.42, LAMP, 0.3 * R.lampPower * (1 - this.dim * 0.7));
     R.draw('lamp', { x: hook[0], y: hook[1] + lampW * R.ratio('lamp') * 0.48, w: lampW, rot: lampSwing, pivot: [0, -lampW * 0.75], tint, glow: clamp(L.lamp * 1.1) * (1 - this.dim * 0.4) });
@@ -416,6 +464,37 @@ export class Scene {
     if (this.gaugeOn > 0.02 && s.hooked) this.drawGauge();
     this.drawCatch(dt);
     R.flush();
+  }
+
+  private drawBottle(tint: RGB, t: number) {
+    const at = this.bottleAt(), R = this.R;
+    if (!at) return;
+    const w = R.w * 0.17, h = w * R.ratio('bottle'), rot = Math.sin(t * 1.1) * 0.09, a = clamp((this.bottleIn - 0.5) * 2);
+    R.draw('bottle', { x: at[0], y: at[1] + h * 0.55, w, h: -h * 0.7, rot: -rot, alpha: 0.3 * a, tint, swim: t * 3, swimAmp: 0.04 });
+    R.draw('bottle', { x: at[0], y: at[1], w, rot, alpha: a, tint: mix3(tint, CREAM, 0.3 * (1 - this.dim)), glow: 0.2 });
+    R.dab(2, at[0], at[1] + h * 0.26, w * 1.05, h * 0.22, 0, R.light.near, 0.75 * a);
+    // Catches the light now and then, so the eye finds it.
+    const k = (t * 0.32) % 1;
+    if (k < 0.24 && this.session().phase === 'ready') R.glow(at[0] - w * 0.2, at[1] - h * 0.14, w * 0.3, [1, 1, 0.92], 0.85 * Math.sin((k / 0.24) * Math.PI) * a);
+    this.time - this.lastDrip > 2.4 && this.session().phase === 'ready' && ((this.lastDrip = this.time), this.rings.push({ x: (at[0] - R.w / 2) / R.w, s: 0.6, age: 0, power: 0.4 }));
+  }
+
+  /** Rain is drawn, fog is mostly in the background, and both hold their breath when the lake does. */
+  private drawWeather(L: Light, t: number) {
+    const R = this.R, W = R.w, H = R.h, n = Math.round(this.drops.length * L.rain), lean = 0.05 + 0.14 * clamp((L.rain - 0.6) / 0.4), a = (1 - 0.55 * this.calm) * (1 - this.dim * 0.7);
+    if (n > 0) {
+      const col = mix3(L.glint, L.skyLow, 0.4), slow = 1 - 0.5 * this.calm;
+      for (let i = 0; i < n; i++) {
+        const [u, v, k] = this.drops[i]!, y = ((v + t * 1.9 * k * slow) % 1) * (H + 60) - 30, x = ((u + 1 - ((t * 1.9 * k * slow + v) % 1) * lean) % 1) * W, len = 17 * k;
+        R.strip([[x, y], [x - len * lean * 2, y + len]], () => 0.7 * k, col, () => 0.34 * a);
+        // Each lands somewhere on the lake.
+        if (i % 2) continue;
+        const cyc = t * (0.9 + 0.5 * k) + v * 9, q = cyc % 1, cell = Math.floor(cyc), rx = (u * 7.13 + cell * 0.618) % 1, rs = 0.05 + 0.8 * (((v * 5.7 + cell * 0.414) % 1) ** 1.7), px = rx * W, py = R.horizon + rs * (H - R.horizon), w = (3 + 17 * q) * (0.3 + rs);
+        const pts: Pt[] = []; for (let j = 0; j <= 10; j++) { const b = 3.3 + (j / 10) * 2.9; pts.push([px + Math.cos(b) * w, py + Math.sin(b) * w * 0.32]); }
+        R.strip(pts, () => 1.1, L.glint, () => 0.5 * (1 - q) * a);
+      }
+    }
+    if (L.fog > 0.05) for (let i = 0; i < 7; i++) { const s = 0.05 + i * 0.075, x = (((i * 0.37 + t * (0.006 + i * 0.0012)) % 1.5) - 0.25) * W, y = R.horizon + s * (H - R.horizon) * 0.9; R.dab(2, x, y, W * (0.8 + s), H * (0.05 + s * 0.09), 0.02 * Math.sin(t * 0.2 + i), L.skyLow, 0.32 * L.fog * (1 - this.dim)); }
   }
 
   private updateBobIfOut() {
@@ -491,7 +570,7 @@ export class Scene {
     const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, cy = H * 0.4, t = this.time;
     if (this.departing && this.departing.t < 0.6) {
       const d = this.departing, k = ease(d.t / 0.58), w = Math.min(d.w, W * 1.05) * mix(1, 0.34, k), p = this.toScreen(0, 0.7);
-      R.draw(d.sp.id, { x: W / 2, y: mix(cy, p[1], k * k), w, rot: mix(0, -0.7, k), swim: t * 14, swimAmp: 0.04, tint: L.ambient, alpha: 1 - ease((k - 0.85) / 0.15), par: 0 });
+      R.draw(d.sp.id, { x: W / 2, y: mix(cy, p[1], k * k), w, mut: d.mut, rot: mix(0, -0.7, k), swim: t * 14, swimAmp: 0.04, tint: L.ambient, alpha: 1 - ease((k - 0.85) / 0.15), par: 0 });
       return;
     }
     const sp = s.hooked?.species;
@@ -538,7 +617,8 @@ export class Scene {
       R.flush();
     }
     const tint: RGB = mix3([1, 1, 1], L.ambient, 0.25);
-    R.draw(sp.id, { x, y, w, rot, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint, alpha: s.phase === 'landing' ? clamp(rise * 9) : 1 });
+    if (this.mut === 3) R.glow(x, y, Math.min(w, W) * 0.62, [0.45, 1, 0.78], 0.5 * paint * (0.85 + 0.15 * Math.sin(t * 1.8)));
+    R.draw(sp.id, { x, y, w, rot, mut: this.mut, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint, alpha: s.phase === 'landing' ? clamp(rise * 9) : 1 });
     // Drips.
     if (r < 2.5 && this.r() < 0.25) this.bits.push({ x: x + (this.r() - 0.5) * Math.min(w, W) * 0.8, y: y + w * 0.1, vx: 0, vy: 20, age: 0, life: 0.7, size: 4, kind: 0, g: 500, col: pale, a: 0.8 });
     if (sp.id === 'lantern') { const k = s.phase === 'landing' ? 0.9 : mix(0.9, 0.45, ease(r - 1)); R.glow(x - w * 0.27, y + w * 0.02, w * 0.2, [1, 0.84, 0.45], k * (0.85 + 0.15 * Math.sin(t * 2))); }

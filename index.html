@@ -21,10 +21,19 @@
     <p id="hint" role="status"></p>
     <div id="card" aria-live="polite"><h2 id="fish"></h2><p id="weight"></p><p id="note"></p><p id="mark"></p></div>
     <p id="after">Tap to let it go</p>
+    <button id="sky" type="button" aria-label="Sit and wait"><span id="sky-words"></span><small id="sky-place"></small></button>
+    <nav id="bar">
+      <button id="b-book" type="button" data-open="book"><img src="./art/book.webp" alt=""><span>Book</span></button>
+      <button id="b-map" type="button" data-open="map" hidden><img src="./art/chart.webp" alt=""><span>Map</span></button>
+      <button id="b-bait" type="button" data-open="bait" hidden><img id="bait-pic" src="./art/worm.webp" alt=""><span id="bait-name">Worm</span></button>
+      <button id="b-sit" type="button" data-open="sit" hidden><img src="./art/sit.webp" alt=""><span>Sit</span></button>
+    </nav>
     <button id="mute" type="button" aria-label="Mute sound" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="on"><path d="M15.5 9c1.6 1.7 1.6 4.3 0 6"/><path d="M18 6.5c3 3.2 3 7.8 0 11"/></g><path class="off" d="M16 9.5l5 5m0-5l-5 5"/></svg>
     </button>
   </div>
+  <section id="sheet" aria-label="Book, map and choices"><div id="leaf"><header><h2 id="heading"></h2><button id="close" type="button">Close</button></header><div id="body"></div></div></section>
+  <section id="news" aria-live="polite"></section>
   <p id="wait">Rowing out…</p>
 </div>
 <script type="module" src="/src/main.ts"></script>

@@ -1,14 +1,16 @@
 import './ui/style.css';
-import { TUNING } from './config/tuning';
 import { SPECIES } from './config/fish';
+import type { Moon, Spot, Time, Weather } from './config/world';
 import { Input } from './game/input';
+import { load, store } from './game/save';
 import { Session } from './game/session';
-import { hourTime, lightAt, skyBrightness, type HourName } from './render/light';
+import { World } from './game/world';
+import { hourTime, lightAt, skyBrightness, under, type HourName } from './render/light';
 import { Renderer } from './render/renderer';
 import { Scene } from './render/scene';
 import { makeRng } from './rules/rng';
 import { Hud } from './ui/hud';
-import { memory } from './ui/memory';
+import { Panels } from './ui/panels';
 import { Sound } from './audio/sound';
 
 const params = new URLSearchParams(location.search);
@@ -27,30 +29,68 @@ async function picture(name: string): Promise<ImageBitmap | HTMLImageElement> {
   return img;
 }
 
+/** Always in memory: the place, the rod, the furniture. Fish come and go. */
+const CORE = ['dabs', 'shade', 'dock', 'lamp', 'shore', 'steeple', 'heron', 'heronpost', 'reeds', 'bobber', 'minnow'];
+const SOON = ['walk', 'bow', 'bottle', 'chapel', 'apple', 'streetlamp'];
+const NEEDS: Partial<Record<Spot, string[]>> = { reeds: ['walk'], still: ['bow'], chapel: ['bow', 'chapel'], hidA: ['bow', 'apple'], hidB: ['bow', 'streetlamp'] };
+
 async function start() {
   const R = new Renderer(canvas);
-  const seed = debug && params.has('seed') ? Number(params.get('seed')) : crypto.getRandomValues(new Uint32Array(1))[0]!;
-  const session = new Session(makeRng(seed), memory.bests, () => lightAt(hour).dark);
-  session.battles = memory.learned.fought ?? 0;
-  let hour: number = memory.hour ?? TUNING.light.startAt;
-  let hourLocked = false;
-  const sound = new Sound(memory.muted);
+  const pick = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
+  const fixed = debug && params.has('seed') ? Number(params.get('seed')) : null;
+  const shelf = (() => { try { return window.localStorage; } catch { return null; } })();
+  const save = load(shelf, Date.now(), () => fixed ?? pick());
+  // Test hooks work on a throwaway lake and never write over a real one.
+  const keep = () => { world.settle(); if (!debug || params.has('keep')) store(shelf, save); };
+  let ahead = 0;
+  const world = new World(save, makeRng(fixed ?? pick()), () => (debug ? ahead : 0) + Date.now());
+  const session = new Session(makeRng(fixed ?? pick()), world);
+  session.battles = save.learned.fought ?? 0;
+  world.maybeBottle();
+  const sound = new Sound(save.muted);
   const input = new Input(canvas, () => session, () => sound.wake());
   const scene = new Scene(R, () => session, input);
-  const hud = new Hud(() => session, input, memory);
+  const hud = new Hud(() => session, input, save, keep);
   scene.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scene.thunder = (delay, power) => sound.thunder(delay, power);
+  const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n) });
+  input.tapped = (x, y) => {
+    const b = scene.bottleAt(), box = canvas.getBoundingClientRect();
+    if (!b || Math.hypot(x - box.left - b[0], (y - box.top - b[1]) * 1.2) > Math.max(48, R.w * 0.14)) return false;
+    panels.read();
+    return true;
+  };
 
   const fit = () => R.resize(stage.clientWidth, stage.clientHeight, devicePixelRatio || 1);
   fit();
   new ResizeObserver(fit).observe(stage);
 
-  const add = async (n: string) => R.addPicture(n, await picture(n));
-  await Promise.all(['dabs', 'shade', 'dock', 'lamp', 'shore', 'steeple', 'heron', 'heronpost', 'reeds', 'bobber', 'minnow', 'bream'].map(add));
+  const coming = new Map<string, Promise<void>>();
+  const add = (n: string): Promise<void> => {
+    if (R.has(n)) return Promise.resolve();
+    let p = coming.get(n);
+    if (!p) { p = picture(n).then((i) => { R.addPicture(n, i); }).finally(() => coming.delete(n)); coming.set(n, p); }
+    return p;
+  };
+  const fishIds = new Set(SPECIES.map((s) => s.id));
+  /** Has a fish's picture ready before it can be seen, and lets go of ones not met for a while. */
+  const recent: string[] = [];
+  const ready = (id: string) => {
+    const i = recent.indexOf(id);
+    if (i >= 0) recent.splice(i, 1);
+    recent.push(id);
+    void add(id).catch(() => add(id)).catch(() => undefined);
+    while (recent.length > 6) R.dropPicture(recent.shift()!);
+  };
+  await Promise.all([...CORE, ...(NEEDS[save.spot] ?? [])].map(add));
   waiting.classList.add('gone');
   hud.showTitle(true);
-  // Big fish arrive in the background, well before one can be landed.
-  const rest = Promise.all(SPECIES.map((s) => s.id).filter((id) => !R.has(id)).map((id) => add(id).catch(() => add(id))));
+  // The rest arrive in the background: places first, then each fish into the phone's own cache.
+  const rest = Promise.all(SOON.map((n) => add(n).catch(() => add(n)))).then(async () => {
+    for (const s of SPECIES) await fetch(`./art/${s.id}.webp`).then((r) => r.blob()).catch(() => undefined);
+  });
   rest.catch(() => undefined);
+  void navigator.storage?.persist?.().catch(() => undefined);
 
   const mute = document.getElementById('mute')!;
   const paintMute = () => {
@@ -61,36 +101,38 @@ async function start() {
   mute.addEventListener('click', () => {
     sound.wake();
     sound.setMuted(!sound.muted);
-    memory.muted = sound.muted;
-    memory.save();
+    save.muted = sound.muted;
+    keep();
     paintMute();
   });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      session.release();
-      sound.sleep();
-    } else if (input.touched) sound.wake();
-  });
+  const pause = () => { session.release(); world.stand(); keep(); sound.sleep(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (input.touched) sound.wake(); });
+  addEventListener('pagehide', pause);
 
   const STEP = 1 / 60;
-  let last = 0, bank = 0, manual = false, slow = 0, frames = 0;
+  let last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = save.spot, asked = '';
+  const light = () => { const k = world.sky; return under(lightAt(k.u), k.mix, k.moon); };
   const tick = (dt: number) => {
+    if (debug && manual) ahead += dt * 1000;
     session.update(dt);
+    const id = session.hooked?.species.id ?? '';
+    if (id !== asked) { asked = id; if (id && fishIds.has(id)) ready(id); }
+    // Wait at the last moment rather than show an empty line.
+    if (session.phase === 'landing' && id && !R.has(id)) session.t = Math.min(session.t, 0.4);
     for (const e of session.drain()) {
       scene.on(e);
       hud.on(e);
       sound.on(e, session);
       buzz(e.type);
-      if (e.type === 'hook') memory.learned.fought = session.battles;
-      if (e.type === 'reveal' || e.type === 'plop') {
-        if (!hourLocked) memory.hour = hour % 1;
-        memory.save();
-      }
+      if (e.type === 'hook') save.learned.fought = session.battles;
+      if (e.type === 'reveal' || e.type === 'plop') keep();
     }
-    if (!hourLocked) hour += dt / TUNING.light.cycleSeconds;
   };
   const draw = (dt: number) => {
-    R.light = lightAt(hour);
+    panels.update(dt);
+    if (save.spot !== spot) { spot = save.spot; scene.arrive(); }
+    R.hurry = world.sitting ? 22 : 1;
+    R.light = light();
     ui.classList.toggle('pale', skyBrightness(R.light) > 0.4);
     scene.update(dt);
     scene.render(dt);
@@ -119,17 +161,22 @@ async function start() {
       }
     }
   };
-  R.light = lightAt(hour);
+  R.light = light();
   requestAnimationFrame((n) => {
     last = n;
     requestAnimationFrame(frame);
   });
 
   if (debug) {
+    const CLEAR = { clear: 1, rain: 0, fog: 0, storm: 0 };
+    const at = (u: number) => ({ u, time: (u < 0.14 ? 'dawn' : u < 0.5 ? 'day' : u < 0.7 ? 'dusk' : 'night') as Time });
     Object.assign(window, {
       sw: {
-        session, scene, renderer: R, input, sound, rest,
-        hour: (h: HourName | number | null) => { hourLocked = h !== null; if (h !== null) hour = typeof h === 'number' ? h : hourTime[h]; },
+        session, scene, renderer: R, input, sound, rest, world, panels, add,
+        /** Holds the sky still: an hour, and any weather or moon. */
+        hour: (h: HourName | number | null, weather?: Weather, moon?: Moon) => {
+          world.pinned = h === null ? null : { ...at(typeof h === 'number' ? h : hourTime[h]), weather: weather ?? 'clear', mix: weather ? { ...CLEAR, clear: 0, [weather]: 1 } : CLEAR, moon: moon ?? 'half' };
+        },
         manual: (on: boolean) => { manual = on; if (!on) last = performance.now(); },
         /** Advance by exact steps, for repeatable frame sequences. */
         step: (seconds: number, fps = 60, render = true) => {
@@ -138,7 +185,7 @@ async function start() {
             tick(1 / fps);
             if (!render && i >= n - 1) R.refresh();
             if (render || i >= n - 1) draw(1 / fps);
-            else { R.light = lightAt(hour); scene.update(1 / fps); hud.update(1 / fps); }
+            else { panels.update(1 / fps); R.light = light(); scene.update(1 / fps); hud.update(1 / fps); }
           }
         },
       },
