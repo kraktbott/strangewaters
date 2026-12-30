@@ -101,7 +101,7 @@ export class Panels {
     const list = [...names].map(([n, c]) => (c > 1 ? `${n}, ${c} of them` : n)).join('. '), p = got.page ? page(got.page) : undefined;
     this.d.sound('splash');
     if (p) w.tale.add(p.id, true);
-    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.` : p ? 'No fish. Something else.' : T.room <= 0 ? 'Fish, but nowhere to put them. The basket is full, so you let them go.' : 'Nothing yet. It wants an hour or two, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); } })]);
+    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.` : p ? 'No fish. Something else.' : T.room <= 0 ? 'Fish, but nowhere to put them. The basket is full, so you let them go.' : 'Nothing yet. It fills slowly, about one fish an hour, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); } })]);
   }
   /** The best one of its kind, from the book. */
   private portrait(s: Species) { const r = this.d.world.save.fish[s.id]; if (!r) return; this.frame({ species: s, kg: r.best.kg, line: s.notes[r.n % s.notes.length]!, ...(r.best.mut ? { mut: r.best.mut } : {}) }); }

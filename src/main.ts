@@ -31,12 +31,15 @@ async function picture(name: string): Promise<ImageBitmap | HTMLImageElement> {
 }
 
 /** Always in memory: the place, the rod, the furniture. Fish come and go. */
-const CORE = ['dabs', 'shade', 'dock', 'lamp', 'shore', 'steeple', 'heron', 'heronpost', 'reeds', 'bobber', 'minnow'];
-const SOON = ['walk', 'bow', 'bottle', 'chapel', 'apple', 'streetlamp'];
+const CORE = ['dabs', 'shade', 'dock', 'lamp', 'shore', 'steeple', 'heron', 'heronpost', 'reeds', 'bobber'];
+const SOON = ['minnow', 'walk', 'bow', 'bottle', 'chapel', 'apple', 'streetlamp'];
 const WHO: Partial<Record<ShoreId, string>> = { boathouse: 'p_pyke', mill: 'p_wren', pump: 'p_alder' };
 const NEEDS: Partial<Record<Spot, string[]>> = { reeds: ['walk'], still: ['bow'], chapel: ['bow', 'chapel'], hidA: ['bow', 'apple'], hidB: ['bow', 'streetlamp'] };
 
 async function start() {
+  // Asked for before the brushes are made, which keeps a slow phone busy for most of a second.
+  const early = new Map(CORE.map((n) => [n, picture(n)] as const));
+  for (const p of early.values()) p.catch(() => undefined);
   const R = new Renderer(canvas);
   const pick = () => crypto.getRandomValues(new Uint32Array(1))[0]!;
   const fixed = debug && params.has('seed') ? Number(params.get('seed')) : null;
@@ -78,7 +81,7 @@ async function start() {
   const add = (n: string): Promise<void> => {
     if (R.has(n)) return Promise.resolve();
     let p = coming.get(n);
-    if (!p) { p = picture(n).then((i) => { R.addPicture(n, i); }).finally(() => coming.delete(n)); coming.set(n, p); }
+    if (!p) { p = (early.get(n) ?? picture(n)).then((i) => { R.addPicture(n, i); }).finally(() => { coming.delete(n); early.delete(n); }); coming.set(n, p); }
     return p;
   };
   const fishIds = new Set(SPECIES.map((s) => s.id));

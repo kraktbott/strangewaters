@@ -25,4 +25,5 @@ Text lives in `src/config/story.ts`. The village was Lower Hobbing. Forty-one li
 - **What the player does:** casts by the chapel under that sky, feels a rope instead of a fish, pulls four times and stops. One, two, three and more each get their own answer.
 - **Who lies:** Nell Pyke says there was never a village. Mr Alder says forty-one came out. Edie Wren says she cannot count. Showing them the right page changes that.
 - **Afterwards:** the far bell rings four, a window shines on the water at night, everybody's first line changes, and a postcard comes.
-- **Guard:** the rope only answers once the player has found the second hidden place, read the board at the quarry, and has two pages about the count and one about Margaret. Someone with everything and no luck gets a blunt page.
+- **Guard:** the rope answers once the player has read the board at the quarry, two pages about the count and one about Margaret. It needs a light on the hook (the candle stub from the second hidden place). On the right day without one, the game says a light is needed. On the wrong day it sometimes says so. Someone with everything and no luck gets a blunt page.
+- **Paid forward:** people give their real answer only after 5 (Nell), 8 (Edie) or 12 (Mr Alder) pages.

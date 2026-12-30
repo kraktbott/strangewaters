@@ -153,7 +153,7 @@ test('waiting in the right place for the right sky is enough', () => {
     w.arrive(w.lake.hidB);
     if (w.save.names.hidB !== undefined) continue;
     waited++;
-    expect(w.news.at(-1)).toMatchObject({ type: 'arrive', text: 'Only water, for now. But it feels like somewhere.' });
+    expect(w.news.at(-1)).toMatchObject({ type: 'arrive', text: 'Only water, for now. But this is somewhere. It is the right place. It is not the right time.' });
     expect(w.lookAround()).toBe(false);
     w.sit(w.lake.hidBSky);
     let found = false;

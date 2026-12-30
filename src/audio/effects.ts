@@ -142,10 +142,10 @@ export class Effects {
   /** Something let down on a rope. */
   sink(at: number) { this.splash(at, 0.55); for (let i = 0; i < 9; i++) bubble(this.ctx, this.bus, at + 0.3 + i * 0.12 + rand(0, 0.08), rand(260, 620), rand(0.03, 0.07), 0.09 - i * 0.007, 0.5); }
   /** The bell itself, close to, and a long way down. */
-  toll(at: number) { bell(this.ctx, this.bus, at + 0.12, 233, 0.24, 7.5); bell(this.ctx, this.wet, at + 0.12, 233, 0.3, 8); this.creak(at, 0.5); }
+  toll(at: number) { bell(this.ctx, this.bus, at + 0.12, 294, 0.13, 7.5); bell(this.ctx, this.wet, at + 0.12, 294, 0.16, 8); this.creak(at, 0.5); }
   /** After the last one: the tune that never comes home, coming home. */
   last(at: number) {
-    [[13, -14], [14.4, -10], [15.8, -7], [17.6, -5], [20, -7], [22, -2], [24.4, 2], [27.6, 0], [31, -5], [33, -3], [35.6, -7], [41, -10], [42.6, -7], [44.6, -2], [47.4, 0], [51, 5], [53.6, 2], [56.6, 0], [61, -5], [63, -7], [66, -12]].forEach(([t, n], i) => { note(this.ctx, this.bus, at + t!, hz(n!), 0.12, 4.5, 0, 0.4); note(this.ctx, this.wet, at + t!, hz(n!), 0.13, 5, 0, 0.4); if (i % 4 === 0) note(this.ctx, this.wet, at + t!, hz(-26 + (i % 8 ? 5 : 0)), 0.14, 6, 0, 0.4); });
+    [[13, -14], [14.4, -10], [15.8, -7], [17.6, -5], [20, -7], [22, -2], [24.4, 2], [27.6, 0], [31, -5], [33, -3], [35.6, -7], [41, -10], [42.6, -7], [44.6, -2], [47.4, 0], [51, 5], [53.6, 2], [56.6, 0], [61, -5], [63, -7], [66, -12]].forEach(([t, n], i) => { note(this.ctx, this.bus, at + t!, hz(n!), 0.1, 4.5, 0, 0.4); note(this.ctx, this.wet, at + t!, hz(n!), 0.1, 5, 0, 0.4); if (i % 4 === 0) note(this.ctx, this.wet, at + t!, hz(-19 + (i % 8 ? 5 : 0)), 0.09, 6, 0, 0.4); });
     this.oar(at + 27); this.oar(at + 30); this.oar(at + 33); this.oar(at + 60); this.oar(at + 63);
   }
   /** Somewhere new. The same four notes both times. */

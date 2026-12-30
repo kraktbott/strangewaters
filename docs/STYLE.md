@@ -61,3 +61,10 @@ Dry, plain, kind. Say what was seen and stop. "Mostly eyes." Never explain the j
 - **Weather** changes light first and adds marks second: rain is thin slanted strokes and rings, fog is broad pale strokes that hide the far shore, a storm is dark and quick with far-off light. Never a flash across the whole screen.
 - **Things standing in water** have the lake painted over their feet.
 - **Sound of places:** reeds hiss, the chapel's bell is nearer, rain has drops on wood close by. Thunder rolls and never cracks.
+
+## The shore (Milestone 3)
+- A shore place is one painted picture, as wide as the screen, standing on the far water with its reflection. One building or tree, one person at most.
+- People: soft shapes, no detailed faces, one strong colour each.
+- Buttons that belong to a place (a door, a note, a trap) are paper coloured, above the dark ones. Nothing else uses that colour on the lake.
+- Journal threads: five muted inks, always a short sloping dash beside a word, never colour alone.
+- Each writer sounds different: the ledger is a list, the surveyor reports, the child tells, the sexton confides. Not every page may end on a dry remark.

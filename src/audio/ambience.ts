@@ -183,7 +183,7 @@ export class Ambience {
     once('bell', [120, 210], m.dark > 0.3 && m.quiet < 0.2 && m.danger < 0.3, (at) => {
       const n = m.rung ? 4 : 3;
       const near = m.spot === 'chapel' ? 1.5 : 1;
-      for (let i = 0; i < n; i++) bell(ctx, wet, at + i * 2.7, 233, MIX.bell * near * (0.9 - i * 0.08), 6.5, near > 1 ? 0 : 0.45);
+      for (let i = 0; i < n; i++) bell(ctx, wet, at + i * 2.7, 294, MIX.bell * near * (0.9 - i * 0.08), 6.5, near > 1 ? 0 : 0.45);
     });
 
     // A few soft notes now and then. Dorian, and never resolving.

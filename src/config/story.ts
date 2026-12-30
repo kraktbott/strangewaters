@@ -129,6 +129,8 @@ export interface Person {
   /** How many pages is enough. */
   ready: number;
   after: readonly string[];
+  /** And then these, for good. Nobody pretends any more. */
+  now: readonly string[];
   /** Lying about in the room. Handed over in the same way as a shore find. */
   finds: readonly (readonly [string, number])[];
 }
@@ -168,6 +170,7 @@ export const PEOPLE: Record<Who, Person> = {
     soon: '“I might know something about that,” she says. “I might not. You have not been here long.”', ready: 5,
     dunno: ['She holds it at arm’s length, and then nearer, and gives it back.', '“Not my department.”', '“I would dry that out, if I were you.”', '“People will write on anything.”', 'She turns it over to see if there is a price on the back.'],
     after: ['“I heard it. We all did. I have been half listening for that all my life.”', '“She was in this morning. For the umbrella.”', '“Same price as ever. Do not go thinking you are somebody.”'],
+    now: ['“She pays in jam. I have told her we take coins. I have eleven jars.”', '“I do the first of the month in daylight now,” says Nell. “My back is much better for it.”', '“She says you sing. I said I had heard.”', '“White thread is out of stock. You know who to blame.”', '“Dad would have liked that. He would have said the bell was a bit flat.”', '“She wanted to know what a bus was like. We went to the end of the line and back. She said it was very dry.”'],
     finds: [],
   },
   wren: {
@@ -207,6 +210,7 @@ export const PEOPLE: Record<Who, Person> = {
     soon: 'She reads it, and looks at you, and folds it up small. “Ask me again when you have a few more of these,” she says.', ready: 8,
     dunno: ['She finds her glasses. They are the wrong ones. “Very nice,” she says.', '“My brother would have known. He knew nothing, but he would have said something.”', '“Read it to me.” You do. She shakes her head.', 'She holds it up to the window, in case there is more of it on the other side.', '“That was after my time,” she says. “Or before it. One of the two.”'],
     after: ['“Forty-one,” she says at the door, before you can speak. “I got forty-one.”', '“I slept right through, the night after. I have not done that since I was six.”', '“One biscuit each,” she says. “It came out right.”'],
+    now: ['“She does my hems again,” says Edie. “She says I have got no taller.”', '“I count people on to buses and it comes out right. I had no idea it could be so boring.”', '“She told me what she wanted the walk home for. It was the cat.”', '“I sent the exercise book back to the school. I have asked them to mark it again.”', '“Thursdays I open the window and sing along. The dog next door has asked to join.”', '“Six years old,” she says, “and I was right.” She cuts you a very large slice of something.'],
     finds: [],
   },
   alder: {
@@ -246,6 +250,7 @@ export const PEOPLE: Record<Who, Person> = {
     soon: '“I should want to see that alongside some others,” he says. “One piece of paper is not a finding. Bring me a dozen.”', ready: 12,
     dunno: ['He looks for somewhere to file it.', '“I could not comment on that.”', '“That is not on the approved list of documents,” he says, quite kindly.', '“I shall make a note that you showed me that.” He does.', 'He holds it by the corners, as if it might be wet. It usually is.'],
     after: ['The frame has gone from the wall. There is a paler patch. “I am having it corrected,” he says.', '“I have entered it as: rung, late.”', '“The light,” he says, “is not a reflection.”'],
+    now: ['He is painting a new number on something. He will not say what it is until it is dry.', '“I have ordered forty-one candles,” he says. “We shall need them all.”', '“The gates are the same. I check them daily. I have started saying good evening to them.”', '“I have opened a file for her. She has asked me to put it back.”', '“I went to the willow with my good pen,” he says. “Then I thought better of it, and did some weeding.”', '“It leaks, a little,” says Mr Alder, of the dam. “I find I do not mind as much as I did.”'],
     finds: [['report', 0], ['step', 5]],
   },
 };
@@ -257,7 +262,7 @@ export const RUNG: Record<number, string> = {
   3: 'Three. That is what he rang. Everything goes on exactly as it has.',
 };
 export const RUNG_MANY = 'The rope goes slack, the way a person does when you have gone on too long.';
-export const ROPE = { feel: 'That is not a fish. It is a rope.', how: '(Hold to pull. Let go. Stop when you are done.)', dark: 'A rope brushes past the line, going down. The end of it is somewhere in the dark. You would want a light down there to find it, one that does not mind the water.', near: 'Something hangs straight down past the line, and hangs quite slack. This is not the sort of day for it.' };
+export const ROPE = { feel: 'That is not a fish. It is a rope.', how: '(Hold to pull. Let go. Stop when you are done.)', dark: 'A rope brushes past the line, going down. The end of it is somewhere in the dark. You would want something burning down there to find it by: a flame, if there is such a thing, that does not mind the water.', soon: 'Something long and slack brushes the line, going down, and does not stop. You have come on the right sort of day for it, whatever it is. Somebody on the shore might know.', near: 'Something hangs straight down past the line, and hangs quite slack. This is not the sort of day for it.' };
 
 /** The end, said a line at a time: seconds from the last stroke. */
 export const FINALE: readonly (readonly [number, string])[] = [

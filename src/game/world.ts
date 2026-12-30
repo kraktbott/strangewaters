@@ -286,7 +286,7 @@ export class World {
   /** What there is to see from an empty patch of water. */
   private look(at: XY): string {
     const s = this.save, r = this.rng, skyFits = this.lampsLit();
-    if (s.names.hidB === undefined && far(at, this.lake.hidB) < FIND) return 'Only water, for now. But it feels like somewhere.';
+    if (s.names.hidB === undefined && far(at, this.lake.hidB) < FIND) return 'Only water, for now. But this is somewhere. It is the right place. It is not the right time.';
     const way = (to: XY) => ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][Math.round((Math.atan2(to[1] - at[1], to[0] - at[0]) / Math.PI) * 4 + 8) % 8]!;
     const a = this.lake.hidA, b = this.lake.hidB;
     if (s.names.hidA === undefined) {

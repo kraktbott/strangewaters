@@ -58,3 +58,19 @@ Newest last. Reasons in a line or two.
 
     Tests changed because the rule changed, not to pass: a new lake's opening sky, odd colours only after a first catch, and rare fish keeping away for ten casts.
 36. **No paper mentions a bait before the player owns it.** A lead you cannot follow is only frustrating.
+
+## Milestone 3: the mystery
+37. **Every named place on the shore can be visited.** The owner found that the map ignored taps on them. Two can be walked to; the rest need the boat. Tapping land with no name now says it is dry land.
+38. **The shore is for people and things, not rare fish.** Only ordinary and not quite ordinary fish bite from the bank, so the papers stay about the water.
+39. **The story has its own private numbers,** drawn separately, so lakes that already exist keep every answer they had. The fairness check keeps its old assumptions for the same reason.
+40. **The far bell no longer rings a different number of times at random.** It did, and that would have been a false clue.
+41. **Boat and line are bought now.** Coins come from ordinary fish only; nobody buys the odd ones. Whoever already has a boat or line keeps it. Prices are set so the boat comes at about cast 18 and the line at about 45.
+42. **Letting go is still one tap anywhere.** Keeping a fish is the button, so the old habit never costs anything.
+43. **Traps go straight back down** when lifted, fill in eight hours, never spoil, never hold anything rare.
+44. **Being right early is always answered.** Two testers worked out the ending before the game would let them have it and met silence. Now the lake says what is missing.
+45. **People hold back what they know** until the player has some pages. Early testers had nearly the whole story by their first boat trip.
+46. **Late coins buy comforts:** a weather glass, lamps for the dock, a wireless. None makes a rare fish likelier.
+47. **The transfer code is text to copy,** two to four thousand letters. Too long to type, which nobody should do. A damaged code is always refused, and the lake it replaces is kept to one side.
+48. **The catch picture carries fish, weight and one line.** No place, hour, weather or bait. The address goes in once there is a public one.
+
+    Tests changed because the rule changed, not to pass: the solver walk-through now gets its boat and line at set casts, since they are bought.

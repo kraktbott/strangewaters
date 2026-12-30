@@ -70,7 +70,7 @@ export class Tale {
   }
   /** Asked again while still standing there. */
   chat(who: Who): string { const s = this.w.save, n = s.calls[who] ?? 1; s.calls[who] = n + 1; return this.line(who, n - 1); }
-  private line(who: Who, n: number) { const P = PEOPLE[who]; return n < P.says.length ? P.says[n]! : P.idle[(n - P.says.length) % P.idle.length]!; }
+  private line(who: Who, n: number) { const P = PEOPLE[who]; if (this.done) return P.now[n % P.now.length]!; return n < P.says.length ? P.says[n]! : P.idle[(n - P.says.length) % P.idle.length]!; }
 
   /** Holds a page out to someone. */
   show(who: Who, id: string): { text: string; page?: string } {
@@ -93,7 +93,10 @@ export class Tale {
   ropeAt(m: Moment): boolean { return this.thatDay(m) && m.bait === 'candle'; }
   /** The right day, but no light to find the end by. Someone who has worked it out deserves to know. */
   ropeDark(m: Moment): boolean { return this.thatDay(m) && m.bait !== 'candle'; }
-  private thatDay(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && m.time === this.day.time && m.weather === this.day.weather; }
+  private thatDay(m: Moment): boolean { return this.canRing && this.fits(m); }
+  /** The right day, and no idea what it is the right day for. */
+  ropeSoon(m: Moment): boolean { return !this.canRing && !this.done && this.w.save.pages.length >= 3 && this.fits(m); }
+  private fits(m: Moment): boolean { return !this.w.save.shore && m.spot === 'chapel' && m.time === this.day.time && m.weather === this.day.weather; }
   ropeNear(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && !this.thatDay(m); }
   ring(n: number) {
     if (n !== 4) return;
