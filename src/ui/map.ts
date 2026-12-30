@@ -105,10 +105,10 @@ export class LakeMap {
     this.go.hidden = !this.allowed();
     this.go.textContent = s.gear.boat ? 'Row there' : 'Walk there';
     if (!t) { this.words.textContent = s.gear.boat ? 'Tap where you want to go. Drag to draw a line.' : 'Tap where you want to go.'; return; }
-    const name = t.spot ? w.name(t.spot) : 'Open water';
+    const name = t.spot ? w.name(t.spot) : 'Out on Stillwater';
     if (this.here()) this.words.textContent = `${name}. You are here.`;
     else if (this.allowed()) this.words.textContent = s.gear.boat ? `${capital(name)}, ${this.strokes(s.boat, t.at)} strokes away` : `${name}. There is a path.`;
-    else this.words.textContent = !s.gear.boat ? 'You would need a boat.' : `${name}. Too deep there for the line you have.`;
+    else this.words.textContent = !s.gear.boat ? 'You would need a boat. One may turn up, if you keep fishing.' : `${name}. Too deep there for the line you have.`;
   }
 
   private leave() {

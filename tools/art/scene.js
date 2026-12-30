@@ -58,7 +58,7 @@ export const SCENE = {
     { const pts = []; for (let q = 0; q <= 16; q++) { const t = q / 16; pts.push([1024 - t * 110 + Math.sin(t * 5) * 14, 492 + t * 150 + Math.sin(t * 7) * 10]); } p.line(pts, 14, hex('#b29a6b'), { taper: 0.8, jitter: 26 }); }
     // Iron hook for the lantern.
     p.line([[196, 128], [232, 118], [266, 122], [284, 140], [282, 160]], 10, hex('#2b2f2f'), { taper: 0.8 });
-    mug(p, 330, 566);
+    mug(p, 1014, 292);
     // Tackle tin.
     {
       const x = 770, y0 = 566, w = 176, h = 66;

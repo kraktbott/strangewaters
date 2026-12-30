@@ -16,8 +16,8 @@ export type News =
   | { type: 'bait'; what: Bait }
   | { type: 'found'; place: 'hidA' | 'hidB' }
   | { type: 'note'; text: string }
-  | { type: 'arrive'; spot: Spot; text: string }
-  | { type: 'sat' };
+  | { type: 'arrive'; spot: Spot; text: string };
+
 
 export interface Bite extends Hooked { mut?: Mutation }
 
@@ -69,7 +69,7 @@ export class World {
 
   /** Fish that would come right now, if any. The lake goes quiet for them. */
   willing(m: Moment): Species[] {
-    return hiddenFish.filter((s) => meets(m, this.needsOf(s))).sort((a, b) => Number(this.met(a.id)) - Number(this.met(b.id)));
+    return hiddenFish.filter((s) => meets(m, this.needsOf(s)) && (this.save.casts > TUNING.hidden.notBefore || this.met(s.id) || this.papersOf(s.id).length > 0)).sort((a, b) => Number(this.met(a.id)) - Number(this.met(b.id)));
   }
 
   /** What takes the bait, decided at the moment of the bite. */
@@ -224,22 +224,38 @@ export class World {
       this.news.push({ type: 'arrive', spot: near.spot, text: this.name(near.spot) });
       return;
     }
-    const sky = this.sky, skyFits = (['time', 'weather', 'moon'] as const).every((f) => !this.lake.hidBSky[f] || this.lake.hidBSky[f] === sky[f]);
+    if (this.uncover(at)) return;
+    s.spot = 'still';
+    this.news.push({ type: 'arrive', spot: 'still', text: this.look(at) });
+  }
+
+  private lampsLit(): boolean {
+    const k = this.sky;
+    return (['time', 'weather', 'moon'] as const).every((f) => !this.lake.hidBSky[f] || this.lake.hidBSky[f] === k[f]);
+  }
+  private uncover(at: XY): boolean {
+    const s = this.save;
     for (const h of ['hidA', 'hidB'] as const) {
       if (s.names[h] !== undefined || far(at, this.lake[h]) > FIND) continue;
-      if (h === 'hidB' && (s.names.hidA === undefined || !skyFits)) continue;
+      if (h === 'hidB' && (s.names.hidA === undefined || !this.lampsLit())) continue;
       s.names[h] = '';
       s.spot = h; s.boat = this.lake[h];
       this.news.push({ type: 'found', place: h });
-      return;
+      return true;
     }
-    s.spot = 'still';
-    this.news.push({ type: 'arrive', spot: 'still', text: this.look(at, skyFits) });
+    return false;
+  }
+  /** Someone waiting in the right place sees it happen when the sky comes round. */
+  lookAround(): boolean {
+    if (this.save.spot !== 'still' || !this.uncover(this.save.boat)) return false;
+    this.sitting = null;
+    return true;
   }
 
   /** What there is to see from an empty patch of water. */
-  private look(at: XY, skyFits: boolean): string {
-    const s = this.save, r = this.rng;
+  private look(at: XY): string {
+    const s = this.save, r = this.rng, skyFits = this.lampsLit();
+    if (s.names.hidB === undefined && far(at, this.lake.hidB) < FIND) return 'Only water, for now. But it feels like somewhere.';
     const way = (to: XY) => ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][Math.round((Math.atan2(to[1] - at[1], to[0] - at[0]) / Math.PI) * 4 + 8) % 8]!;
     const a = this.lake.hidA, b = this.lake.hidB;
     if (s.names.hidA === undefined) {
@@ -248,7 +264,6 @@ export class World {
       if (d < 0.2) return `An apple floats by. It has come from the ${way(a)}.`;
     } else if (s.names.hidB === undefined) {
       const d = far(at, b);
-      if (d < FIND) return 'Only water, for now. But it feels like somewhere.';
       if (skyFits && d < 0.12) return `A light, low on the water, just to the ${way(b)}.`;
       if (skyFits && d < 0.24) return `For a moment there was a light, away to the ${way(b)}.`;
     }
@@ -283,7 +298,6 @@ export class World {
   stand() {
     if (!this.sitting) return;
     this.sitting = null;
-    this.news.push({ type: 'sat' });
   }
   /** "Dusk, fog, half moon", for the player. */
   skyWords(): string {

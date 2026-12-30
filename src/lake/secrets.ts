@@ -50,6 +50,9 @@ const CHANCE: Record<string, number> = {
   dock: 0.35, reeds: 0.2, still: 0.2, chapel: 0.15, hidA: 0.07, hidB: 0.05, shallow: 0.3, middle: 0.4, deep: 0.3, dawn: 0.14, day: 0.36, dusk: 0.2, night: 0.3,
   clear: 0.38, rain: 0.25, fog: 0.25, storm: 0.12, worm: 0.6, minnow: 0.25, grub: 0.15, thimble: 0.02, candle: 0.02, new: 0.25, half: 0.5, full: 0.25,
 };
+/** The first evening: nobody should meet a rare fish by simply turning up. */
+const FIRST: Needs = { spot: 'dock', time: 'dusk', weather: 'clear', moon: 'half', bait: 'worm' };
+const OPENING = (n: Needs) => FACTOR_NAMES.every((f) => f === 'depth' || !n[f] || n[f] === FIRST[f]);
 export const byAccident = (n: Needs) => Object.values(n).reduce((p, v) => p * CHANCE[v]!, 1);
 
 /** 0 from the start, 1 needs the boat, 2 the long line, 3 the first hidden place, 4 the second. */
@@ -124,7 +127,7 @@ function drawPlaces(r: Rng) {
 /** Draws one lake. The same number always gives the same lake. */
 function attempt(seed: number, r: Rng): Lake {
   const needs: Record<string, Needs> = {}, spots4 = CHOICES.spot;
-  const fits = (n: Needs, most: number) => byAccident(n) <= most && !Object.values(needs).some((o) => same(o, n)) && !(n.weather === 'clear' && n.time === 'day');
+  const fits = (n: Needs, most: number) => byAccident(n) <= most && !Object.values(needs).some((o) => same(o, n)) && !(n.weather === 'clear' && n.time === 'day') && !OPENING(n);
   const draw = (id: string, most: number, make: () => Needs) => { let n = make(); while (!fits(n, most)) n = make(); needs[id] = n; };
   const rares = shuffle(r, RARE), epics = shuffle(r, EPIC);
   // The first two can be worked out from land.

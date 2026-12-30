@@ -131,3 +131,31 @@ test('mutations are rare and only for looks', () => {
   for (let i = 0; i < 20000; i++) if (w.choose(m, []).mut) n++;
   expect(n / 20000).toBeGreaterThan(0.009); expect(n / 20000).toBeLessThan(0.02);
 });
+
+test('nobody meets a rare fish just by turning up', () => {
+  for (let i = 0; i < 40; i++) {
+    const w = aWorld(i);
+    for (const dist of [8, 16, 27]) expect(w.willing(w.moment(dist))).toEqual([]);
+    // Nor for the rest of that first evening, however many casts it takes.
+    w.save.casts = 99;
+    for (const dist of [8, 16, 27]) expect(w.willing(w.moment(dist))).toEqual([]);
+  }
+}, 30_000);
+
+test('waiting in the right place for the right sky is enough', () => {
+  let waited = 0;
+  for (let i = 0; i < 25; i++) {
+    const w = aWorld(i); w.save.gear = { boat: true, line: true };
+    w.arrive(w.lake.hidA); expect(w.save.names.hidA).toBeDefined(); w.giveName('hidA', '');
+    w.arrive(w.lake.hidB);
+    if (w.save.names.hidB !== undefined) continue;
+    waited++;
+    expect(w.news.at(-1)).toMatchObject({ type: 'arrive', text: 'Only water, for now. But it feels like somewhere.' });
+    expect(w.lookAround()).toBe(false);
+    w.sit(w.lake.hidBSky);
+    let found = false;
+    for (let k = 0; k < 400 && !found; k++) { w.sitFor(0.1); w.pass(0.1); found = w.lookAround(); }
+    expect(found).toBe(true); expect(w.save.spot).toBe('hidB'); expect(w.sitting).toBeNull();
+  }
+  expect(waited).toBeGreaterThan(5);
+}, 30_000);

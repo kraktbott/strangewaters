@@ -105,7 +105,9 @@ describe('a visit to the dock', () => {
     expect(longest).toBeLessThan(65);
   });
   test('the quiet only comes when a hidden fish is willing, and never ends mid-fight', () => {
-    const w = aWorld(7), s = new Session(makeRng(7), w), id = w.lake.order[0]!, n = w.lake.needs[id]!;
+    // Rare fish keep away for the first few casts of a new lake.
+    const w = aWorld(7), s = new Session(makeRng(7), w); w.save.casts = 20;
+    const id = w.lake.order[0]!, n = w.lake.needs[id]!;
     // An ordinary cast: nothing stirs.
     w.pinned = { time: n.time === 'day' ? 'night' : 'day', weather: n.weather === 'clear' ? 'rain' : 'clear', moon: n.moon === 'half' ? 'full' : 'half' };
     if (n.spot) w.save.spot = 'chapel';

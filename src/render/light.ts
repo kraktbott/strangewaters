@@ -38,7 +38,7 @@ export type Light = { [K in keyof Key]: Key[K] };
 
 /** Through the day from first light. The hours themselves are in tuning.ts. */
 const CYCLE: readonly [number, HourName][] = [
-  [0, 'dawn'], [0.08, 'dawn'], [0.17, 'day'], [0.42, 'day'], [0.53, 'golden'], [0.585, 'golden'], [0.66, 'dusk'], [0.695, 'dusk'], [0.76, 'night'], [0.95, 'night'], [1, 'dawn'],
+  [0, 'dawn'], [0.08, 'dawn'], [0.17, 'day'], [0.42, 'day'], [0.52, 'golden'], [0.575, 'golden'], [0.635, 'dusk'], [0.67, 'dusk'], [0.725, 'night'], [0.95, 'night'], [1, 'dawn'],
 ];
 
 export function lightAt(t: number): Light {
@@ -62,7 +62,7 @@ export function lightAt(t: number): Light {
   return out as Light;
 }
 
-export const hourTime: Record<HourName, number> = { golden: 0.56, dusk: 0.68, night: 0.85, dawn: 0.05, day: 0.3 };
+export const hourTime: Record<HourName, number> = { golden: 0.56, dusk: 0.655, night: 0.85, dawn: 0.05, day: 0.3 };
 
 /** What the weather adds to the hour. All 0 on a clear night. */
 export interface Air { cover: number; fog: number; rain: number; chop: number; phase: number }

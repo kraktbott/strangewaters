@@ -33,6 +33,7 @@ export class Panels {
   private wish: Wish = {};
   private skyWas = '';
   private wait = 0;
+  private glance = 0;
   private shown = '';
 
   constructor(private d: Deps) {
@@ -95,9 +96,10 @@ export class Panels {
       return b;
     }));
     const when = any ? nextTime(w.save.seed, w.time, W) : null, now = any && when !== null && when - w.time < 1;
-    this.body.replaceChildren(el('p', { class: 'soft', text: `Now: ${w.skyWords().toLowerCase()}. It goes on changing while you are away.` }), row('time'), row('weather'), row('moon'),
-      now ? el('p', { class: 'soft', text: 'That is how it is now.' }) : any && when === null ? el('p', { class: 'soft', text: 'Not any time soon.' })
-        : el('button', { class: 'main', text: any ? 'Sit until then' : 'Just sit', on: () => { this.close(); w.sit({ ...W }); } }));
+    const wait = () => el('button', { class: 'main', text: any ? 'Wait for that' : 'Put the rod down', on: () => { this.close(); w.sit({ ...W }); } });
+    this.body.replaceChildren(el('p', { text: 'Pour something hot and watch the lake go by. Tap when you have had enough.' }),
+      now ? el('p', { class: 'main told', text: 'That is how it is now' }) : any && when === null ? el('p', { class: 'main told', text: 'Not any time soon' }) : wait(),
+      el('p', { class: 'soft or', text: 'Or stay until it is' }), row('time'), row('weather'), row('moon'));
   }
 
   /** Cards for things that happened. */
@@ -121,18 +123,20 @@ export class Panels {
         if (n.what === 'boat') card('A boat', 'It has drifted in and is knocking against the boards. Nobody answers when you call. You can row anywhere on the map now.', 'Borrow it');
         else card('A longer line', 'It was coiled in the bottom of the boat, tied with a neat knot. Long enough for the deep water by the steeple.', 'Take it');
         break;
-      case 'bait': card(BAIT[n.what].name, `${BAIT[n.what].text} You can put it on the hook.`, 'All right', [el('img', { class: 'thing', src: art(BAIT[n.what].pic) })]); break;
+      case 'bait': card(BAIT[n.what].name, `${BAIT[n.what].text} Tap Bait to put it on the hook.`, 'All right', [el('img', { class: 'thing', src: art(BAIT[n.what].pic) })]); break;
       case 'found': {
         const guess = n.place === 'hidA' ? 'The Orchard' : 'The Lane', box = el('input', { label: 'Name for this place' });
         box.maxLength = 24; box.placeholder = guess; box.autocomplete = 'off'; box.enterKeyHint = 'done';
         this.d.sound('found');
         card(n.place === 'hidA' ? 'Apple trees' : 'Street lamps', `${n.place === 'hidA' ? 'Growing out of the water, in fruit, a long way from land.' : 'Lit, in two rows, going down. Somebody still sees to them.'} It is not on anybody’s map. What will you call it?`, 'Write it down', [box], () => w.giveName(n.place, box.value), 'low');
+        // The phone's keyboard covers the bottom of the screen.
+        box.addEventListener('focus', () => this.news.classList.add('typing'));
+        box.addEventListener('blur', () => this.news.classList.remove('typing'));
         box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
         break;
       }
       case 'note': H.note(n.text, 6); break;
       case 'arrive': H.note(n.text, 3.6); break;
-      case 'sat': H.note(w.skyWords(), 3); break;
     }
   }
 
@@ -141,6 +145,9 @@ export class Panels {
     this.map.update(dt);
     this.wait -= dt;
     if (idle && s.t > 0.5 && this.wait <= 0 && !input.aiming && w.news.length) this.tell(w.news.shift()!);
+    // The sky may come round while the boat sits in the right place.
+    this.glance -= dt;
+    if (this.glance <= 0 && (idle || w.sitting)) { this.glance = 0.5; if (w.lookAround()) { this.wait = 2.4; this.d.save(); } }
     if (w.sitting) { w.sitFor(dt); hud.sitting(w.skyWords()); if (!w.sitting) this.d.save(); }
     const k = w.kinds, calm = idle && s.t > 0.35 && !input.aiming && !w.news.some((n) => n.type !== 'bottle');
     if (k > 0 && this.bar.hidden) this.bar.hidden = false;
@@ -154,7 +161,6 @@ export class Panels {
       byId('b-map').hidden = !(k > 2 || w.save.gear.boat);
       byId('b-sit').hidden = k < 2;
       byId<HTMLImageElement>('bait-pic').src = art(BAIT[w.save.bait].pic);
-      byId('bait-name').textContent = w.save.bait === 'grub' ? 'Grub' : BAIT[w.save.bait].name.replace('Silver t', 'T').replace('Candle stub', 'Candle');
     }
     const words = `${w.skyWords()}\n${w.name(w.save.spot) || 'Unnamed'}`;
     if (words !== this.skyWas) { this.skyWas = words; const [a, b] = words.split('\n'); byId('sky-words').textContent = a!; byId('sky-place').textContent = b!; }

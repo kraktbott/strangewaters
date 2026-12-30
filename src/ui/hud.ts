@@ -122,7 +122,7 @@ export class Hud {
     if (s.phase === 'fight' && s.fight && !this.knows('battle', 4)) {
       const f = s.fight, [lo, hi] = f.spec.band;
       if (this.big()) {
-        if ((f.tension > hi || (f.tell && !this.knows('battle', 2))) && s.holding) this.say('Let go!', 'now', 0.5);
+        if ((f.tension > hi || f.tell) && s.holding) this.say('Let go!', 'now', 0.5);
         else if (!f.hard && !f.tell && f.tension < lo + 0.1 && !s.holding && f.time > 0.5) this.say('Reel', 'now', 0.5);
       } else if (!s.holding && f.time > 0.7) this.say('Hold to reel', '', 0.6);
     }

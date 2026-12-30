@@ -58,21 +58,21 @@ export const ORDINARY: readonly Species[] = [
   {
     id: 'loaf', name: 'Loaf Chub', rarity: 'common', size: 'medium', weight: { typical: 1.6, spread: 0.4, max: 4.2 }, nibble: 'slide', hookWindow: 1.6, revealTime: 1.2, length: 0.56,
     home: { spots: ['dock', 'still'], depth: 'middle' }, habit: 'Greedy, friendly, and usually hungry again by the time you have let it go.',
-    fight: medium(3.2, [m('dive', 0.7, 1.2, 0.85, 0.12), rest(1, 1.6)], { snatch: 0.13 }),
+    fight: medium(3.2, [m('dive', 0.7, 1.2, 0.9, 0.12), rest(1, 1.6)], { snatch: 0.24 }),
     notes: ['Round and golden, and quite possibly risen.', 'It went for the bait like a dog for toast.', 'Heavier than it looks, and it looks heavy.', 'Pleased to have been thought of.', 'A good, plain, honest fish.'],
     lost: { snap: 'It took the worm. It always takes the worm.', slip: 'A broad back, rolling over in no hurry.', missed: 'Everything edible has been eaten.' },
   },
   {
     id: 'parson', name: 'Parson Tench', rarity: 'common', size: 'medium', weight: { typical: 1.9, spread: 0.35, max: 4.6 }, nibble: 'lean', hookWindow: 2, revealTime: 1.2, length: 0.56,
     home: { spots: ['reeds', 'chapel'], depth: 'middle' }, habit: 'Other fish follow it about. It has never said why.',
-    fight: medium(3.6, [m('dive', 0.9, 1.4, 0.8, 0.04), rest(1.4, 2.2, 0.34)], { tugs: 0.05, snatch: 0.14 }),
+    fight: medium(3.6, [m('dive', 0.9, 1.4, 0.88, 0.04), rest(1.4, 2.2, 0.34)], { tugs: 0.05, snatch: 0.26 }),
     notes: ['Dark green, like old velvet.', 'A small, forgiving, orange eye.', 'It let itself be lifted as if being helped from a chair.', 'Two smaller fish were waiting beside it.', 'Soft as a cushion. Cool as a church.'],
     lost: { snap: 'It bears no grudge.', slip: 'A slow, green, dignified exit.', missed: 'It thought about it. You felt it thinking.' },
   },
   {
     id: 'trout', name: 'Sunday Trout', rarity: 'common', size: 'medium', weight: { typical: 1.1, spread: 0.4, max: 3.4 }, nibble: 'none', hookWindow: 1.4, revealTime: 1.2, length: 0.54,
     home: { spots: ['still', 'dock'], depth: 'shallow' }, habit: 'Feeds near the top, in its best spots.',
-    fight: medium(2.8, [m('run', 0.7, 1.1, 0.8, 0.26), rest(0.7, 1.2)], { runRate: 0.14, snatch: 0.13 }),
+    fight: medium(2.8, [m('run', 0.7, 1.1, 0.86, 0.26), rest(0.7, 1.2)], { runRate: 0.14, snatch: 0.26 }),
     notes: ['Dressed for somewhere nicer.', 'Every spot with its own pale ring.', 'It is a pity to have interrupted it.', 'Clean as a whistle, and nearly as quick.', 'It had been watching a fly.'],
     lost: { snap: 'It had somewhere to be.', slip: 'One bright turn, and the water closes.', missed: 'A splash, a little way off. Laughing, possibly.' },
   },
@@ -104,7 +104,7 @@ export const ODD: readonly Species[] = [
   {
     id: 'moonplate', name: 'Moonplate', rarity: 'uncommon', size: 'medium', weight: { typical: 2.1, spread: 0.3, max: 4.8 }, nibble: 'lean', hookWindow: 1.9, revealTime: 1.7, length: 0.52,
     needs: { moon: 'full' }, rumour: 'Under a full moon there are sometimes two of them, and one is lower.', habit: 'Only when the moon is full, day or night.',
-    fight: medium(4, [m('circle', 1.2, 1.8, 0.45, 0.2), m('dive', 0.9, 1.4, 0.95, 0.03), rest(1, 1.6)], { snatch: 0.18 }),
+    fight: medium(4, [m('circle', 1.2, 1.8, 0.45, 0.2), m('dive', 0.9, 1.4, 0.95, 0.03), rest(1, 1.6)], { snatch: 0.28 }),
     notes: ['Round, white, and always turned to face you.', 'It has a dark sea on one side.', 'You can see your own shadow by it.', 'It pulls at the water in the mug.', 'It is thinner than it was yesterday.'],
     lost: { snap: 'The reflection of the moon is late getting back.', slip: 'A white plate slides under the dark.', missed: 'The water rose a finger’s width, and fell.' },
   },
@@ -118,7 +118,7 @@ export const ODD: readonly Species[] = [
   {
     id: 'wicker', name: 'Wicker Barb', rarity: 'uncommon', size: 'medium', weight: { typical: 1.8, spread: 0.3, max: 4 }, nibble: 'slide', hookWindow: 1.6, revealTime: 1.6, length: 0.58,
     needs: { spot: 'reeds' }, rumour: 'The reeds have been making something.', habit: 'Only in the Reed Beds. Never the same weave twice.',
-    fight: medium(3.6, [m('circle', 0.9, 1.4, 0.4, 0.22), m('shake', 0.6, 0.9, 0.8, 0.06), rest(0.9, 1.5)]),
+    fight: medium(3.6, [m('circle', 0.9, 1.4, 0.4, 0.22), m('shake', 0.6, 0.9, 0.9, 0.06), rest(0.9, 1.5)], { snatch: 0.42 }),
     notes: ['Woven, not grown.', 'It creaks when it breathes.', 'Whoever made it left one end untucked.', 'There is room inside for something the size of an egg.', 'The knots are good knots. Old ones.'],
     lost: { snap: 'A loose end, floating.', slip: 'It unpicks itself and is reeds again.', missed: 'The bait has been plaited.' },
   },
