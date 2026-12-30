@@ -1,4 +1,7 @@
-import { DOCK, DOCK_AFTER, DOCK_M, DOCK_FIRST, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type Page, type ShoreId, type Thread, type Who } from '../config/story';
+import { ASKS, ASK_MORE, THANKS_MORE, DOCK, DOCK_AFTER, DOCK_M, DOCK_FIRST, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type Page, type ShoreId, type Thread, type Who, type Ask } from '../config/story';
+import { SPECIES } from '../config/fish';
+import { formatWeight } from '../rules/catch';
+import { meets } from '../config/world';
 import { TUNING } from '../config/tuning';
 import { WORDS, type Moment, type Time, type Weather } from '../config/world';
 import { makeRng } from '../rules/rng';
@@ -103,6 +106,35 @@ export class Tale {
     this.w.save.rung = this.w.time;
     this.w.save.sincePage = 0;
     this.add('end', true);
+  }
+
+  // ---- Afterwards: small things to be done -------------------------------------
+  // learned.asks: how many are done. learned.ask: 1 while one is open. learned.askAt: the cast before which no more come.
+
+  /** The nth thing she asks for. The first ones are written; the rest go on for ever. */
+  askOf(n: number): Ask {
+    if (n < ASKS.length) return ASKS[n]!;
+    const r = makeRng((this.w.save.seed ^ (n * 40503)) >>> 0), pool = SPECIES.filter((s) => s.rarity === 'common' || s.rarity === 'uncommon'), s = pool[Math.floor(r() * pool.length)]!;
+    // Never an hour or a sky that the fish itself will not have.
+    const time = (['dawn', 'day', 'dusk', 'night'] as const)[Math.floor(r() * 4)]!, day = s.needs?.time ? {} : { time }, min = Math.min(s.weight.typical * (1.1 + r() * 0.25), s.weight.max * 0.8), kg = min >= 1 ? Math.round(min * 10) / 10 : Math.round(min * 1000) / 1000;
+    const text = ASK_MORE[n % ASK_MORE.length]!.replace('{fish}', s.name).replace('{kg}', formatWeight(kg)).replace('{when}', { dawn: 'at dawn', day: 'by day', dusk: 'at dusk', night: 'at night' }[s.needs?.time ?? time]!);
+    return { text, fish: s.id, min: kg, day, thanks: THANKS_MORE[n % THANKS_MORE.length]! };
+  }
+  get errand(): Ask | null { const l = this.w.save.learned; return this.done && l.ask ? this.askOf(l.asks ?? 0) : null; }
+  /** Leaves the next request, if it is time for one. */
+  nextAsk() {
+    const s = this.w.save, l = s.learned;
+    if (l.ask || !this.has('postcard') || s.casts < (l.askAt ?? 0)) return;
+    const n = l.asks ?? 0;
+    l.ask = 1;
+    s.pinned = [...(s.pinned ?? []), ...(n ? [this.askOf(n - 1).thanks] : []), this.askOf(n).text].slice(-3);
+  }
+  /** Was that the one? */
+  landedFor(id: string, kg: number, m: Moment): boolean {
+    const a = this.errand, s = this.w.save;
+    if (!a || a.fish !== id || kg < (a.min ?? 0) || !meets(m, a.day ?? {}) || (s.shore && a.day?.spot)) return false;
+    s.learned.ask = 0; s.learned.asks = (s.learned.asks ?? 0) + 1; s.learned.askAt = s.casts + TUNING.papers.ask;
+    return true;
   }
 
   // ---- Notes on the dock ------------------------------------------------------

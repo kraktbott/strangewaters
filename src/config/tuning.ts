@@ -85,6 +85,8 @@ export const TUNING = {
     tale: 9,
     /** Casts after the end before the last post. */
     postcard: 8,
+    /** Casts between one thing asked for and the next. */
+    ask: 6,
     /** Casts with the whole story in hand and the bell not rung, before someone says how. */
     taleStuck: 40,
   },

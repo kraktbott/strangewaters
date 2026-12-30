@@ -143,6 +143,7 @@ export class World {
       if (id === 'postman') this.tale.add('letter');
       if (this.kinds === 3 && !s.gear.boat && !s.learned.pyke) { s.learned.pyke = 1; s.pinned = [DOCK_FIRST]; }
     }
+    if (this.tale.landedFor(id, h.kg, m)) this.news.push({ type: 'note', text: 'That was the one she wanted.' });
     return { first: !had, best };
   }
 
@@ -181,6 +182,7 @@ export class World {
   /** Called when the player is back on the boards with nothing in hand. */
   maybeBottle() {
     const s = this.save, P = TUNING.papers;
+    this.tale.nextAsk();
     if (s.bottle) return;
     const tale = this.tale.nextBottle();
     if (tale) { s.bottle = `tale:${tale}`; this.news.push({ type: 'bottle' }); return; }

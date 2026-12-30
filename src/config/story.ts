@@ -2,7 +2,7 @@
  * SPOILERS. The whole story, as the player finds it. Plan and reasons: spoilers/story.md.
  * Every page has to make sense on its own, whenever it turns up.
  */
-import type { Time, Weather } from './world';
+import type { Needs, Time, Weather } from './world';
 
 /** Pages tied with the same thread belong together. The game never says why. */
 export const THREADS = {
@@ -294,5 +294,29 @@ export const DOCK_M: readonly string[] = [
   'A jar of plum. The label says: Better than last year. M.', 'A note: You were singing on Wednesday. We could all hear. Second verse goes up at the end, not down. M.', 'A note: The big one with the whiskers is called Arthur. He would never say. M.',
   'Two chairs on the dock. One of them is wet.', 'A note: Edie came. She brought biscuits. One each, and it came out right. M.', 'A note: If you drop a line on Thursday, not before nine, it catches on the altos. M.', 'A hymn sheet, dry. Somebody has put your name on the back, under all the others.',
 ];
+/** Afterwards she asks for things. One at a time, and there is always another. */
+export interface Ask { text: string; fish: string; min?: number; day?: Needs; thanks: string }
+export const ASKS: readonly Ask[] = [
+  { fish: 'rudd', day: { time: 'dusk' }, text: 'If you are not busy, would you catch a Reed Rudd, about dusk? You need not bring it. Let it go and I shall see it come past. M.', thanks: 'It came past at ten to. Red as anything. Thank you. M.' },
+  { fish: 'loaf', min: 1.8, text: 'There is a Loaf Chub who says he is over 1.8 kilos. I said he was not. Would you weigh him? M.', thanks: 'I have apologised to the chub. He was very good about it. M.' },
+  { fish: 'bream', day: { time: 'dawn' }, text: 'Somebody goes over my roof at dawn. I think it is a Copper Bream. Catch me one at dawn and I shall know. M.', thanks: 'That was him. I have put out a saucer. M.' },
+  { fish: 'gutter', text: 'The gutter is blocked again. You want a Gutter Char for that, and they only come out in the rain. M.', thanks: 'All clear. It was a nest. I have put it back. M.' },
+  { fish: 'minnow', day: { weather: 'fog' }, text: 'Nine Dock Minnows went out in the fog and eight came home. Could you look? You will need the fog. M.', thanks: 'Nine. I counted them twice. One does. M.' },
+  { fish: 'carp', min: 4.6, text: 'The Allotment Carp has had my beans. He was four and a half kilos before. I should like to know what he is now. M.', thanks: 'Yes. The difference is exactly my beans. M.' },
+  { fish: 'lantern', day: { spot: 'chapel' }, text: 'The choir cannot see the music. One Lantern Perch over the Drowned Chapel would do it, at night, when we practise. M.', thanks: 'We got as far as the third verse. The altos cried, but they do. M.' },
+  { fish: 'trout', day: { time: 'day', weather: 'clear' }, text: 'Nobody has seen the Sunday Trout since Sunday. Try a clear day, in the middle of it. M.', thanks: 'It was Sunday again. I ought to have looked. M.' },
+  { fish: 'pike', min: 7, text: 'If you meet a Drift Pike over seven kilos, he has my hat. M.', thanks: 'He says it suits him. I am sorry to say it does. M.' },
+  { fish: 'breath', text: 'Something keeps breathing on my windows. I believe it is a Breath Smelt. They come with the fog. M.', thanks: 'I can see out again. Hello. M.' },
+  { fish: 'bootlace', day: { time: 'night' }, text: 'I have one bootlace. You will see where this is going. After dark is best for the eels. M.', thanks: 'A pair. I have been to the end of the lane and back, just to walk on them. M.' },
+  { fish: 'ruffe', day: { weather: 'storm' }, text: 'The Grumble Ruffe is frightened of thunder, and would never tell you so. If you are out in a storm, see that he is all right. M.', thanks: 'He says he was only passing. He says thank you. He did not say it like that. M.' },
+  { fish: 'moonplate', text: 'I am one plate short, and there are six of us on Friday. A Moonplate would do. You will need a full moon to see it by. M.', thanks: 'Six plates. You could make it seven, if you liked. M.' },
+  { fish: 'parson', min: 2.2, text: 'The Parson Tench says he does not know what became of the harvest supper. If he is over 2.2 kilos, he does. M.', thanks: 'He has offered to say a few words about it. Quite long ones. M.' },
+  { fish: 'cousin', text: 'The Cousin has been staying. He said a week. He likes a minnow. Could you get him out of the house for an hour? M.', thanks: 'Bliss. I sat down. He was back by four. M.' },
+];
+/** When those run out. {fish} {kg} {when} */
+export const ASK_MORE: readonly string[] = [
+  'Another {fish}, if you are passing, {when}. One over {kg} would settle an argument. M.', 'Only a small thing. A {fish} over {kg}, {when}. I will explain when I see you. M.', 'I have started a list. Next on it is a {fish} over {kg}, {when}. M.', 'Would you look in on the {fish}, {when}? The big one, over {kg}. He has not been himself. M.',
+];
+export const THANKS_MORE: readonly string[] = ['That was the very one. M.', 'Ticked off. I do like ticking things off. M.', 'Settled. I was right. M.', 'Much better, thank you. So is he. M.'];
 export const DOCK_FIRST = 'From Nell Pyke, boathouse: I buy fish. Also there is a boat drifted in here that nobody has asked for. There is a path, if you keep the water on your right.';
 export const DOCK_AFTER = 'A light, out on the water, where there did not use to be one. It is there every night now. It is somebody’s window.';

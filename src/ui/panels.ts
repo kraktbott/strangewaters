@@ -89,7 +89,7 @@ export class Panels {
     if (this.open || !notes?.length) return;
     s.pinned = null;
     this.d.sound('paper'); this.d.save();
-    this.card(notes.length > 1 ? 'Pinned to the post' : '', '', 'All right', notes.map((t) => el('p', { class: 'words note', text: t })), undefined, 'paper');
+    this.card(notes.length > 1 ? (s.spot === 'dock' && !s.shore ? 'Pinned to the post' : 'Tucked under the mug') : '', '', 'All right', notes.map((t) => el('p', { class: 'words note', text: t })), undefined, 'paper');
   }
   /** Brings up the trap here, and puts it back. */
   lift() {

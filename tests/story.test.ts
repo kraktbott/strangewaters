@@ -209,3 +209,25 @@ test('an ending that is cut short is owed again, once', () => {
   g.finish(); expect(g.phase).toBe('ready'); expect(g.owed).toBe(false); expect(w.pinned).toBeNull();
   g.again(); expect(g.phase).toBe('ready');
 });
+
+test('afterwards there is always another small thing to do, and every one of them can be done', () => {
+  const w = aWorld(8), s = w.save, T = w.tale;
+  T.nextAsk(); expect(T.errand).toBeNull();
+  T.ring(4); T.nextAsk(); expect(T.errand).toBeNull();
+  T.add('postcard', true);
+  for (let n = 0; n < 60; n++) {
+    s.casts += TUNING.papers.ask; T.nextAsk();
+    const a = T.errand!, f = SPECIES.find((x) => x.id === a.fish)!;
+    expect(a.text, String(n)).not.toMatch(/[{}]|undefined|NaN/); expect(a.text).toContain('M.');
+    expect(a.text, a.fish).toContain(f.name.replace(/^The /, ''));
+    if (a.min) expect(a.min).toBeLessThan(f.weight.max * 0.85);
+    // What she asks never contradicts what the fish needs.
+    const m = { ...w.moment(12), ...f.needs, ...a.day };
+    for (const [k, v] of Object.entries(f.needs ?? {})) expect(m[k as keyof typeof m]).toBe(v);
+    if (f.home && a.day?.spot) expect(f.home.spots).toContain(a.day.spot);
+    expect(T.landedFor(a.fish, a.min ? a.min * 0.99 : 0.01, { ...m })).toBe(!a.min);
+    if (a.min) expect(T.landedFor(a.fish, a.min * 1.01, m)).toBe(true);
+    expect(T.errand).toBeNull();
+    T.nextAsk(); expect(T.errand).toBeNull(); // not straight away
+  }
+});
