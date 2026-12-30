@@ -14,7 +14,7 @@ const b = await chromium.launch(), p = await b.newPage();
 p.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
 await p.goto(`http://localhost:${srv.address().port}/`);
 await mkdir(out, { recursive: true });
-const names = await p.evaluate(async () => { const m = { ...(await import('/fish.js')).FISH, ...(await import('/scene.js')).SCENE }; window.m = m; return Object.keys(m); });
+const names = await p.evaluate(async () => { const m = { ...(await import('/fish2.js')).FISH, ...(await import('/scene.js')).SCENE }; window.m = m; return Object.keys(m); });
 for (const n of names.filter((n) => !only.length || only.includes(n))) {
   const url = await p.evaluate((n) => window.m[n]().toDataURL(n === 'icon' ? 'image/png' : 'image/webp', 0.86), n);
   const buf = Buffer.from(url.split(',')[1], 'base64');

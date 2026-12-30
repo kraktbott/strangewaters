@@ -2,7 +2,7 @@ import { Painter, spline, curve, ramp, mix, hex, smooth, clamp } from './painter
 
 // Every fish faces left. A fish is a pair of profile curves (back and belly,
 // as fractions of its length) plus colour, fins and a face.
-function fishFrame(W, H, pad, top, bot, cy) {
+export function fishFrame(W, H, pad, top, bot, cy) {
   const L = W - pad[0] - pad[1], x0 = pad[0];
   const T = curve(top), B = curve(bot);
   const X = (u) => x0 + u * L, yt = (u) => cy - T(u) * L, yb = (u) => cy + B(u) * L;
@@ -16,7 +16,7 @@ function fishFrame(W, H, pad, top, bot, cy) {
 }
 
 /** Fin as a fan of rays from a base line to a rim. */
-function fin(p, base, rim, col, { rays = 14, edge = null, alpha = 0.95 } = {}) {
+export function fin(p, base, rim, col, { rays = 14, edge = null, alpha = 0.95 } = {}) {
   const path = spline([...base, ...[...rim].reverse()], true);
   const B = (t) => { const f = t * (base.length - 1), i = Math.min(base.length - 2, Math.floor(f)); return [0, 1].map((k) => base[i][k] + (base[i + 1][k] - base[i][k]) * (f - i)); };
   const R = (t) => { const f = t * (rim.length - 1), i = Math.min(rim.length - 2, Math.floor(f)); return [0, 1].map((k) => rim[i][k] + (rim[i + 1][k] - rim[i][k]) * (f - i)); };
@@ -32,7 +32,7 @@ function fin(p, base, rim, col, { rays = 14, edge = null, alpha = 0.95 } = {}) {
   if (edge) for (let i = 1; i <= 14; i++) p.line([R((i - 1) / 14), R(i / 14)], 5, edge, { taper: 1, alpha: 0.55 });
 }
 
-function eye(p, x, y, r, { iris, pupil = '#0c0d0e', ring = '#d9c89a', look = [-0.12, 0.04], slot = 1, light = 1 }) {
+export function eye(p, x, y, r, { iris, pupil = '#0c0d0e', ring = '#d9c89a', look = [-0.12, 0.04], slot = 1, light = 1 }) {
   const g = p.g, e = (cx, cy, rx, ry, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, 7); g.fill(); };
   p.glow(x, y, r * 1.9, [18, 22, 24], 0.55);
   e(x, y, r * 1.1, r * 1.05, '#1a1c1c'); e(x, y, r, r * 0.95, ring);
@@ -41,12 +41,12 @@ function eye(p, x, y, r, { iris, pupil = '#0c0d0e', ring = '#d9c89a', look = [-0
   if (light) { e(x - r * 0.3, y - r * 0.32, r * 0.17, r * 0.14, '#fffdf2'); e(x + r * 0.26, y + r * 0.34, r * 0.08, r * 0.06, 'rgba(255,250,230,.6)'); }
 }
 
-const layers = (s, j = 12) => [
+export const layers = (s, j = 12) => [
   { len: 90 * s, width: 26 * s, cover: 3.2, jitter: j }, { len: 52 * s, width: 14 * s, cover: 2.6, jitter: j * 1.2 }, { len: 26 * s, width: 7 * s, cover: 1.6, jitter: j * 1.3, alpha: 0.85 },
 ];
 
 /** Rows of small crescents, denser on the back. */
-function scales(p, f, u0, u1, step, tint, a = 0.35) {
+export function scales(p, f, u0, u1, step, tint, a = 0.35) {
   let row = 0;
   for (let v = -0.82; v < 0.72; v += step * 2.6, row++) for (let u = u0 + (row % 2) * step * 0.35; u < u1; u += step * 0.7) {
     const [x, y] = f.at(u, v + (p.r() - 0.5) * 0.03), s = f.L * step * 0.62, c = tint(u, v); if (!c) continue;
@@ -55,7 +55,7 @@ function scales(p, f, u0, u1, step, tint, a = 0.35) {
   }
 }
 
-function gill(p, f, u, bow, col, w) {
+export function gill(p, f, u, bow, col, w) {
   const pts = []; for (let i = 0; i <= 9; i++) { const v = -0.68 + i * 0.155; const [x, y] = f.at(u + bow * Math.cos(v * 1.45), v); pts.push([x, y]); }
   p.line(pts, w, col, { taper: 0.6, alpha: 0.8 });
   p.line(pts.map(([x, y]) => [x - w * 0.8, y]), w * 0.55, [235, 225, 195], { taper: 0.4, alpha: 0.2, core: false });
