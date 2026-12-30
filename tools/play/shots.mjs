@@ -17,7 +17,7 @@ for (const h of ['golden', 'dusk', 'night', 'dawn', 'day']) {
 }
 const fish = { minnow: 'golden', bream: 'golden', lantern: 'night', pike: 'dawn', sexton: 'dusk' };
 for (const [id, h] of Object.entries(fish)) {
-  if (want && !want.some((w) => [`fight-${id}`, `reveal-${id}`, `bite-${id}`].some((n) => n.startsWith(w)))) continue;
+  if (want && !want.some((w) => [`fight-${id}`, `reveal-${id}`, `bite-${id}`].some((n) => n.startsWith(w) || w.startsWith(n)))) continue;
   await reset();
   await go(([id, h]) => { sw.hour(h); const s = sw.session; s.force = id; s.cast(0.75, 0.05); while (s.phase !== 'bite') sw.step(0.1, 30, false); sw.step(0.25, 30, false); }, [id, h]); await page.waitForTimeout(120); await shot(`bite-${id}`);
   await go(() => { const s = sw.session; s.press(); let n = 0; while (s.phase === 'fight' && s.fight.line > (window.LINE ?? 0.55) && n++ < 900) { s.holding = !s.fight.tell && s.fight.tension < s.fight.spec.band[1] - 0.08; sw.step(0.05, 30, false); } }); await shot(`fight-${id}`);

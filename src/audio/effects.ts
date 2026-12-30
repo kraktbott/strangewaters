@@ -37,8 +37,8 @@ export class Effects {
     loop(this.pink).connect(this.rushTone).connect(this.rush).connect(this.bus);
     // A low chord under a big fish, voiced high enough for a phone speaker.
     this.deep = ctx.createGain(); this.deep.gain.value = 0;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
-    for (const [f, g] of [[73.4, 0.6], [110, 0.35], [146.8, 0.3], [174.6, 0.16], [220.5, 0.1]] as const) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; og.gain.value = g; o.connect(og).connect(lp); o.start(); }
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    for (const [f, g] of [[110, 0.2], [146.8, 0.26], [174.6, 0.2], [220.5, 0.2], [293.7, 0.1], [349.2, 0.07]] as const) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; og.gain.value = g; o.connect(og).connect(lp); o.start(); }
     lp.connect(this.deep).connect(this.bus);
   }
 
@@ -79,9 +79,13 @@ export class Effects {
     if (sp.size !== 'small') { this.creak(at + 0.05, 0.8); this.thump(at + 0.02, sp.size === 'large' ? 0.55 : 0.3); }
   }
   private thump(at: number, gain: number) {
-    const o = this.ctx.createOscillator(), g = envelope(this.ctx, at, 0.006, 0.02, 0.3, gain);
-    o.type = 'triangle'; o.frequency.setValueAtTime(170, at); o.frequency.exponentialRampToValueAtTime(62, at + 0.22);
+    const o = this.ctx.createOscillator(), g = envelope(this.ctx, at, 0.006, 0.02, 0.26, gain * 0.7);
+    o.type = 'triangle'; o.frequency.setValueAtTime(190, at); o.frequency.exponentialRampToValueAtTime(74, at + 0.22);
     o.connect(g).connect(this.bus); o.start(at); o.stop(at + 0.45);
+    // A knock an octave and a half up, so phone speakers carry it too.
+    const k = this.ctx.createOscillator(), kg = envelope(this.ctx, at, 0.004, 0.01, 0.13, gain * 0.5);
+    k.frequency.setValueAtTime(480, at); k.frequency.exponentialRampToValueAtTime(230, at + 0.12);
+    k.connect(kg).connect(this.bus); k.start(at); k.stop(at + 0.2);
   }
   surge(at: number, power: number) {
     this.thump(at, 0.3 + power * 0.35);
@@ -145,7 +149,7 @@ export class Effects {
     ease(this.lineTone.frequency, tone); ease(this.lineTone2.frequency, tone * (1.012 + 0.02 * hot));
     ease(this.lineGain.gain, Math.min(0.075, tight * 0.03 + hot * 0.05));
     ease(this.rush.gain, Math.max(0, f.pull - 0.35) * 0.3, 0.12); ease(this.rushTone.frequency, 600 + f.pull * 1100, 0.12);
-    ease(this.deep.gain, big * (0.05 + 0.13 * Math.min(1, f.time / 6)) * (0.6 + f.tension * 0.6), 0.7);
+    ease(this.deep.gain, big * (0.012 + 0.03 * Math.min(1, f.time / 6)) * (0.6 + f.tension * 0.6), 0.7);
 
     const end = now + ahead;
     if (this.nextClick < now) this.nextClick = now;

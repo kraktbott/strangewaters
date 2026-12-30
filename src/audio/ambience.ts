@@ -31,7 +31,7 @@ export class Ambience {
     this.water.gain.value = 0;
     // Low body of the lake, plus a thin bright film of ripples that swells and fades.
     const body = ctx.createBiquadFilter(); body.type = 'lowpass'; body.frequency.value = 420;
-    const bodyCut = ctx.createBiquadFilter(); bodyCut.type = 'highpass'; bodyCut.frequency.value = 90;
+    const bodyCut = ctx.createBiquadFilter(); bodyCut.type = 'highpass'; bodyCut.frequency.value = 170;
     loop(brown, 0.93).connect(body).connect(bodyCut).connect(this.water);
     for (const [f, q, rate, lfoHz, g] of [[720, 0.7, 1, 0.11, 0.34], [1650, 0.9, 0.81, 0.17, 0.13]] as const) {
       const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
@@ -70,9 +70,13 @@ export class Ambience {
     while (next.lap < end) {
       const at = Math.max(now, next.lap), side = rand(-0.8, 0.8), size = rand(0.4, 1), n = 1 + Math.floor(rand(0, 4 * size));
       const g = MIX.lap * size * (1 - 0.75 * m.quiet);
-      burst(ctx, dry, this.lapNoise, at, { hz: rand(380, 700), to: rand(240, 340), q: 0.9, attack: rand(0.05, 0.14), len: rand(0.18, 0.4), gain: g * 0.55, where: side });
-      for (let i = 0; i < n; i++) bubble(ctx, dry, at + rand(0.05, 0.35), rand(260, 780), rand(0.04, 0.11), g * rand(0.15, 0.5), rand(0.2, 0.8), side + rand(-0.15, 0.15));
-      next.lap = at + rand(0.5, 2.1) * (1 + m.quiet * 2.5);
+      // A small wave: it gathers, slaps a post, and drains back in drips.
+      const gather = rand(0.25, 0.7), hit = at + gather;
+      burst(ctx, dry, this.lapNoise, at, { hz: rand(420, 620), to: rand(700, 1100), q: 0.6, attack: gather, len: rand(0.35, 0.8), gain: g * 0.32, where: side });
+      if (size > 0.55) burst(ctx, dry, this.lapNoise, hit, { hz: rand(520, 800), to: rand(260, 360), q: 1.1, attack: 0.012, len: rand(0.12, 0.26), gain: g * 0.42, where: side });
+      const f0 = rand(300, 620);
+      for (let i = 0; i < n + 2; i++) { const t = hit + rand(0, 0.6), f = f0 * rand(0.75, 1.9); bubble(ctx, dry, t, f, rand(0.035, 0.1), g * rand(0.08, 0.34), rand(0.15, 0.7), side + rand(-0.15, 0.15)); if (i === 0) bubble(ctx, wet, t, f, 0.08, g * 0.12, 0.4, side); }
+      next.lap = at + rand(0.7, 2.6) * (1 + m.quiet * 2.5);
     }
 
     // Crickets keep their own time, each a little off from the others.

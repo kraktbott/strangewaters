@@ -84,7 +84,8 @@ export class Fight {
     if (!this.stood && this.spec.last && this.line < F.lastStandAt) {
       this.stood = true;
       this.queue = [...this.spec.last];
-      this.left = Math.min(this.left, F.tell);
+      // Always a full warning, even if it was about to do something else.
+      if (!this.hard) this.left = F.tell + dt;
       this.stamina = Math.max(this.stamina, 0.35);
     }
 
@@ -115,10 +116,10 @@ export class Fight {
 
     const [lo, hi] = this.spec.band;
     const good = this.tension >= lo && this.tension <= hi;
-    this.stamina = Math.max(0, this.stamina - (dt / this.spec.stamina) * (good ? 0.55 + this.tension : 0.2));
+    this.stamina = Math.max(0, this.stamina - (dt / this.spec.stamina) * (good ? 0.55 + this.tension : 0.4));
 
     // Line in, line out.
-    this.spin = holding ? Math.min(1, this.spin + dt / F.spinUp) : Math.max(0, this.spin - dt / 0.08);
+    this.spin = holding ? Math.min(1, this.spin + dt / F.spinUp) : Math.max(0, this.spin - dt / F.spinDown);
     if (holding) {
       const grip = this.move.kind === 'still' ? 0.06 : Math.max(0.05, Math.min(1.12, 1.12 - this.pull * 1.15));
       const tired = this.stamina <= 0 ? F.tiredBonus : 1;

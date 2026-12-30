@@ -24,8 +24,6 @@ export class Scene {
   time = 0;
   calm = 0;
   dim = 0;
-  gauge: 'arc' | 'ring' = 'arc';
-  revealStyle: 'paint' | 'lamp' = 'paint';
   reducedMotion = false;
   private rings: Ring[] = [];
   private bits: Bit[] = [];
@@ -224,7 +222,7 @@ export class Scene {
     const since = this.time - this.whip;
     // Load back, snap forward past the rest angle, settle.
     const whip = since < 0.7 ? -0.62 * Math.exp(-since * 6) * Math.cos(since * 13) : 0;
-    let a = -1.98 + this.rodBack * 0.62 + whip + this.side * 0.3 + this.lean * 0.13 + this.raise * 0.42 + this.aside * 0.5;
+    let a = -1.98 + this.rodBack * 0.34 + whip + this.side * 0.3 + this.lean * 0.13 + this.raise * 0.42 + this.aside * 0.5;
     a += Math.sin(this.time * 0.9) * 0.006;
     const base: Pt = [W * (0.86 + this.side * 0.05 + this.aside * 0.3), H + 26 - this.lean * 10];
     const n = 20, seg = len / n, pts: Pt[] = [base];
@@ -305,7 +303,10 @@ export class Scene {
     this.drawRings();
     // What is on the line, or passing, or leaving. Vague far out, unmistakable near the dock.
     if (sh.dark > 0.02) {
-      const w = sh.len * W * 2.1, flat = 0.5, dl = Math.hypot(sh.dx, sh.dy * flat) || 1, grip = s.phase === 'fight' ? w * 0.43 : 0;
+      const flat = 0.5, dl = Math.hypot(sh.dx, sh.dy * flat) || 1;
+      // Never long enough to reach up over the far shore.
+      const roomUp = (sh.s * (H - R.horizon) * 0.8) / Math.max(0.05, Math.abs((sh.dy * flat) / dl));
+      const w = Math.min(roomUp, sh.len * W * (1.3 + 0.8 * clamp((sh.len - 0.16) / 0.3))), grip = s.phase === 'fight' ? w * 0.43 : 0;
       // The hook is in its mouth, so the body trails out from the line.
       const p: Pt = [W / 2 + sh.x * W - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
       const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
@@ -408,26 +409,25 @@ export class Scene {
     const R = this.R, s = this.session(), f = s.fight, W = R.w, on = this.gaugeOn;
     if (!f) return;
     const [lo, hi] = f.spec.band, max = 1.1;
-    const ring = this.gauge === 'ring';
-    const cx = ring ? this.bob[0] : W / 2, cy = ring ? this.bob[1] : R.h * 0.855, r = ring ? W * 0.1 : Math.min(W * 0.27, R.h * 0.15);
-    const a0 = ring ? Math.PI * 0.8 : Math.PI * 1.14, a1 = ring ? Math.PI * 2.2 : Math.PI * 1.86;
+    const cx = W / 2, cy = R.h * 0.855, r = Math.min(W * 0.27, R.h * 0.15);
+    const a0 = Math.PI * 1.14, a1 = Math.PI * 1.86;
     const at = (v: number, rr: number): Pt => { const a = mix(a0, a1, clamp(v / max)); return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
     const arc = (v0: number, v1: number, rr: number) => { const pts: Pt[] = []; for (let i = 0; i <= 22; i++) pts.push(at(mix(v0, v1, i / 22), rr)); return pts; };
-    const k = ring ? 0.6 : 1, hot = ease((f.tension - hi + 0.1) / 0.16), cold = ease((lo + 0.06 - f.tension) / 0.12);
+    const hot = ease((f.tension - hi + 0.1) / 0.16), cold = ease((lo + 0.06 - f.tension) / 0.12);
     const saved = R.batchPar;
     R.flush();
     R.batchPar = 0;
-    R.strip(arc(0, max, r), () => 25 * k, [0.04, 0.08, 0.09], () => 0.5 * on);
-    R.strip(arc(0, lo - 0.012, r), () => 7 * k, [0.55, 0.68, 0.72], () => (0.55 + cold * 0.45) * on);
-    R.strip(arc(lo + 0.012, hi - 0.012, r), () => 13 * k, CREAM, () => (0.88 - hot * 0.35) * on);
-    R.strip(arc(hi + 0.012, max, r), () => (7 + hot * 5) * k, RED, () => (0.7 + hot * 0.3) * on);
+    R.strip(arc(0, max, r), () => 25, [0.04, 0.08, 0.09], () => 0.5 * on);
+    R.strip(arc(0, lo - 0.012, r), () => 7, [0.55, 0.68, 0.72], () => (0.55 + cold * 0.45) * on);
+    R.strip(arc(lo + 0.012, hi - 0.012, r), () => 13, CREAM, () => (0.88 - hot * 0.35) * on);
+    R.strip(arc(hi + 0.012, max, r), () => (7 + hot * 5), RED, () => (0.7 + hot * 0.3) * on);
     // Frayed line eats into the safe band from the right.
-    if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13 * k, mix3(RED, [0.45, 0.1, 0.08], 0.3), () => 0.85 * on);
+    if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13, mix3(RED, [0.45, 0.1, 0.08], 0.3), () => 0.85 * on);
     const jx = hot > 0.4 && !this.reducedMotion ? Math.sin(this.time * 80) * 1.6 * hot : 0;
-    const p = at(f.tension, r), q = at(f.tension, r - 19 * k), o = at(f.tension, r + 16 * k), c = hot > 0.5 ? [1, 0.55, 0.4] as RGB : [1, 1, 0.97] as RGB;
-    R.glow(p[0] + jx, p[1], 30 * k, c, 0.5 * on);
-    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 9 * k, [0.05, 0.09, 0.1], () => 0.8 * on);
-    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 5.5 * k, c, () => on);
+    const p = at(f.tension, r), q = at(f.tension, r - 19), o = at(f.tension, r + 16), c = hot > 0.5 ? [1, 0.55, 0.4] as RGB : [1, 1, 0.97] as RGB;
+    R.glow(p[0] + jx, p[1], 30, c, 0.5 * on);
+    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 9, [0.05, 0.09, 0.1], () => 0.8 * on);
+    R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 5.5, c, () => on);
     R.flush();
     R.batchPar = saved;
   }
@@ -464,21 +464,27 @@ export class Scene {
     R.flush();
 
     // From the water to eye level.
-    const start = this.toScreen(s.x, 0.7), up = outBack(rise / 0.95);
-    let x = mix(start[0], W / 2, ease(rise)), y = mix(start[1] + 30, cy, up), w = full * mix(0.4, 1, ease(rise)), rot = mix(1.15, 0, ease(rise * 1.1));
-    let paint = this.revealStyle === 'paint' ? clamp((r - 0.35) / (sp.size === 'small' ? 0.55 : 1.05)) : 1, dir = 0, dark = this.revealStyle === 'lamp' ? 1 - ease((r - 0.4) / 0.9) : 0;
+    const start = this.bob, up = outBack(rise / 0.95);
+    let x = mix(start[0], W / 2, ease(rise)), y = mix(start[1] + 12, cy, up), w = full * mix(0.16, 1, ease(rise)), rot = mix(1.15, 0, ease(rise * 1.1));
+    let paint = clamp((r - 0.35) / (sp.size === 'small' ? 0.55 : 1.05)), dir = 0;
     if (huge) {
       // Too big for the screen. Travel along it from the tail, meet its eye, then step back.
       const pan = ease((r - 0.25) / 2.7), stepBack = ease((r - 3.5) / 1.1), scale = mix(1, (W * 0.94) / full, stepBack);
-      w = full * mix(0.4, 1, ease(rise)) * scale;
+      w = full * mix(0.16, 1, ease(rise)) * scale;
       const tailView = W / 2 - full * 0.34, headView = W / 2 + full * 0.36;
       x = mix(mix(tailView, headView, pan), W / 2, stepBack);
       if (s.phase === 'landing') x = mix(start[0], tailView, ease(rise));
-      if (this.revealStyle === 'paint') { paint = clamp((r - 0.5) / 2.7); dir = 1; }
+      paint = clamp((r - 0.5) / 2.7);
+      dir = 1;
     }
     y += Math.sin(t * 1.2) * 3;
-    const tint: RGB = mix3([1, 1, 1], L.ambient, 0.25).map((v) => v * (1 - dark)) as unknown as RGB;
-    R.draw(sp.id, { x, y, w, rot, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint });
+    if (s.phase === 'landing' && rise < 0.8) {
+      const reach = w * 0.45;
+      R.strip([this.tip, [x - Math.cos(rot) * reach, y - Math.sin(rot) * reach]], () => 1.5, CREAM, () => 0.8 * (1 - rise / 0.8));
+      R.flush();
+    }
+    const tint: RGB = mix3([1, 1, 1], L.ambient, 0.25);
+    R.draw(sp.id, { x, y, w, rot, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint, alpha: s.phase === 'landing' ? clamp(rise * 9) : 1 });
     // Drips.
     if (r < 2.5 && this.r() < 0.25) this.bits.push({ x: x + (this.r() - 0.5) * Math.min(w, W) * 0.8, y: y + w * 0.1, vx: 0, vy: 20, age: 0, life: 0.7, size: 4, kind: 0, g: 500, col: pale, a: 0.8 });
     if (sp.id === 'lantern') { const k = s.phase === 'landing' ? 0.9 : mix(0.9, 0.45, ease(r - 1)); R.glow(x - w * 0.27, y + w * 0.02, w * 0.2, [1, 0.84, 0.45], k * (0.85 + 0.15 * Math.sin(t * 2))); }

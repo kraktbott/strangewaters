@@ -162,6 +162,17 @@ export const SCENE = {
     return p.c;
   },
 
+  /** Home-screen icon: the float, and the thing that is not its reflection. */
+  icon() {
+    const N = 512, p = new Painter(N, N, 141), all = poly([[0, 0], [N, 0], [N, N], [0, N]]);
+    p.fill(all, (x, y) => { const t = y / N, d = Math.hypot(x - 330, (y - 150) * 1.1) / 260; let c = t < 0.42 ? ramp([[0, '#35506a'], [0.6, '#a57f86'], [1, '#f0a06c']], t / 0.42) : ramp([[0, '#c98a6c'], [0.25, '#4a5f6c'], [1, '#12303a']], (t - 0.42) / 0.58); return mix(c, hex('#ffd9a4'), 0.5 * smooth(1, 0, d) * (t < 0.42 ? 1 : 0.5)); }, () => 0, [{ len: 190, width: 34, cover: 4, jitter: 6, wander: 0.03 }, { len: 120, width: 18, cover: 2, jitter: 10, wander: 0.03 }], { base: hex('#4a5f6c') });
+    p.g.save(); p.g.globalAlpha = 0.75; p.g.translate(256, 418); p.g.scale(0.62, 0.42); p.g.drawImage(SCENE.shade(), -350, -120); p.g.restore();
+    p.g.strokeStyle = 'rgba(255,236,204,.75)'; p.g.lineWidth = 7; for (const k of [1, 1.55]) { p.g.globalAlpha = 1.2 - k * 0.6; p.g.beginPath(); p.g.ellipse(256, 318, 92 * k, 24 * k, 0, 0, 7); p.g.stroke(); } p.g.globalAlpha = 1;
+    const b = SCENE.bobber(); p.g.drawImage(b, 0, 0, 96, 112, 256 - 84, 126, 168, 196);
+    const small = new Painter(256, 256); small.g.drawImage(p.c, 0, 0, 256, 256);
+    return small.c;
+  },
+
   /** A fish seen from above, through water. Pure shape: the game darkens and bends it. Faces left. */
   shade() {
     const W = 700, H = 240, p = new Painter(W, H, 131), c = 120, k = (v) => [v, v, v];

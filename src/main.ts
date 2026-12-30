@@ -129,6 +129,7 @@ async function start() {
           const n = Math.max(1, Math.round(seconds * fps));
           for (let i = 0; i < n; i++) {
             tick(1 / fps);
+            if (!render && i >= n - 1) R.refresh();
             if (render || i >= n - 1) draw(1 / fps);
             else { R.light = lightAt(hour); scene.update(1 / fps); hud.update(1 / fps); }
           }

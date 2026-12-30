@@ -10,8 +10,6 @@ export class Input {
   load = 0;
   aimX = 0;
   touched = false;
-  /** 'sling' was the losing alternative, kept until Milestone 1 is approved. */
-  style: 'flick' | 'sling' = 'flick';
   /** Set when a touch was too small to be a cast, so the hint can answer. */
   weakAt = -99;
   private id: number | null = null;
@@ -81,17 +79,12 @@ export class Input {
     if (s.phase !== 'ready') return;
     const h = this.el.clientHeight, end = this.trail[this.trail.length - 1]!;
     const y = e.type === 'pointerup' ? e.clientY : end.y, x = e.type === 'pointerup' ? e.clientX : end.x;
-    let travel = (this.low - y) / h, speed = 0;
+    const travel = (this.low - y) / h;
     // Speed over the last tenth of a second of movement.
     const from = this.trail.find((p) => end.t - p.t < 110) ?? this.trail[0]!;
     const dt = Math.max(8, end.t - from.t) / 1000;
-    speed = Math.max(0, (from.y - end.y) / h / dt);
-    let dx = x - this.x0;
-    if (this.style === 'sling') {
-      travel = (y - this.y0) / h;
-      speed = (travel / TUNING.cast.fullTravel) * TUNING.cast.fullSpeed;
-      dx = -dx;
-    }
+    const speed = Math.max(0, (from.y - end.y) / h / dt);
+    const dx = x - this.x0;
     if (travel < TUNING.cast.minTravel) {
       this.weakAt = performance.now() / 1000;
       return;

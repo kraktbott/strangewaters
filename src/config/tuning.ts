@@ -29,7 +29,8 @@ export const TUNING = {
     /** Frayed line barely recovers, so a long fight gets more precious. */
     strainRecover: 0.075, // per second
     slackRecover: 1.6, // per second
-    spinUp: 0.3,
+    spinUp: 0.25,
+    spinDown: 0.35, // slow enough that easing off for a moment costs nothing
     tell: 0.5, // warning before each hard move
     maxLine: 1.12,
     lastStandAt: 0.2,

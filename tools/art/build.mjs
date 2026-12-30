@@ -16,9 +16,9 @@ await p.goto(`http://localhost:${srv.address().port}/`);
 await mkdir(out, { recursive: true });
 const names = await p.evaluate(async () => { const m = { ...(await import('/fish.js')).FISH, ...(await import('/scene.js')).SCENE }; window.m = m; return Object.keys(m); });
 for (const n of names.filter((n) => !only.length || only.includes(n))) {
-  const url = await p.evaluate((n) => window.m[n]().toDataURL('image/webp', 0.86), n);
+  const url = await p.evaluate((n) => window.m[n]().toDataURL(n === 'icon' ? 'image/png' : 'image/webp', 0.86), n);
   const buf = Buffer.from(url.split(',')[1], 'base64');
-  await writeFile(`${out}${n}.webp`, buf);
+  await writeFile(`${out}${n}.${n === 'icon' ? 'png' : 'webp'}`, buf);
   console.log(n, (buf.length / 1024).toFixed(0) + ' KB');
 }
 await b.close(); srv.close();

@@ -77,6 +77,8 @@ export class Session {
   private airTime = 1;
   private wasTelling = false;
   private wasTugging = false;
+  /** Fish get used to a fidgety line: only the first early tap of a cast scares one off. */
+  private spooked = false;
   private notesSeen: Record<string, number> = {};
 
   constructor(private rng: Rng, readonly bests: Bests = {}, private darkness: () => number = () => 0.5) {
@@ -105,6 +107,7 @@ export class Session {
     this.x = Math.max(-0.3, Math.min(0.3, aimX));
     this.airTime = castAirTime(power);
     this.casts++;
+    this.spooked = false;
     this.hooked = null;
     this.holding = false;
     this.go('air');
@@ -120,7 +123,8 @@ export class Session {
     this.holding = true;
     switch (this.phase) {
       case 'wait':
-        if (this.dipHold > 0 && this.hooked) {
+        if (this.dipHold > 0 && this.hooked && !this.spooked) {
+          this.spooked = true;
           this.emit({ type: 'spook' });
           this.scheduleFish(TUNING.wait.afterSpook);
         } else this.emit({ type: 'twitch' });
@@ -199,6 +203,8 @@ export class Session {
 
   private finishFight(f: Fight) {
     const h = this.hooked!;
+    // The lake was holding its breath for this one.
+    if (h.species.rarity === 'rare') this.quietAt = Math.min(this.quietAt, this.clock - TUNING.quiet.lasts);
     if (f.result === 'landed') {
       this.go('landing');
       this.emit({ type: 'landing', species: h.species });

@@ -26,7 +26,7 @@ const KEYS = {
   day: {
     skyTop: c('#7eafb5'), skyMid: c('#bcd4c6'), skyLow: c('#eae8ca'), cloudLit: c('#fcf8e6'), cloudShade: c('#a8bcb8'),
     hills: c('#94afac'), shoreDark: c('#33503f'), shoreLit: c('#94a46c'), deep: c('#285d5b'), near: c('#5e8c64'),
-    glint: c('#ffffff'), sun: c('#fffbe8'), ambient: [1, 1, 0.97] as RGB, lamp: 0, dark: 0, sunX: 0.62, sunY: 0.95, mist: 0.15, ink: c('#20332f'),
+    glint: c('#ffffff'), sun: c('#fffbe8'), ambient: [1, 1, 0.97] as RGB, lamp: 0, dark: 0, sunX: 0.62, sunY: 0.78, mist: 0.15, ink: c('#20332f'),
   },
 };
 

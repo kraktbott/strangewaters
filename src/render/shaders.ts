@@ -74,7 +74,7 @@ void main(){
 export const WATER_FRAG = COMMON + `
 in vec2 vUv; out vec4 o;
 uniform sampler2D uFar;
-uniform float uCalm,uFarRatio,uSmooth,uWindow;
+uniform float uCalm,uFarRatio,uWindow;
 uniform vec4 uRings[8];   // x, s, age, strength
 uniform vec4 uShadow;     // x, s, length, darkness
 uniform vec2 uShadowDir;
@@ -107,6 +107,7 @@ vec3 lake(float x, float s, float id, out float spark){
   // What the surface mirrors.
   float stretch = 1.0+0.25*slope;
   vec2 m = vec2(x+0.5+slope*(0.018+0.09*s), s*uFarRatio*stretch+slope*(0.015+0.16*s));
+  m.y = m.y>0.985 ? 1.97-m.y : m.y;
   vec3 refl = texture(uFar,vec2(m.x,clamp(m.y,0.004,0.985))).rgb;
   // What lies under it. Close to the dock you can see in; past the shelf you cannot.
   float shelf = smoothstep(0.26,0.62,s+(n1.b-0.5)*0.12);
@@ -163,16 +164,14 @@ void main(){
   vec4 a = vec4(0.,0.,strokeAt(vec2(u,v)*k1+o1,ca)), b = vec4(0.,0.,strokeAt(vec2(u,v)*k2+o2,cb));
   ca = (ca-o1)/k1; cb = (cb-o2)/k2;
   float sa = max(0.,sOf(ca.y)), sb = max(0.,sOf(cb.y));
-  float sp1, sp2;
-  vec3 c;
-  if(uSmooth>0.5){ c = lake(x,s,0.5,sp1); }
-  else {
-    float top = step(0.38,b.b);
-    // Only the stroke you can see gets worked out.
-    c = top>0.5 ? lake(cb.x*(sb+A)/0.62/uAspect,sb,b.b,sp2) : lake(ca.x*(sa+A)/0.62/uAspect,sa,a.b,sp1);
-    float relief = mix(a.a,b.a,top);
-    c *= 0.93+0.13*relief;
-  }
+  float top = step(0.38,b.b), glass = uCalm*uCalm*0.96, spark;
+  // Only the stroke you can see gets worked out. As the lake goes quiet the
+  // strokes melt together, until it is not a painting of water but a mirror.
+  vec2 q = top>0.5 ? cb : ca;
+  float sq = mix(max(0.,sOf(q.y)),s,glass), xq = mix(q.x*(max(0.,sOf(q.y))+A)/0.62/uAspect,x,glass);
+  float relief = mix(a.a,b.a,top);
+  vec3 c = lake(xq,sq,mix(mix(a.b,b.b,top),0.5,glass),spark);
+  c *= 0.93+0.13*mix(relief,0.55,glass);
   o = vec4(c,1.);
 }`;
 

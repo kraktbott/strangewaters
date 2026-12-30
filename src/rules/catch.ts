@@ -21,8 +21,8 @@ export function biteWeight(id: string, c: Conditions): number {
     case 'minnow': return 5.2 * (1 - 0.8 * mid);
     case 'bream': return 3.4 * (1 - 0.5 * deep);
     case 'lantern': return 3.6 * mid * ramp(c.dark, 0.3, 0.6);
-    case 'pike': return 0.35 * mid + 1.1 * deep;
-    case 'sexton': return deep * (0.12 + 14 * ramp(c.quiet, 0.3, 0.7));
+    case 'pike': return 0.12 * mid + 0.5 * deep;
+    case 'sexton': return deep * (0.03 + 14 * ramp(c.quiet, 0.3, 0.7));
     default: return 0;
   }
 }
