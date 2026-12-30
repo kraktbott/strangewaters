@@ -39,7 +39,7 @@ export const TUNING = {
     grace: 0.14, // seconds into a hard move before it matters whether you let go
     gaveTires: 0.05, // stamina a fish loses when you give line at the right moment
     /** Line strain in a player's first big fights, while they learn. */
-    mercy: { fights: 2, strain: 0.7 },
+    mercy: { fights: 2, strain: 0.7, each: 0.35, most: 5 }, // and a little more each time the same fish gets away
     maxLine: 1.12,
     lastStandAt: 0.2,
     jerk: 0.06, // tension added by grabbing the reel during a hard move

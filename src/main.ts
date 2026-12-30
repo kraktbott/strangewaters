@@ -179,12 +179,13 @@ async function start() {
         },
         manual: (on: boolean) => { manual = on; if (!on) last = performance.now(); },
         /** Advance by exact steps, for repeatable frame sequences. */
-        step: (seconds: number, fps = 60, render = true) => {
+        step: (seconds: number, fps = 60, render: boolean | 'never' = true) => {
           const n = Math.max(1, Math.round(seconds * fps));
           for (let i = 0; i < n; i++) {
             tick(1 / fps);
-            if (!render && i >= n - 1) R.refresh();
-            if (render || i >= n - 1) draw(1 / fps);
+            const paint = render === true || (render === false && i >= n - 1);
+            if (paint && !render) R.refresh();
+            if (paint) draw(1 / fps);
             else { panels.update(1 / fps); R.light = light(); scene.update(1 / fps); hud.update(1 / fps); }
           }
         },

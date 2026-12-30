@@ -469,7 +469,8 @@ export class Scene {
   private drawBottle(tint: RGB, t: number) {
     const at = this.bottleAt(), R = this.R;
     if (!at) return;
-    const w = R.w * 0.17, h = w * R.ratio('bottle'), rot = Math.sin(t * 1.1) * 0.09, a = clamp((this.bottleIn - 0.5) * 2);
+    const w = R.w * 0.17, h = w * R.ratio('bottle'), rot = Math.sin(t * 1.1) * 0.09, a = clamp((this.bottleIn - 0.5) * 2) * clamp(1 - this.aside * 1.4);
+    if (a <= 0) return;
     R.draw('bottle', { x: at[0], y: at[1] + h * 0.55, w, h: -h * 0.7, rot: -rot, alpha: 0.3 * a, tint, swim: t * 3, swimAmp: 0.04 });
     R.draw('bottle', { x: at[0], y: at[1], w, rot, alpha: a, tint: mix3(tint, CREAM, 0.3 * (1 - this.dim)), glow: 0.2 });
     R.dab(2, at[0], at[1] + h * 0.26, w * 1.05, h * 0.22, 0, R.light.near, 0.75 * a);
@@ -575,7 +576,7 @@ export class Scene {
     }
     const sp = s.hooked?.species;
     if (!sp || (s.phase !== 'landing' && s.phase !== 'reveal')) return;
-    const kg = s.hooked!.kg, full = sp.length * W * Math.cbrt(kg / sp.weight.typical), huge = full > W * 1.25;
+    const kg = s.hooked!.kg, raw = sp.length * W * Math.cbrt(kg / sp.weight.typical), huge = raw > W * 1.25, full = huge ? raw : Math.min(raw, W * 0.95);
     const rise = s.phase === 'landing' ? s.t : 1, r = s.phase === 'reveal' ? s.t : 0;
     const pale = mix3(L.skyLow, L.glint, 0.35);
 
@@ -618,7 +619,7 @@ export class Scene {
     }
     const tint: RGB = mix3([1, 1, 1], L.ambient, 0.25);
     if (this.mut === 3) R.glow(x, y, Math.min(w, W) * 0.62, [0.45, 1, 0.78], 0.5 * paint * (0.85 + 0.15 * Math.sin(t * 1.8)));
-    R.draw(sp.id, { x, y, w, rot, mut: this.mut, par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint, alpha: s.phase === 'landing' ? clamp(rise * 9) : 1 });
+    R.draw(sp.id, { x, y, w, rot, mut: this.mut, flip: sp.id === 'understudy', par: 0, flat: true, swim: t * (s.phase === 'landing' ? 16 : 2.4), swimAmp: s.phase === 'landing' ? 0.035 : 0.009, paint: s.phase === 'landing' ? 0 : paint, paintDir: dir, ink: mix3(L.ink, L.deep, 0.35), tint, alpha: s.phase === 'landing' ? clamp(rise * 9) : 1 });
     // Drips.
     if (r < 2.5 && this.r() < 0.25) this.bits.push({ x: x + (this.r() - 0.5) * Math.min(w, W) * 0.8, y: y + w * 0.1, vx: 0, vy: 20, age: 0, life: 0.7, size: 4, kind: 0, g: 500, col: pale, a: 0.8 });
     if (sp.id === 'lantern') { const k = s.phase === 'landing' ? 0.9 : mix(0.9, 0.45, ease(r - 1)); R.glow(x - w * 0.27, y + w * 0.02, w * 0.2, [1, 0.84, 0.45], k * (0.85 + 0.15 * Math.sin(t * 2))); }

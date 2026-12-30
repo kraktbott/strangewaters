@@ -25,9 +25,9 @@ export const PERSONAS: Persona[] = [
   { name: 'expert', react: 0.2, heeds: 1, decide: (s) => s.tension < s.hi - 0.09 },
 ];
 
-export function playFight(sp: Species, p: Persona, seed: number, heft = 1) {
+export function playFight(sp: Species, p: Persona, seed: number, heft = 1, mercy = 1) {
   const r = makeRng(seed);
-  const f = new Fight(sp.fight, r, 0, heft);
+  const f = new Fight(sp.fight, r, 0, heft, mercy);
   const dt = 1 / 60;
   const lag: { tension: number; tell: boolean; pulling: boolean; slack: number; strain: number; t: number; hi: number }[] = [];
   // Nobody plays the same way twice.
@@ -48,11 +48,11 @@ export function playFight(sp: Species, p: Persona, seed: number, heft = 1) {
   return { result: f.result, time: f.time };
 }
 
-export function survey(sp: Species, p: Persona, runs = 400) {
+export function survey(sp: Species, p: Persona, runs = 400, mercy = 1) {
   let landed = 0;
   const times: number[] = [];
   for (let i = 0; i < runs; i++) {
-    const o = playFight(sp, p, i * 7919 + 13);
+    const o = playFight(sp, p, i * 7919 + 13, 1, mercy);
     if (o.result === 'landed') { landed++; times.push(o.time); }
   }
   times.sort((a, b) => a - b);

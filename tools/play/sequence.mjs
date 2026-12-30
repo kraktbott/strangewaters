@@ -9,8 +9,8 @@ await page.evaluate(([what, fish]) => {
   const auto = () => { s.holding = !s.fight.tell && !s.fight.hard && s.fight.tension < s.fight.spec.band[1] - 0.08; };
   if (what === 'cast') { sw.input.aiming = true; sw.input.load = 0.6; sw.step(0.3, 60, false); sw.input.aiming = false; s.cast(0.7, 0.1); return; }
   s.cast(0.8, 0); while (s.phase !== 'bite') sw.step(0.05, 30, false); if (what === 'bite') return; s.press();
-  if (what === 'leap') { let k = ''; for (let i = 0; i < 9000 && k !== 'shake'; i++) { auto(); sw.step(1 / 30, 30, false); k = s.fight?.move.kind; } return; }
-  for (let i = 0; i < 9000 && s.phase === 'fight'; i++) { auto(); sw.step(1 / 30, 30, false); }
+  if (what === 'leap') { let k = ''; for (let i = 0; i < 9000 && k !== 'shake'; i++) { auto(); sw.step(1 / 30, 30, 'never'); k = s.fight?.move.kind; } return; }
+  for (let i = 0; i < 9000 && s.phase === 'fight'; i++) { auto(); sw.step(1 / 30, 30, 'never'); }
   if (what === 'letgo') { sw.step(3, 30, false); s.press(); document.getElementById('card').className = ''; }
 }, [what, fish]);
 const gap = { cast: 0.13, bite: 0.1, land: 0.22, sexton: 0.62, leap: 0.1, letgo: 0.28 }[what], shots = [];

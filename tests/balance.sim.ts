@@ -11,3 +11,8 @@ test('fight survey', () => {
     }
   }
 });
+
+test('getting away again and again', () => {
+  const p = PERSONAS.find((q) => q.name === 'clumsy')!;
+  for (const s of SPECIES.filter((q) => q.size === 'large')) console.log(`${s.name.padEnd(18)} clumsy, after 0..5 losses: ${[0, 1, 2, 3, 4, 5].map((n) => `${Math.round(survey(s, p, 200, 1 / (1 + 0.35 * n)).rate * 100)}%`).join('  ')}`);
+});

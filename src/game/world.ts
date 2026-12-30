@@ -83,7 +83,8 @@ export class World {
       }
     }
     s ??= pickWeighted(r, SPECIES, (x) => this.weight(x, m, recent));
-    const mut = r() < TUNING.mutation ? MUTATIONS[Math.floor(r() * MUTATIONS.length)]! : undefined;
+    // Meet a fish as itself first.
+    const mut = r() < TUNING.mutation && this.met(s.id) ? MUTATIONS[Math.floor(r() * MUTATIONS.length)]! : undefined;
     return { species: s, kg: rollWeight(s, r), ...(mut ? { mut } : {}) };
   }
 
@@ -119,6 +120,7 @@ export class World {
     const best = !!had && h.kg > had.best.kg;
     const muts = [...new Set([...(had?.muts ?? []), ...(h.mut ? [h.mut] : [])])];
     s.fish[id] = { n: (had?.n ?? 0) + 1, first: had?.first ?? mem, best: !had || best ? mem : had.best, ...(muts.length ? { muts } : {}) };
+    delete s.learned[`away:${id}`];
     if (!had) {
       if (id === 'minnow') this.news.push({ type: 'bait', what: 'minnow' });
       if (id === 'lantern') this.news.push({ type: 'bait', what: 'grub' });

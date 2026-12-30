@@ -211,7 +211,7 @@ export class Session {
     const h = this.hooked!;
     const heft = 0.94 + 0.1 * Math.min(1.4, h.kg / h.species.weight.typical / 1.4);
     const spec = fightFor(h.species, h.kg), M = TUNING.fight.mercy;
-    this.fight = new Fight(spec, this.rng, this.x, heft, spec.snatch > 0 && this.battles < M.fights ? M.strain : 1);
+    this.fight = new Fight(spec, this.rng, this.x, heft, (spec.snatch > 0 && this.battles < M.fights ? M.strain : 1) / (1 + M.each * Math.min(M.most, this.world.save.learned[`away:${h.species.id}`] ?? 0)));
     if (spec.snatch > 0) this.battles++;
     this.wasTelling = this.wasTugging = false;
     this.go('fight');
@@ -228,6 +228,8 @@ export class Session {
     }
     const how = f.result === 'snapped' ? 'snapped' : 'slipped';
     this.lostText = how === 'snapped' ? h.species.lost.snap : h.species.lost.slip;
+    const L = this.world.save.learned, k = `away:${h.species.id}`;
+    L[k] = (L[k] ?? 0) + 1;
     this.go('lost');
     this.emit({ type: 'lost', species: h.species, how });
   }
