@@ -2,7 +2,7 @@
 
 **The game is single player as of 30 December 2026.** See version 2 of the brief.
 
-**Milestone 1: The catch.** Handed to the owner as tag `m1`. Waiting for their verdict.
+**Milestone 1: The catch.** Handed to the owner. Waiting for their verdict. Restore point: commit `9a782dd` on main (this environment may not push tags, so `m1` is not on GitHub).
 
 ## Works
 Cast, wait, nibble, bite, fight, landing, reveal, let go, swipe to reel in. Five fish. Moving light that carries on between visits. Generated sound. Hints that stop once learned. Personal bests on the phone. Mute.
