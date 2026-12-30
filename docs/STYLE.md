@@ -42,6 +42,8 @@ Dry, plain, kind. Say what was seen and stop. "Mostly eyes." Never explain the j
 - Water repaints about 24 times a second; everything you touch moves at full speed.
 - Rod and line are springs. Nothing moves in a straight line at a constant speed.
 - Reveals: silhouette, then colour arriving a stroke at a time. Too big for the screen means a slow pan from the tail, ending at the eye.
+- Nothing alive changes direction in one frame. Bodies glide, turn on arcs, and swim in one unbroken stroke that speeds up or slows down.
+- The sky is never still and never busy: slow clouds, breathing stars, a bird or two a minute at most.
 - Honour the phone's reduced-motion setting: no shake, no push-in.
 
 ## Sound

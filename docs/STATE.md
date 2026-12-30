@@ -2,16 +2,18 @@
 
 **The game is single player as of 30 December 2026.** See version 2 of the brief.
 
-**Milestone 1: The catch.** Handed to the owner. Waiting for their verdict. Restore point: commit `9a782dd` on main (this environment may not push tags, so `m1` is not on GitHub).
+**Milestone 1: approved** by the owner. Restore point: `9a782dd` on main, before their two fixes (fish motion, living sky), which are done.
+
+**Milestone 2: The lake.** In progress.
 
 ## Works
 Cast, wait, nibble, bite, fight, landing, reveal, let go, swipe to reel in. Five fish. Moving light that carries on between visits. Generated sound. Hints that stop once learned. Personal bests on the phone. Mute.
 
 ## Broken
-Nothing known. Unproven: speed, sound and touch on a real phone.
+Nothing known. Unproven: speed on a real phone.
 
 ## Next step
-Wait for the owner. "Approved": start Milestone 2 as the brief describes, beginning with the lake generator and the machine check that every lake can be solved. Feedback: fix it and hand off again.
+The lake generator: draw each lake's secrets, write its clues, and prove by machine that every lake can be solved.
 
 ## Private page
 https://claude.ai/artifact/GP5MeTLhxqC8wcPX8pTQME (slug `7c8e2096-7f9c-4ece-9c5d-774394b3cdb1`). Republish every file in `dist`, replacing the old ones.

@@ -3,6 +3,7 @@ import type { GameEvent, Session } from '../game/session';
 import type { Input } from '../game/input';
 import { makeRng } from '../rules/rng';
 import type { Light, RGB } from './light';
+import { Swim } from './swim';
 import type { Renderer, Ring, WaterState } from './renderer';
 
 const CREAM: RGB = [0.98, 0.94, 0.82];
@@ -51,10 +52,11 @@ export class Scene {
   private wander = { x: -0.9, s: 0.24, on: false, dir: 1 };
   private heron = { here: true, flip: false, a: 1, next: 40 };
   private cloud = 0;
+  private birds = { t: -14, life: 0, n: 0, x0: 0, y: 0, dir: 1 };
   private beacon = 0;
   private tip: Pt = [0, 0];
   private bob: Pt = [0, 0];
-  private fishPrevX = 0;
+  private swim = new Swim();
 
   constructor(private R: Renderer, private session: () => Session, private input: Input) {}
 
@@ -130,7 +132,7 @@ export class Scene {
       const j = ease(f * 3);
       this.bob = [mix(start[0], p[0], j), mix(start[1], p[1], j) - arc];
     } else {
-      const p = this.toScreen(s.x, depthOf(s.dist)), l = this.leaping();
+      const g = this.swim, p = g.active ? this.toScreen(g.x, depthOf(g.dist)) : this.toScreen(s.x, depthOf(s.dist)), l = this.leaping();
       if (l) this.off = [l.mouth[0] - p[0], l.mouth[1] - p[1]];
       this.bob = [p[0] + this.off[0], p[1] + this.off[1]];
     }
@@ -178,28 +180,26 @@ export class Scene {
     const focus = f ? heavy * (0.05 + 0.05 * clamp(f.tension)) : 0;
     const v = R.view, still = this.reducedMotion ? 0 : 1;
     v.zoom += (1 + focus * still - v.zoom) * Math.min(1, dt * 2.5);
-    const j = this.shake * this.shake * 0.006 * still;
-    v.x = Math.sin(this.time * 61) * j - this.side * (v.zoom - 1) * 0.5;
-    v.y = Math.cos(this.time * 53) * j + (v.zoom - 1) * 0.12;
+    const j = this.shake * this.shake * 0.0055 * still;
+    v.x = (Math.sin(this.time * 23) * 0.7 + Math.sin(this.time * 14.3) * 0.5) * j - this.side * (v.zoom - 1) * 0.5;
+    v.y = (Math.cos(this.time * 19.7) * 0.7 + Math.sin(this.time * 11.1) * 0.5) * j + (v.zoom - 1) * 0.12;
     const revealing = s.phase === 'reveal' || (s.phase === 'landing' && s.t > 0.45);
     const dimWant = revealing ? 0.62 : f ? heavy * 0.2 : 0;
     this.dim += (dimWant - this.dim) * Math.min(1, dt * (revealing ? 6 : 2));
 
+    this.swim.update(dt, f, s.dist);
     this.updateBob();
 
     // Something at the end of the line.
     const sh = this.shadow;
     if (f) {
-      const len = s.hooked!.species.length, k = depthOf(s.dist);
-      const vx = (f.x - this.fishPrevX) / Math.max(dt, 0.001);
-      this.fishPrevX = f.x;
-      sh.x = this.toLake(f.x, k);
+      const len = s.hooked!.species.length, k = depthOf(this.swim.dist);
+      sh.x = this.toLake(this.swim.x, k);
       sh.s = k + 0.02;
       sh.len = Math.max(0.03, Math.min(len, 1.5) * (0.12 + k * 0.42));
       sh.dark += ((f.move.kind === 'dive' ? 0.12 : f.move.kind === 'still' ? 0.3 : clamp(0.3 + (k - 0.12) * 1.7, 0.26, 0.86)) - sh.dark) * Math.min(1, dt * 3);
-      const ax = clamp(vx * 9, -1, 1), ay = f.pull > 0.5 ? -0.55 : 0.35, l = Math.hypot(ax, ay) || 1;
-      sh.dx += (ax / l - sh.dx) * Math.min(1, dt * 3);
-      sh.dy += (ay / l - sh.dy) * Math.min(1, dt * 3);
+      sh.dx = Math.cos(this.swim.heading);
+      sh.dy = Math.sin(this.swim.heading);
       // One fish: while it is in the air there is nothing underneath.
       if (this.leaping()) sh.dark = 0;
       if (this.time - this.lastDrip > (f.pull > 0.55 ? 0.28 : 0.7)) { this.lastDrip = this.time; this.ring(0.35 + f.pull * 0.5); if (f.hard) this.spray(4, 0.5); }
@@ -223,11 +223,34 @@ export class Scene {
     this.cloud += ((id === 'sexton' && f && f.move.kind === 'still' ? 0.75 : 0) - this.cloud) * Math.min(1, dt * 1.2);
     this.heron.a += ((this.heron.here && this.calm < 0.5 ? 1 : 0) - this.heron.a) * Math.min(1, dt * 1.5);
 
+    const bd = this.birds;
+    bd.t += dt;
+    if (bd.t > bd.life && bd.life > 0) Object.assign(bd, { t: -(25 + this.r() * 45), life: 0 });
+    if (bd.t >= 0 && bd.life === 0) {
+      const dir = this.r() < 0.5 ? 1 : -1;
+      Object.assign(bd, { t: 0, life: 27, n: 1 + Math.floor(this.r() * 3), dir, x0: dir > 0 ? -12 : R.w + 12, y: R.horizon * (0.34 + this.r() * 0.36) });
+      if (R.light.dark > 0.7) bd.t = -20;
+      if (bd.t < 0) bd.life = 0;
+    }
+
     // Motes: pollen in the gold, fireflies in the dark.
     const L = R.light;
     if (this.r() < dt * (L.dark > 0.7 ? 0.7 : 1.1) * (1 - this.calm)) {
       const night = L.dark > 0.5;
       this.bits.push({ x: this.r() * R.w, y: R.horizon + this.r() * R.h * 0.42, vx: (this.r() - 0.4) * 9, vy: -2 - this.r() * 5, age: 0, life: 4 + this.r() * 4, size: night ? 5 : 3 + this.r() * 2, kind: 1, g: 0, col: night ? [0.92, 0.95, 0.5] : L.glint, a: night ? 0.75 : 0.4 });
+    }
+  }
+
+  /** Two or three birds, a long way off, now and then. Never when the lake goes quiet. */
+  private drawBirds(L: Light) {
+    const R = this.R, b = this.birds;
+    if (b.t < 0 || this.calm > 0.6) return;
+    const col = mix3(L.shoreDark, L.skyLow, 0.35), a = (1 - this.calm) * clamp(b.t * 0.4) * clamp((b.life - b.t) * 0.4);
+    for (let i = 0; i < b.n; i++) {
+      const x = b.x0 + b.dir * b.t * R.w * 0.045 - b.dir * i * 15 - (i % 2) * 5, y = b.y + (i % 2 ? 7 : 0) + i * 3 + Math.sin(b.t * 0.5 + i) * 3;
+      // A few beats, then a glide.
+      const beat = Math.sin(b.t * 7 + i * 1.7) * ease((Math.sin(b.t * 0.9 + i * 0.8) + 0.5) * 1.2), w = 5.4 - i * 0.3, up = 1.6 + beat * 2.4;
+      R.strip([[x - w, y - up], [x - w * 0.45, y - up * 0.75 - 0.6], [x, y], [x + w * 0.45, y - up * 0.75 - 0.6], [x + w, y - up]], (q) => 0.7 + 1.2 * Math.sin(Math.PI * q), col, () => 0.8 * a);
     }
   }
 
@@ -275,7 +298,7 @@ export class Scene {
     const hum = s.phase === 'fight' && f && f.tension > 0.7 ? (f.tension - 0.7) * 9 : 0;
     for (let i = 0; i <= n; i++) {
       const t = i / n, sag = 4 * t * (1 - t);
-      pts.push([mix(a[0], b[0], t) + Math.sin(t * 15 + this.time * 90) * hum * sag * 0.6, mix(a[1], b[1], t) + sag * drop + (1 - tight) * Math.sin(this.time * 1.3 + t * 4) * 2 * sag]);
+      pts.push([mix(a[0], b[0], t) + Math.sin(t * 15 + this.time * 38) * hum * sag * 0.6, mix(a[1], b[1], t) + sag * drop + (1 - tight) * Math.sin(this.time * 1.3 + t * 4) * 2 * sag]);
     }
     return pts;
   }
@@ -301,6 +324,7 @@ export class Scene {
     };
     R.background(t, dt, ws, () => this.drawFar(L));
     R.begin(this.dim * 0.8);
+    this.drawBirds(L);
     const veil = (c: RGB): RGB => mix3(c, L.ink, this.dim * 0.7);
     const tint = veil(L.ambient);
 
@@ -333,12 +357,12 @@ export class Scene {
       const p: Pt = [W / 2 + sh.x * W + this.off[0] - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
       const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
       // Each fish keeps its own outline under the surface. The giant, and the thing that passes, stay vague.
-      const own = f ? s.hooked!.species.id : this.departing?.sp.id, shape = { x: p[0], y: p[1], swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), flat: true, alpha: clamp(sh.dark * 0.95) };
+      const own = f ? s.hooked!.species.id : this.departing?.sp.id, shape = { x: p[0], y: p[1], swim: this.swim.stroke, swimAmp: 0.034 + this.swim.effort * 0.026, flat: true, alpha: clamp(sh.dark * 0.95) };
       if (own && own !== 'sexton' && R.has(own)) {
         if (Math.abs(sh.dx) > 0.12) this.shadowFlip = sh.dx > 0;
         const fw = w * 0.92, ink = mix3(L.ink, L.deep, 0.25);
         R.draw(own, { ...shape, w: fw, h: fw * R.ratio(own) * 0.8, rot: rot - (this.shadowFlip ? Math.PI : 0), flip: this.shadowFlip, paint: 0, ink, alpha: shape.alpha * 0.85 });
-      } else R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
+      } else R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: this.swim.stroke, swimAmp: 0.034 + this.swim.effort * 0.026, tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
     }
     const reedSway = (0.02 + 0.018 * Math.sin(t * 0.7) + 0.008 * Math.sin(t * 1.9)) * (1 - this.calm * 0.9);
     const rw = Math.min(W * 0.42, H * 0.2), rh = rw * R.ratio('reeds');
@@ -453,7 +477,7 @@ export class Scene {
     R.strip(arc(hi + 0.012, max, r), () => 7 + Math.max(hot * 5, warn * 8), RED, () => (0.7 + Math.max(hot, warn) * 0.3) * on);
     // Frayed line eats into the safe band from the right.
     if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13, mix3(mix3(RED, [0.45, 0.1, 0.08], 0.3), [1, 0.95, 0.85], this.fray * 0.8), () => 0.85 * on);
-    const jx = hot > 0.4 && !this.reducedMotion ? Math.sin(this.time * 80) * 1.6 * hot : 0;
+    const jx = hot > 0.4 && !this.reducedMotion ? Math.sin(this.time * 31) * 1.3 * hot : 0;
     const p = at(f.tension, r), q = at(f.tension, r - 19), o = at(f.tension, r + 16), c = hot > 0.5 ? [1, 0.55, 0.4] as RGB : [1, 1, 0.97] as RGB;
     R.glow(p[0] + jx, p[1], 30, c, 0.5 * on);
     R.strip([[q[0] + jx, q[1]], [o[0] + jx, o[1]]], () => 9, [0.05, 0.09, 0.1], () => 0.8 * on);

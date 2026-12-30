@@ -56,6 +56,9 @@ export class Renderer {
   private verts = new Float32Array(8 * 6 * 1400);
   private vn = 0;
   private pics = new Map<string, Picture>();
+  private drift = 0;
+  /** Seconds between repaints of the sky. */
+  private skyEvery = 1 / 13;
   private skyAge = 99;
   private waterAge = 99;
 
@@ -147,6 +150,7 @@ export class Renderer {
   lowerQuality(): boolean {
     if (this.quality >= QUALITY.length - 1) return false;
     this.quality++;
+    this.skyEvery = 1 / (13 - this.quality * 2.5);
     this.makeTargets();
     return true;
   }
@@ -165,14 +169,16 @@ export class Renderer {
     this.skyAge += dt;
     this.waterAge += dt;
     gl.disable(gl.BLEND);
-    if (this.skyAge > 0.18) {
+    // Clouds slide on a high wind, and nearly stop when the lake goes quiet.
+    this.drift += dt * 0.0046 * (1 - 0.88 * state.calm);
+    if (this.skyAge > this.skyEvery) {
       this.skyAge = 0;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.far.fbo);
       gl.viewport(0, 0, this.far.w, this.far.h);
       gl.bindVertexArray(this.quadVao);
       const p = this.sky.use();
       this.common(p, time);
-      p.f('uAspect', this.w / this.horizon).f('uDrift', time * 0.0011);
+      p.f('uAspect', this.w / this.horizon).f('uDrift', this.drift);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       this.drawingFar = true;
       drawFar();

@@ -82,7 +82,7 @@ Passing tests do not mean the game is good. Do both kinds.
 - Tests for the rules: what bites, weights, records, charts, pressure, traps
 - Full play-throughs in a real browser at phone size, using touch input
 - No console errors
-- From Milestone 3: attempts to cheat, two players acting at once, lost connections, and a check that no secrets reach the browser
+- From Milestone 3: damaged and old saves, damaged transfer codes, the clock moving backwards, and a check that no answer appears in the page, the catch picture, the address or the console
 
 **Playtests, in every loop**
 - Run the game at small and large phone sizes, in portrait.
@@ -137,9 +137,9 @@ The owner's experience of playing outranks your analysis. If they say it isn't f
 
 ## 9. Spoilers
 
-The owner plays this game against friends. In messages, commit titles, pull requests and screenshots you send, never reveal hidden spot locations, clue answers or the conditions for rare fish. Keep them in clearly marked files under `spoilers/`, and out of all other docs.
+The owner plays this game unspoiled. In messages, commit titles, pull requests and screenshots you send, never reveal hidden spot locations, clue answers or the conditions for rare fish. Keep them in clearly marked files under `spoilers/`, and out of all other docs.
 
-In Milestone 2, before the server exists, use a practice lake with throwaway secrets. Generate new ones for the real lake in Milestone 3. The answers for live lakes belong only in the server's private data, never in the repo.
+Each player's lake draws its own answers from a private random number on their phone. Tests and examples use throwaway lakes. Never put a real player's number or answers in the repo.
 
 ## 10. Engineering standards
 
@@ -154,7 +154,7 @@ In Milestone 2, before the server exists, use a practice lake with throwaway sec
 
 - **Milestone 1:** the feel of the catch is everything. Spend most of the effort there.
 - **Milestone 2:** use separate agents that haven't seen the answers to attempt the clues. If none can solve one, it is unfair. If all solve it at once, it is too easy.
-- **Milestone 3:** build and test against a local backend first. Request hosting and accounts at the Milestone 2 hand-off, with expected monthly costs.
+- **Milestone 3:** the story is written once and read out of order. Have a separate agent read the fragments in several random orders and say what happened.
 - **Milestone 4:** this needs real people and a real week. Prepare the build, invite link, simple usage numbers and a short feedback form, then hand off. The owner invites the players. When the week is over, read the results and act on them.
 - **Milestone 5:** get everything ready, but the owner decides when it goes public.
 

@@ -64,3 +64,10 @@ Nothing serious found. They praised the leap, the loss lines and the reveals.
 - Drawing speed on a real phone is unmeasured.
 - Ten minutes, 200 simulated visits: about 28 casts, first big fish after about 50 seconds. Players who only ever cast short met no large fish in 38% of visits.
 - The giant is landed by 1% watching only the needle, 11% tapping blindly, 27% clumsy, 70% first-timers, 98% regulars. Median fight 35 s. First two big fights are easier than this.
+
+## Owner's verdict on Milestone 1: approved, with two fixes
+| They said | What it was | Changed |
+|---|---|---|
+| The fish looks jerky while reeling; smoother shaking would be better | A real bug. The swimming stroke was worked out as total time multiplied by effort, so any change in effort threw the body to a random point in its stroke, worse the longer the visit | The fish is drawn by a body with weight (`src/render/swim.ts`): the stroke only moves forward, turns follow an arc, and head-shaking is a slow, wide swing. Largest jump per frame fell from 68 radians to 0.17. A test now guards it |
+| The sky should move, subtly | Clouds moved, but too slowly to notice | Clouds drift and change shape, stars breathe, a few distant birds cross now and then. All of it nearly stops when the lake goes quiet |
+| Keep the sound | | Generated sound stays |

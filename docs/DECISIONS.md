@@ -32,7 +32,7 @@ Newest last. Reasons in a line or two.
 - **No multiplayer of any kind.** The brief was rewritten as version 2; the original is in the repo history.
 - **Owner's choices:** the mystery is the main pull; every player's lake has its own secrets; it ends and stays open; story in fragments; time passes while away but can be waited out; saved on the phone with a transfer code; shareable catch picture; 30 fish and 6 spots.
 - **Follows from that, decided by Claude:** no server, accounts or running costs. The story is the same for everyone and only hiding places differ, so it can be written properly. Every possible lake must be machine-checked as solvable. Answers can be dug out of one's own phone, which harms nobody.
-- **`CLAUDE.md` is unchanged.** It is the owner's file, and the brief wins where it still mentions servers, crews or cheating.
+- **`CLAUDE.md` updated** at Milestone 1 approval: mentions of servers, cheating and shared lakes replaced. Its working rules are untouched.
 
 ## Milestone 1 only
 18. **One evening passes in 26 minutes,** so a ten-minute visit sees the light change. The real five-hour day arrives with Milestone 2.

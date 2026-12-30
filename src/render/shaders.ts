@@ -29,9 +29,10 @@ vec3 sky(vec2 p){
   c = mix(c,uSun,glow*0.55*(1.-uDark*0.55));
   // Long flat clouds, thinner as they near the horizon.
   vec2 q = vec2(p.x*uAspect*0.34+uDrift, y*1.15+0.13);
-  float n = noise(q).r*0.6 + noise(q*vec2(2.1,2.7)+0.37).g*0.4;
+  vec2 e = vec2(uDrift*0.55,uDrift*0.22);       // the finer layer slides past, so shapes slowly change
+  float n = noise(q).r*0.6 + noise(q*vec2(2.1,2.7)+0.37+e).g*0.4;
   float cover = smoothstep(0.5,0.68,n+0.06*sin(y*9.0));
-  float lit = smoothstep(0.42,0.75, noise(q+vec2(0.0,-0.035)).r*0.6+noise(q*vec2(2.1,2.7)+vec2(0.37,0.31)).g*0.4 );
+  float lit = smoothstep(0.42,0.75, noise(q+vec2(0.0,-0.035)).r*0.6+noise(q*vec2(2.1,2.7)+vec2(0.37,0.31)+e).g*0.4 );
   vec3 cloud = mix(uCloudLit,uCloudShade,lit);
   cloud = mix(cloud,uSun,glow*0.5);
   c = mix(c,cloud,cover*0.8*smoothstep(0.03,0.22,y));
@@ -40,10 +41,13 @@ vec3 sky(vec2 p){
 void main(){
   // Two sizes of stroke: broad washes, then smaller touches on top.
   vec2 px = vec2(vUv.x*uAspect,vUv.y);
-  vec2 s1 = px*vec2(0.62,0.95)+0.13, s2 = px*vec2(1.25,1.9)+0.6;
+  // The strokes ride along with the clouds they belong to.
+  float ride = uDrift/0.34;
+  vec2 o1 = vec2(0.13+ride*0.62,0.13), o2 = vec2(0.6+ride*1.25,0.6);
+  vec2 s1 = px*vec2(0.62,0.95)+o1, s2 = px*vec2(1.25,1.9)+o2;
   vec2 ca, cb;
   vec4 a = vec4(0.,0.,strokeAt(s1,ca)), b = vec4(0.,0.,strokeAt(s2,cb));
-  ca = (ca-0.13)/vec2(0.62,0.95); cb = (cb-0.6)/vec2(1.25,1.9);
+  ca = (ca-o1)/vec2(0.62,0.95); cb = (cb-o2)/vec2(1.25,1.9);
   vec3 c = sky(vec2(ca.x/uAspect,ca.y)) + (a.b-0.5)*0.035;
   vec3 c2 = sky(vec2(cb.x/uAspect,cb.y)) + (b.b-0.5)*0.05;
   c = mix(c,c2,step(0.42,b.b));
@@ -54,6 +58,20 @@ void main(){
   float veil = smoothstep(0.52,0.7,noise(vec2(ca.x*0.34+uDrift,ca.y*1.15+0.13)).r);
   c = mix(c,uSun*(0.96+0.06*noise(dd*2.3+0.5).g),smoothstep(0.066,0.059,rim)*(1.-0.6*veil)*smoothstep(-0.1,0.05,uSunPos.y));
   c *= 0.965+0.07*relief;
+  // Stars: a few small dabs, each breathing in its own time, hidden by cloud.
+  if(uDark>0.6){
+    vec2 g = px*vec2(9.,11.), id = floor(g);
+    vec4 h = noise((id*7.13+3.7)/256.*3.1), h2 = noise((id.yx*5.31+9.2)/256.*2.3);
+    vec2 at = id+0.25+0.5*vec2(fract(h.r*17.),fract(h.g*23.));
+    float on = step(0.62,fract(h2.b*31.)), size = 0.035+0.05*fract(h2.r*41.);
+    float tw = 0.55+0.45*sin(uTime*(0.5+1.3*fract(h2.g*13.))+h.b*40.);
+    float star = smoothstep(size,size*0.35,length((g-at)*vec2(1.,0.82)))*on*tw;
+    float hid = smoothstep(0.46,0.6,noise(vec2(px.x*0.34+uDrift,vUv.y*1.15+0.13)).r);
+    c = mix(c,uSun,star*(1.-hid)*smoothstep(0.6,0.95,uDark)*smoothstep(0.3,0.55,vUv.y)*0.85);
+  }
+  // Land stays put: its strokes do not ride with the sky.
+  strokeAt(px*vec2(0.62,0.95)+0.13,ca); ca = (ca-0.13)/vec2(0.62,0.95);
+  vec2 hb = strokeAt(px*vec2(1.25,1.9)+0.6,cb); relief = b.a = hb.y;
   // Two ranks of hills, lost in haze.
   float hx = ca.x*0.55;
   float h1 = 0.10+0.16*noise(vec2(hx*0.5+0.2,0.31)).b, h2 = 0.05+0.13*noise(vec2(hx*0.8+0.7,0.77)).a;
