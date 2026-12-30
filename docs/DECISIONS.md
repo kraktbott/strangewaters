@@ -74,3 +74,6 @@ Newest last. Reasons in a line or two.
 48. **The catch picture carries fish, weight and one line.** No place, hour, weather or bait. The address goes in once there is a public one.
 
     Tests changed because the rule changed, not to pass: the solver walk-through now gets its boat and line at set casts, since they are bought.
+49. **After the ending, there are small requests.** One at a time, never urgent, fifteen written and then endless plain ones. Testers wanted a reason to come back; this gave the most for the least.
+50. **What does not fit in the basket stays in the trap.** It used to be let go, which felt like a loss.
+51. **The last scene plays again in full if it was interrupted.**
