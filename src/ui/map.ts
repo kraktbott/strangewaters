@@ -176,7 +176,9 @@ export class LakeMap {
     };
     s.pencil.forEach(([ax, ay, bx, by], i) => line([ax, ay], [bx, by], false, [0.3, 0.7, 0.22, 0.78, 0.5, 0.38][i]));
     if (this.drag?.line) line(this.drag.a, this.drag.b, true);
-    for (const l of LANDMARKS) label(capital(l.name.replace(/^the /, '')), l.id === 'steeple' ? [l.at[0] + 0.105, l.at[1] - 0.02] : [l.at[0], l.at[1] + (l.id === 'dock' ? 0.052 : 0.047)], 13, '#33291c');
+    // Names keep clear of the ring where the boat ties up.
+    const by: Record<string, XY> = { steeple: [0.105, -0.02], dock: [0, 0.052], quarry: [0.13, -0.012], pines: [-0.135, 0], house: [0, -0.052], pump: [0, 0.052] };
+    for (const l of LANDMARKS) { const d = by[l.id] ?? [0, 0.047]; label(capital(l.name.replace(/^the /, '')), [l.at[0] + d[0], l.at[1] + d[1]], 13, '#33291c'); }
     for (const p of w.places()) {
       if (p.spot === 'dock') continue;
       const lit = w.canReach(p.spot), x = p.at[0], y = p.at[1];

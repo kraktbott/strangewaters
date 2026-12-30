@@ -157,7 +157,7 @@ Object.assign(SCENE, {
 
   /** People. Small, some way off, minding their own business. */
   p_pyke() { return figure(411, { coat: ['#2f4a4e', '#4f7c80', '#8fb5ae'], hair: '#d8d2c0', hat: null, apron: '#d9c9a0', scarf: '#c85a40', broad: 1.12, arms: 'folded' }); },
-  p_wren() { return figure(412, { coat: ['#4a3a28', '#80663f', '#b99a66'], hair: '#e9e4d4', hat: '#5b5138', scarf: '#5f8f90', broad: 0.92, arms: 'stick' }); },
+  p_wren() { return figure(412, { coat: ['#4a2f42', '#7d5570', '#b58aa0'], hair: '#efeade', scarf: '#d9b45c', shawl: true, bun: true, broad: 0.94, arms: 'stick' }); },
   p_alder() { return figure(413, { coat: ['#1f2b33', '#3b4e5a', '#738a92'], hair: '#5a4a3a', hat: '#22303a', scarf: '#efe6c8', broad: 1, arms: 'board' }); },
 
   /** Someone rowing, a long way off, with a lamp. */
@@ -193,12 +193,14 @@ function figure(seed, o) {
   if (o.arms === 'stick') { p.rule([X(64), 236], [X(70), 442], 9, hex('#6b4f30'), { taper: 1 }); sleeve([[X(42), 150], [X(58), 196], [X(63), 232]]); hand(X(64), 238); sleeve([[X(-42), 150], [X(-54), 210], [X(-48), 262]]); hand(X(-48), 268); }
   if (o.arms === 'board') { sleeve([[X(42), 150], [X(56), 206], [X(26), 236]]); p.fill(poly([[X(-34), 206], [X(22), 200], [X(26), 268], [X(-30), 274]]), () => hex('#efe2bf'), () => 0, FINE, { base: hex('#e6d8b0') }); for (let k = 0; k < 4; k++) p.rule([X(-24), 222 + k * 11], [X(8 + p.r() * 8), 220 + k * 11], 3, hex('#4b3a2a'), { taper: 1 }); sleeve([[X(-42), 150], [X(-56), 210], [X(-38), 246]]); hand(X(-34), 246); hand(X(24), 240); }
   p.line([[X(-24), 126], [X(0), 138], [X(24), 126]], 19, hex(o.scarf), { taper: 1, jitter: 20 });
+  if (o.shawl) for (const d of [-1, 1]) for (let i = 0; i < 4; i++) p.line([[X(d * (8 + i * 11)), 126 + i * 3], [X(d * (6 + i * 5)), 150 + i * 2], [X(d * (2 + i)), 176 - i * 2]], 15, mix(hex(o.scarf), hex('#7a5a2c'), i * 0.13), { taper: 0.6, jitter: 14 });
   // Head: turned a little toward the light, no more face than you would see from a boat.
   p.fill(spline([[cx - 27, 76], [cx - 20, 48], [cx, 40], [cx + 22, 50], [cx + 27, 78], [cx + 17, 108], [cx, 118], [cx - 17, 108]], true), (x, y) => ramp([[0, '#f0cda8'], [0.45, '#cf9f7c'], [1, '#7a5642']], clamp((x - cx + 27) / 54 + (y - 80) / 260)), () => 1.2, FINE, { base: hex('#cf9f7c') });
   for (const d of [-11, 8]) { p.g.fillStyle = '#2a211c'; p.g.beginPath(); p.g.ellipse(cx + d, 80, 3, 4, 0, 0, 7); p.g.fill(); p.line([[cx + d - 6, 70], [cx + d, 68], [cx + d + 6, 70]], 3, hex('#6d5746'), { taper: 1 }); }
   p.line([[cx - 2, 82], [cx - 5, 92], [cx, 94]], 3, hex('#9a6a50'), { taper: 1 }); p.line([[cx - 9, 104], [cx - 1, 106], [cx + 7, 103]], 3, hex('#7a4a3a'), { taper: 1 });
   for (let i = 0; i < 46; i++) { const a = Math.PI * (0.98 + p.r() * 1.04), r = 27 + p.r() * 7; p.stroke(cx + Math.cos(a) * r, 72 + Math.sin(a) * (r + 5), a + 1.57, 24, 9, mix(hex(o.hair), hex('#3b332a'), p.r() * 0.35), 0.95); }
-  if (o.arms === 'stick') for (let i = 0; i < 34; i++) p.stroke(cx + (p.r() - 0.5) * 36, 108 + p.r() * 24, 1.4 + (p.r() - 0.5) * 0.6, 24, 8, mix(hex(o.hair), hex('#a39a88'), p.r() * 0.5), 0.95);
+  // Hair put up, with a fringe parted in the middle.
+  if (o.bun) { for (let i = 0; i < 40; i++) { const a = p.r() * 6.3, r = p.r() * 13; p.stroke(cx + 2 + Math.cos(a) * r, 26 + Math.sin(a) * r * 0.8, a + 1.57, 18, 7, mix(hex(o.hair), hex('#8f8778'), p.r() * 0.45), 0.95); } for (const d of [-1, 1]) for (let i = 0; i < 12; i++) p.stroke(cx + d * (5 + i * 1.7), 47 + i * 1.5, d * (0.5 + i * 0.05), 22, 8, mix(hex(o.hair), hex('#a39a88'), p.r() * 0.4), 0.95); }
   if (o.hat) { p.fill(spline([[cx - 29, 54], [cx - 24, 26], [cx, 17], [cx + 25, 27], [cx + 29, 55], [cx, 47]], true), (x) => mix(hex(o.hat), [235, 225, 195], clamp(0.35 - (x - cx + 28) / 120)), () => 0.1, FINE, { base: hex(o.hat) }); p.line([[cx - 38, 56], [cx - 8, 50], [cx + 32, 57]], 9, mix(hex(o.hat), [15, 20, 20], 0.35), { taper: 1 }); }
   return p.c;
 }

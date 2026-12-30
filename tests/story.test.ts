@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { lastDay } from '../src/game/tale';
 import { DOCK, DOCK_M, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type ShoreId, type Who } from '../src/config/story';
 import { SPECIES } from '../src/config/fish';
 import { TUNING } from '../src/config/tuning';
@@ -76,9 +77,11 @@ test('someone who simply goes on playing is given the whole story, and can ring 
 
 test('the hour and the weather are each written on one page, and never on the same one', () => {
   for (const [k, t] of [['when', LAST_TIME], ['sky', LAST_WEATHER]] as const) for (const x of Object.values(t)) expect(page(k)!.text).toContain(k === 'when' ? '{time}' : '{weather}'), expect(x!.length).toBeGreaterThan(30);
-  const days = new Set(Array.from({ length: 60 }, (_, i) => JSON.stringify(aWorld(i).tale.day)));
+  const days = new Set(Array.from({ length: 60 }, (_, i) => JSON.stringify(lastDay(i))));
   expect(days.size).toBe(9);
-  for (let i = 0; i < 20; i++) { const w = aWorld(i); for (const p of PAGES) expect(w.tale.textOf(p)).not.toMatch(/[{}]|undefined/); }
+  // One lake, read on every sort of day.
+  const w = aWorld(3);
+  for (const d of days) { (w.tale as { day: unknown }).day = JSON.parse(d); for (const p of PAGES) expect(w.tale.textOf(p)).not.toMatch(/[{}]|undefined/); }
 });
 
 function atTheRope(seed: number) {
