@@ -85,3 +85,9 @@ test('conditions compare as expected', () => {
   expect(misses(m, { spot: 'reeds', time: 'night', bait: 'grub' })).toEqual(['spot', 'bait']);
   expect(FACTOR_NAMES.length).toBe(6);
 });
+
+test('the papers read cleanly', () => {
+  for (let i = 0; i < 60; i++) for (const p of drawLake(i * 911 + 5, whyUnfair).papers) {
+    expect(p.text).not.toMatch(/undefined|\bthe the\b|\{(?!A\})|\s\s|\.\.|,\./i);
+  }
+});

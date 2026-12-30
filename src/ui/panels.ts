@@ -130,6 +130,7 @@ export class Panels {
         box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
         break;
       }
+      case 'note': H.note(n.text, 6); break;
       case 'arrive': H.note(n.text, 3.6); break;
       case 'sat': H.note(w.skyWords(), 3); break;
     }
@@ -142,6 +143,7 @@ export class Panels {
     if (idle && s.t > 0.5 && this.wait <= 0 && !input.aiming && w.news.length) this.tell(w.news.shift()!);
     if (w.sitting) { w.sitFor(dt); hud.sitting(w.skyWords()); if (!w.sitting) this.d.save(); }
     const k = w.kinds, calm = idle && s.t > 0.35 && !input.aiming && !w.news.some((n) => n.type !== 'bottle');
+    if (k > 0 && this.bar.hidden) this.bar.hidden = false;
     this.bar.classList.toggle('show', calm && k > 0);
     this.sky.classList.toggle('show', idle && k > 0 || (s.phase === 'wait' && k > 0));
     // New buttons arrive one at a time, when there is something to use them for.

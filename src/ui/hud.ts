@@ -11,6 +11,8 @@ export class Hud {
   private card = $('card');
   private shown = '';
   private clearAt = Infinity;
+  /** Whether anyone has written to the player about this fish. */
+  papers: (id: string) => boolean = () => false;
   private learned: Record<string, number>;
   private now = 0;
   private lastPhase = '';
@@ -75,6 +77,9 @@ export class Hud {
         this.offerBack = Infinity;
         this.say(this.knows('land', 3) ? '' : 'Hold to reel', '', 2.5);
         break;
+      case 'quiet':
+        if (e.on && this.session().phase === 'wait' && !this.knows('quiet', 4)) { this.learn('quiet'); this.say('Everything has gone quiet. Something is close', 'quiet', 5); }
+        break;
       case 'sign':
         this.say(e.text, 'quiet', 4.5);
         break;
@@ -131,7 +136,7 @@ export class Hud {
         $('fish').textContent = c.species.name;
         $('weight').textContent = formatWeight(c.kg);
         $('note').textContent = c.note;
-        $('mark').textContent = `${c.mut ? `${MUT[c.mut]} ` : ''}${c.first ? 'Your first' : c.best ? 'Your heaviest yet' : ''}`.trim();
+        $('mark').textContent = `${c.mut ? `${MUT[c.mut]}\n` : ''}${c.first ? (c.species.called && this.papers(c.species.id) ? `So this is ${c.species.called}` : 'Your first') : c.best ? 'Your heaviest yet' : ''}`.trim();
         this.card.classList.add('show');
       }
       if (s.t > wait + 0.5) $('after').classList.add('show');

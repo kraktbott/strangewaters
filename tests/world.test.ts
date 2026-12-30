@@ -84,6 +84,9 @@ test('someone who is stuck gets a plainer paper, but not before', () => {
   expect(w.paper(s.bottle!)!.target).toBe(t === w.paper(s.bottle!)!.target ? t : w.paper(s.bottle!)!.target);
 });
 
+test('every new lake opens on a clear dusk under half a moon', () => {
+  for (let i = 0; i < 200; i++) { const k = aWorld(i).sky; expect([k.time, k.weather, k.moon]).toEqual(['dusk', 'clear', 'half']); }
+});
 test('sitting brings the sky you asked for in under half a minute, and time never runs backwards', () => {
   for (const time of FACTORS.time) for (const weather of FACTORS.weather) {
     const w = aWorld(6); let t = 0, was = w.time;
@@ -117,11 +120,14 @@ test('a save survives a round trip, a set-back clock, damage and an old version'
   expect(m1.muted).toBe(true); expect(m1.fish.minnow!.best.kg).toBe(0.03); expect(m1.fish.sexton).toBeUndefined(); expect(m1.learned.cast).toBe(4);
   // Storage switched off entirely.
   expect(store({ getItem: () => null, setItem: () => { throw new Error('no'); } }, s)).toBe(false);
-  expect(newSave(1, now).last / DAY).toBeCloseTo(2 + TUNING.clock.startAt);
+  expect(newSave(1, now).last / DAY).toBeCloseTo(TUNING.clock.startAt);
 });
 
 test('mutations are rare and only for looks', () => {
   const w = aWorld(2), m = w.moment(8); let n = 0;
+  // Never on a first meeting.
+  for (let i = 0; i < 3000; i++) expect(w.choose(m, []).mut).toBeUndefined();
+  for (const s of SPECIES) w.save.fish[s.id] = { n: 1, first: { kg: 1, at: 0, m }, best: { kg: 1, at: 0, m } };
   for (let i = 0; i < 20000; i++) if (w.choose(m, []).mut) n++;
   expect(n / 20000).toBeGreaterThan(0.009); expect(n / 20000).toBeLessThan(0.02);
 });

@@ -15,6 +15,7 @@ export type News =
   | { type: 'gear'; what: 'boat' | 'line' }
   | { type: 'bait'; what: Bait }
   | { type: 'found'; place: 'hidA' | 'hidB' }
+  | { type: 'note'; text: string }
   | { type: 'arrive'; spot: Spot; text: string }
   | { type: 'sat' };
 
@@ -124,6 +125,7 @@ export class World {
     if (!had) {
       if (id === 'minnow') this.news.push({ type: 'bait', what: 'minnow' });
       if (id === 'lantern') this.news.push({ type: 'bait', what: 'grub' });
+      if (this.kinds === SPECIES.length) this.news.push({ type: 'note', text: 'That is every page in the book.' });
       const G = TUNING.gear;
       if (!s.gear.boat && this.kinds >= G.boatAt) { s.gear.boat = true; this.news.push({ type: 'gear', what: 'boat' }); }
       if (!s.gear.line && this.kinds >= G.lineAt) { s.gear.line = true; this.news.push({ type: 'gear', what: 'line' }); }
@@ -243,11 +245,11 @@ export class World {
       if (d < 0.2) return `An apple floats by. It has come from the ${way(a)}.`;
     } else if (s.names.hidB === undefined) {
       const d = far(at, b);
-      if (d < FIND) return 'Water, and nothing on it. It feels like a place, all the same.';
+      if (d < FIND) return 'Only water. But it feels like somewhere, and the lamp is leaning as if to look.';
       if (skyFits && d < 0.12) return `A light, low on the water, just to the ${way(b)}.`;
       if (skyFits && d < 0.24) return `For a moment there was a light, away to the ${way(b)}.`;
     }
-    return ['Open water, all round.', 'Nothing here but the sky, twice.', 'The far shore looks the same from here. That is odd, when you think about it.', 'Quiet water. You can hear the oars drip.'][Math.floor(r() * 4)]!;
+    return ['Open water, all round.', 'Nothing here but the sky, twice.', 'Something else is rowing, a long way off. Then it stops.', 'Quiet water. You can hear the oars drip.'][Math.floor(r() * 4)]!;
   }
 
   giveName(h: 'hidA' | 'hidB', name: string) {

@@ -47,7 +47,7 @@ export class LakeMap {
 
   private fit(body: HTMLElement) {
     // Leave room for the words and the button without scrolling, even on a small phone.
-    const w = Math.min(body.clientWidth, (body.clientHeight - 112) / MAP_H), d = Math.min(2.5, devicePixelRatio || 1);
+    const w = Math.min(body.clientWidth, (byId('sheet').clientHeight - 150) / MAP_H), d = Math.min(2.5, devicePixelRatio || 1);
     this.size = w;
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${w * MAP_H}px`;
@@ -178,4 +178,3 @@ export class LakeMap {
     if (boat?.complete && boat.naturalWidth) { g.save(); g.translate(...s.boat); g.rotate(dir + Math.sin((this.trip?.t ?? 0) * 5) * 0.06); const z = 38 * px; if (s.gear.boat) g.drawImage(boat, -z / 2, -z / 2, z, z); else { g.fillStyle = '#d8432e'; g.beginPath(); g.arc(0, 0, 7 * px, 0, 7); g.fill(); g.strokeStyle = '#f3e6c4'; g.lineWidth = 2 * px; g.stroke(); } g.restore(); }
   }
 }
-export { byId };

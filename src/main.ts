@@ -51,6 +51,7 @@ async function start() {
   const input = new Input(canvas, () => session, () => sound.wake());
   const scene = new Scene(R, () => session, input);
   const hud = new Hud(() => session, input, save, keep);
+  hud.papers = (id) => world.papersOf(id).length > 0;
   scene.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   scene.thunder = (delay, power) => sound.thunder(delay, power);
   const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n) });

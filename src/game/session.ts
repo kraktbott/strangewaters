@@ -248,7 +248,7 @@ export class Session {
 
   /** The stillness is a sign, and an honest one: it only comes when a hidden fish is willing. */
   private updateQuiet(dt: number) {
-    const p = this.phase, stir = p === 'wait' && !this.recalling && this.t > 0.6 && this.world.willing(this.world.moment(this.dist)).length > 0;
+    const p = this.phase, stir = p === 'wait' && !this.recalling && this.t > 0.6 && this.world.willing(this.world.moment(this.dist)).some((f) => !this.world.met(f.id));
     const on = stir || (this.quietOn && (p === 'bite' || p === 'fight' || p === 'landing' || p === 'reveal') && (p === 'bite' || !!this.hooked?.species.called));
     if (on !== this.quietOn) {
       this.quietOn = on;

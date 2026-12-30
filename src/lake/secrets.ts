@@ -1,5 +1,5 @@
 import { SPECIES, speciesById, type Species } from '../config/fish';
-import { BLUNT, LANE, LIKE, LINES, NOT, NOT_CLOSE, PLAIN, VOICES, type Voice } from '../config/clues';
+import { BAIT_LEFT, BLUNT, LANE, LIKE, LINES, NOT, NOT_CLOSE, PLAIN, TRIED, TRIED_FRAMES, VOICES, type Voice } from '../config/clues';
 import { FACTORS, FACTOR_NAMES, LANDMARKS, PLACES, SKY_FACTORS, STROKE, WORDS, far, inLake, landmark, type Factor, type Needs, type Value, type XY } from '../config/world';
 import { makeRng, type Rng } from '../rules/rng';
 
@@ -140,7 +140,8 @@ function attempt(seed: number, r: Rng): Lake {
   const papers: Paper[] = [], used = new Set<string>(), leant = new Set<string>();
   const fresh = (lines: readonly string[]) => { const f = shuffle(r, lines); const l = f.find((x) => !used.has(x)) ?? f[0]!; used.add(l); return l; };
   const voices = Object.keys(VOICES) as Voice[];
-  let vq: Voice[] = [];
+  let vq: Voice[] = [], fq: ((l: string[]) => string)[] = [];
+  const tried = () => (fq.length ? fq : (fq = shuffle(r, [...TRIED_FRAMES]))).pop()!;
   const voice = () => (vq.length ? vq : (vq = shuffle(r, voices))).pop()!;
 
   const fishPapers = (id: string) => {
@@ -159,8 +160,9 @@ function attempt(seed: number, r: Rng): Lake {
       if (style === 'like') { said = fill(fresh(LIKE[f]), { fish: friend!.name.replace(/^The /, '') }); knows = friend!.id; leant.add(knows); }
       else if (style === 'not') {
         const others = (f === 'bait' ? ['worm', 'minnow', 'grub'] : f === 'spot' ? CHOICES.spot : FACTORS[f]).filter((x) => x !== v);
-        const parts = shuffle(r, others).map((x) => (NOT[f] as Record<string, readonly string[]>)[x]![0]!);
-        said = `${capital(parts.join(', '))}. ${fresh(NOT_CLOSE[f])}`;
+        const order = shuffle(r, others), close = fresh(f === 'bait' ? BAIT_LEFT[v as 'worm'] : NOT_CLOSE[f]);
+        if (r() < 0.4) said = `${capital(order.map((x) => fresh((NOT[f] as Record<string, readonly string[]>)[x]!)).join(', '))}. ${close}`;
+        else said = `${tried()(order.map((x) => (TRIED[f] as Record<string, string>)[x]!))} ${close}`;
       } else said = fresh((PLAIN[f] as Record<string, readonly string[]>)[v]!);
       const w = voice(), open = fill(fresh(VOICES[w].open), { called, Called: capital(called) });
       papers.push({ id: `${id}.${i}`, target: id, from: VOICES[w].from, text: `${open} ${said}`, fact: { kind: 'needs', factor: f, allowed: [v] }, ...(knows ? { knows } : {}) });

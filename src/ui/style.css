@@ -22,7 +22,7 @@ body { font: 400 18px/1.4 Averia, Georgia, serif; color: #fbf1d8; -webkit-user-s
 #fish { font-size: 36px; line-height: 1.05; font-weight: 700; }
 #weight { font-size: 25px; margin-top: 6px; color: #ffdf9e; }
 #note { font-size: 19px; line-height: 1.35; margin: 12px auto 0; max-width: 20em; text-wrap: balance; }
-#mark { font-size: 17px; margin-top: 10px; color: #ffdf9e; min-height: 1.4em; }
+#mark { white-space: pre-line; font-size: 17px; margin-top: 10px; color: #ffdf9e; min-height: 1.4em; }
 #after { position: absolute; bottom: 7%; width: 100%; font-size: 18px; opacity: 0; transition: opacity .16s; }
 #after.show { opacity: .92; transition-duration: .6s; }
 #mute { position: absolute; top: 10px; right: 10px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; pointer-events: auto; background: rgb(12 26 30 / .34); border: 0; border-radius: 50%; color: #fbf1d8; opacity: .85; }
@@ -57,7 +57,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ffdf9e; outline-
 #sheet { align-items: flex-end; }
 #leaf { width: 100%; max-height: 100%; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 14px); background: url('/art/paper.webp') top / 100% 100%; transform: translateY(24px); transition: transform .22s; }
 #sheet.show #leaf { transform: none; }
-.book #leaf, .map #leaf { height: 100%; }
+.book #leaf { height: 100%; }
+.map #leaf { padding-top: calc(env(safe-area-inset-top) + 10px); }
 #leaf header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; gap: 12px; flex: none; }
 #heading { font-size: 27px; line-height: 1.1; }
 #close, .plain { min-height: 48px; padding: 0 14px; font-size: 18px; text-decoration: underline; text-underline-offset: 3px; color: #6e2114; }

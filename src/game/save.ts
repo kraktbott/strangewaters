@@ -50,7 +50,7 @@ const KEY = 'strange-waters', OLD = 'strange-waters:m1';
 export interface Shelf { getItem(k: string): string | null; setItem(k: string, v: string): void }
 
 export function newSave(seed: number, now: number): Save {
-  const start = (2 + TUNING.clock.startAt) * DAY;
+  const start = TUNING.clock.startAt * DAY;
   return {
     v: 2, seed, gen: 1, epoch: now, skipped: start, last: start, spot: 'dock', boat: [0.5, 1.17], bait: 'worm', casts: 0, fish: {}, papers: [], bottle: null, sinceBottle: 0,
     written: {}, names: {}, gear: { boat: false, line: false }, seen: [], pencil: [], luck: 0, learned: {}, told: [], muted: false,
