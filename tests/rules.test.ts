@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { SPECIES, speciesById } from '../src/config/fish';
 import { TUNING } from '../src/config/tuning';
 import { castDistance, castPower } from '../src/rules/cast';
-import { biteWeight, fightFor, formatWeight, rollFish, rollWeight } from '../src/rules/catch';
+import { fightFor, formatWeight, rollWeight } from '../src/rules/catch';
 import { Fight } from '../src/rules/fight';
 import { makeRng } from '../src/rules/rng';
+import { aWorld } from './lakes';
 import { PERSONAS, survey } from './players';
 
 const by = (n: string) => PERSONAS.find((p) => p.name === n)!;
@@ -27,16 +28,6 @@ describe('casting', () => {
 });
 
 describe('what bites', () => {
-  const always = { dist: 20, dark: 0.5, quiet: 0 };
-  test('something always bites, everywhere and at every hour', () => {
-    for (let d = 6; d <= 30; d += 2) for (const dark of [0, 0.5, 1]) for (const quiet of [0, 1]) {
-      expect(SPECIES.reduce((n, s) => n + biteWeight(s.id, { dist: d, dark, quiet }), 0)).toBeGreaterThan(0.5);
-    }
-  });
-  test('species with conditions keep to them', () => {
-    expect(biteWeight('lantern', { ...always, dark: 0 })).toBe(0);
-    expect(biteWeight('sexton', { ...always, dist: 9, quiet: 1 })).toBe(0);
-  });
   test('weights stay within each species and really vary', () => {
     const r = makeRng(3);
     for (const s of SPECIES) {
@@ -46,15 +37,12 @@ describe('what bites', () => {
       expect(Math.max(...all) / Math.min(...all)).toBeGreaterThan(2);
     }
   });
-  test('same seed, same fish', () => {
-    const a = makeRng(9), b = makeRng(9);
-    for (let i = 0; i < 50; i++) expect(rollFish(always, a)).toEqual(rollFish(always, b));
-  });
   test('common fish rarely come in long runs', () => {
-    const r = makeRng(5), recent: string[] = [];
+    const recent: string[] = [];
+    const w = aWorld(1), m = w.moment(9);
     let runs = 0;
     for (let i = 0; i < 4000; i++) {
-      recent.push(rollFish({ dist: 9, dark: 0, quiet: 0, recent }, r).species.id);
+      recent.push(w.choose(m, recent).species.id);
       const last = recent.slice(-4);
       if (last.length === 4 && last.every((x) => x === last[0])) runs++;
     }

@@ -11,6 +11,8 @@ export const TUNING = {
     travelShare: 0.6, // rest comes from speed
     minTravel: 0.035, // less than this is a tap, not a cast
   },
+  /** Metres of cast at which the water turns middling, then deep. */
+  depth: { middle: 13, deep: 21 },
   wait: {
     first: [2.6, 6.5] as const, // seconds until something shows interest
     afterSpook: [2.2, 5] as const,
@@ -46,7 +48,33 @@ export const TUNING = {
   },
   landTime: 1.0,
   lostTime: 1.4,
-  /** The evening in this milestone runs faster than the real game clock. */
-  light: { cycleSeconds: 26 * 60, startAt: 0.15 },
-  quiet: { firstAfter: 120, every: [210, 310] as const, lasts: 50, fade: 7 },
+  clock: {
+    daySeconds: 5 * 3600, // one lake day, in real seconds
+    /** Where each part of the day begins, 0..1 from first light. */
+    day: 0.14, dusk: 0.5, night: 0.7,
+    fade: 0.022, // share of a day over which weather changes
+    startAt: 0.56, // a new lake opens as the evening turns gold
+  },
+  /** What opens the lake, until there are coins to do it. Counted in kinds of fish met. */
+  gear: { boatAt: 7, lineAt: 12 },
+  papers: {
+    firstAfter: 3, // casts
+    every: 7,
+    /** Slower once this many secrets are fully written down and still unsolved. */
+    busyAt: 3, busyEvery: 16,
+    /** Casts with every paper in hand and no luck, before a blunt one turns up. */
+    stuckAfter: 45,
+  },
+  /** When everything a hidden fish wants is true: how often it is the next bite, by rarity. */
+  hidden: { rare: 0.42, epic: 0.34, mythic: 0.3, again: 0.5, sureAfter: 5, nearly: 0.16 },
+  mutation: 0.014,
+  sit: {
+    /** Lake seconds per real second when just sitting. */
+    rate: 90,
+    /** Any wished-for hour or weather arrives within this many real seconds. */
+    longest: 26,
+    shortest: 7,
+  },
+  /** The lake holds its breath when something hidden is willing. */
+  quiet: { fade: 3.5, wait: [4, 6.4] as const },
 } as const;

@@ -63,7 +63,7 @@ export class Fight {
   /** Seconds of warning before the next hard move. */
   private get warning(): number {
     const F = TUNING.fight;
-    return this.spec.last ? F.tellNear + (F.tell - F.tellNear) * Math.min(1, Math.max(0, this.line)) : F.tell;
+    return (this.spec.tell ?? 1) * (this.spec.last ? F.tellNear + (F.tell - F.tellNear) * Math.min(1, Math.max(0, this.line)) : F.tell);
   }
 
   get hard(): boolean {

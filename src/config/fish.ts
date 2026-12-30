@@ -1,3 +1,6 @@
+import type { Depth, Needs, Spot } from './world';
+import { HIDDEN, ODD, ORDINARY } from './fish.more';
+
 export type MoveKind = 'rest' | 'flutter' | 'circle' | 'dive' | 'run' | 'shake' | 'still' | 'haul' | 'charge';
 
 export interface Move {
@@ -27,16 +30,19 @@ export interface FightSpec {
   snatch: number;
   opening: readonly Move[];
   loop: readonly Move[];
+  /** Multiplies the warning before hard moves. Clever fish give less. */
+  tell?: number;
   /** One last effort when it sees the dock. */
   last?: readonly Move[];
 }
 
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'mythic';
 export type Nibble = 'jitter' | 'slide' | 'taps' | 'none' | 'lean';
 
 export interface Species {
   id: string;
   name: string;
-  rarity: 'common' | 'uncommon' | 'rare';
+  rarity: Rarity;
   size: 'small' | 'medium' | 'large';
   /** Kilograms: typical, and how widely it spreads. */
   weight: { typical: number; spread: number; max: number };
@@ -46,6 +52,16 @@ export interface Species {
   fight: FightSpec;
   /** A heavy one of its kind, this many times the typical weight, fights differently. */
   heavy?: { from: number; fight: FightSpec };
+  /** Common fish: where they are plentiful, and how far out. They turn up a little everywhere. */
+  home?: { spots: readonly Spot[]; depth?: Depth };
+  /** Uncommon fish: the one thing they insist on, the same in every lake. */
+  needs?: Needs;
+  /** Uncommon fish: what people say, before you have met it. */
+  rumour?: string;
+  /** What the collection book adds once you know it better. */
+  habit?: string;
+  /** Rare fish and beyond: how the papers speak of it. */
+  called?: string;
   /** Shown under the name on the reveal. */
   notes: readonly string[];
   /** What the lake leaves you when it gets away. */
@@ -58,11 +74,13 @@ export interface Species {
 
 const rest = (a: number, b: number, pull = 0.25): Move => ({ kind: 'rest', t: [a, b], pull, side: 0.03 });
 
-export const SPECIES: readonly Species[] = [
+const FAMILIAR: readonly Species[] = [
   {
     id: 'minnow',
     name: 'Dock Minnow',
     rarity: 'common',
+    home: { spots: ['dock', 'reeds'], depth: 'shallow' },
+    habit: 'Gathers under planks. Other fish find it delicious.',
     size: 'small',
     weight: { typical: 0.02, spread: 0.45, max: 0.06 },
     nibble: 'jitter',
@@ -80,6 +98,8 @@ export const SPECIES: readonly Species[] = [
     id: 'bream',
     name: 'Copper Bream',
     rarity: 'common',
+    home: { spots: ['dock', 'still'], depth: 'middle' },
+    habit: 'Likes open water on an easy evening.',
     size: 'small',
     weight: { typical: 0.45, spread: 0.55, max: 1.9 },
     nibble: 'slide',
@@ -105,6 +125,9 @@ export const SPECIES: readonly Species[] = [
     id: 'lantern',
     name: 'Lantern Perch',
     rarity: 'uncommon',
+    needs: { time: 'night' },
+    rumour: 'After dark, something down there carries a lamp.',
+    habit: 'Only ever at night. By day there is no sign of it, or of the light.',
     size: 'medium',
     weight: { typical: 1.3, spread: 0.35, max: 3.4 },
     nibble: 'taps',
@@ -123,6 +146,9 @@ export const SPECIES: readonly Species[] = [
     id: 'pike',
     name: 'Drift Pike',
     rarity: 'uncommon',
+    needs: { depth: 'deep' },
+    rumour: 'As far out as you can cast, something long is waiting.',
+    habit: 'Only from the deep water, at the end of a long cast.',
     size: 'large',
     weight: { typical: 6.5, spread: 0.32, max: 16 },
     nibble: 'none',
@@ -148,6 +174,7 @@ export const SPECIES: readonly Species[] = [
     id: 'sexton',
     name: 'The Sexton',
     rarity: 'rare',
+    called: 'the one with the collar',
     size: 'large',
     weight: { typical: 44, spread: 0.28, max: 96 },
     nibble: 'lean',
@@ -174,6 +201,8 @@ export const SPECIES: readonly Species[] = [
     },
   },
 ];
+
+export const SPECIES: readonly Species[] = [...FAMILIAR.slice(0, 2), ...ORDINARY, ...FAMILIAR.slice(2, 4), ...ODD, FAMILIAR[4]!, ...HIDDEN];
 
 export const speciesById = (id: string): Species => {
   const s = SPECIES.find((x) => x.id === id);

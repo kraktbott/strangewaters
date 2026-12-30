@@ -1,9 +1,11 @@
 import { TUNING } from '../config/tuning';
 import type { MoveKind, Species } from '../config/fish';
 import { castAirTime, castDistance } from '../rules/cast';
-import { fightFor, rollFish, type Hooked } from '../rules/catch';
+import { fightFor } from '../rules/catch';
 import { Fight } from '../rules/fight';
 import { between, type Rng } from '../rules/rng';
+import type { Moment } from '../config/world';
+import type { Bite, World } from './world';
 
 export type Phase = 'ready' | 'air' | 'wait' | 'bite' | 'fight' | 'landing' | 'reveal' | 'lost';
 
@@ -26,16 +28,13 @@ export type GameEvent =
   | { type: 'reveal'; fish: Caught }
   | { type: 'letgo'; species: Species }
   | { type: 'retrieved' }
-  | { type: 'quiet'; on: boolean };
+  | { type: 'quiet'; on: boolean }
+  | { type: 'sign'; text: string };
 
-export interface Caught extends Hooked {
+export interface Caught extends Bite {
   first: boolean;
   best: boolean;
   note: string;
-}
-
-export interface Bests {
-  [speciesId: string]: number;
 }
 
 /**
@@ -58,7 +57,7 @@ export class Session {
   dip = 0;
   /** Sideways pull on the bobber from something below, -1..1. */
   lean = 0;
-  hooked: Hooked | null = null;
+  hooked: Bite | null = null;
   fight: Fight | null = null;
   caught: Caught | null = null;
   lostText = '';
@@ -77,7 +76,6 @@ export class Session {
   private dipWant = 0;
   private dipHold = 0;
   private leanWant = 0;
-  private quietAt: number;
   private airTime = 1;
   private wasTelling = false;
   private wasTugging = false;
@@ -87,9 +85,11 @@ export class Session {
   private recent: string[] = [];
   private recalling = false;
 
-  constructor(private rng: Rng, readonly bests: Bests = {}, private darkness: () => number = () => 0.5) {
-    this.quietAt = TUNING.quiet.firstAfter;
-  }
+  /** What was true when the fish bit. */
+  private moment: Moment | null = null;
+  private signed = false;
+
+  constructor(private rng: Rng, readonly world: World) {}
 
   drain(): GameEvent[] {
     const e = this.events;
@@ -113,6 +113,8 @@ export class Session {
     this.x = Math.max(-0.3, Math.min(0.3, aimX));
     this.airTime = castAirTime(power);
     this.casts++;
+    this.world.onCast();
+    this.signed = false;
     this.spooked = this.recalling = false;
     this.hooked = null;
     this.holding = false;
@@ -165,6 +167,7 @@ export class Session {
     this.dip = this.lean = this.dipWant = this.leanWant = 0;
     this.holding = false;
     this.go('ready');
+    this.world.maybeBottle();
   }
 
   private scheduleFish(range: readonly [number, number]) {
@@ -177,7 +180,8 @@ export class Session {
   }
 
   private chooseFish() {
-    this.hooked = rollFish({ dist: this.dist, dark: this.darkness(), quiet: this.quiet, recent: this.recent }, this.rng, this.force);
+    this.moment = this.world.moment(this.dist);
+    this.hooked = this.world.choose(this.moment, this.recent, this.force);
     this.recent = [...this.recent.slice(-3), this.hooked.species.id];
     const n = this.hooked.species.nibble;
     const r = this.rng();
@@ -217,8 +221,6 @@ export class Session {
 
   private finishFight(f: Fight) {
     const h = this.hooked!;
-    // The lake was holding its breath for this one.
-    if (h.species.rarity === 'rare') this.quietAt = Math.min(this.quietAt, this.clock - TUNING.quiet.lasts);
     if (f.result === 'landed') {
       this.go('landing');
       this.emit({ type: 'landing', species: h.species });
@@ -233,31 +235,26 @@ export class Session {
   private reveal() {
     const h = this.hooked!;
     const id = h.species.id;
-    const prev = this.bests[id];
     // Every note once, in no fixed order, before any comes round again.
     const left = this.notesLeft[id]?.length ? this.notesLeft[id]! : (this.notesLeft[id] = [...h.species.notes]);
     const note = left.splice(Math.floor(this.rng() * left.length), 1)[0]!;
-    this.caught = { ...h, first: prev === undefined, best: prev !== undefined && h.kg > prev, note };
-    this.bests[id] = Math.max(prev ?? 0, h.kg);
+    this.caught = { ...h, ...this.world.onLanded(h, this.moment ?? this.world.moment(this.castDist)), note };
     this.landed++;
     this.go('reveal');
     this.emit({ type: 'reveal', fish: this.caught });
   }
 
+  /** The stillness is a sign, and an honest one: it only comes when a hidden fish is willing. */
   private updateQuiet(dt: number) {
-    const Q = TUNING.quiet;
-    if (!this.quietOn && this.clock >= this.quietAt) {
-      this.quietOn = true;
-      this.emit({ type: 'quiet', on: true });
+    const p = this.phase, stir = p === 'wait' && !this.recalling && this.t > 0.6 && this.world.willing(this.world.moment(this.dist)).length > 0;
+    const on = stir || (this.quietOn && (p === 'bite' || p === 'fight' || p === 'landing' || p === 'reveal') && (p === 'bite' || !!this.hooked?.species.called));
+    if (on !== this.quietOn) {
+      this.quietOn = on;
+      this.emit({ type: 'quiet', on });
+      if (on && !this.hooked) this.nextNibble = Math.max(this.nextNibble, this.t + between(this.rng, TUNING.quiet.wait[0], TUNING.quiet.wait[1]) - 1);
     }
-    // The stillness never breaks in the middle of a fight or a bite.
-    if (this.quietOn && this.clock >= this.quietAt + Q.lasts && (this.phase === 'ready' || this.phase === 'wait')) {
-      this.quietOn = false;
-      this.quietAt = this.clock + between(this.rng, Q.every[0], Q.every[1]);
-      this.emit({ type: 'quiet', on: false });
-    }
-    const want = this.quietOn ? 1 : 0;
-    this.quiet += Math.sign(want - this.quiet) * Math.min(Math.abs(want - this.quiet), dt / Q.fade);
+    const want = on ? 1 : 0;
+    this.quiet += Math.sign(want - this.quiet) * Math.min(Math.abs(want - this.quiet), dt / TUNING.quiet.fade);
   }
 
   update(dt: number) {
@@ -291,6 +288,16 @@ export class Session {
         this.dipHold -= dt;
         if (this.dipHold <= 0 && this.dipWant > 0) this.dipWant = 0;
         if (this.t >= this.nextNibble) {
+          // Sometimes the first visitor only looks, and leaves you knowing something.
+          if (!this.hooked && !this.signed && !this.force && !this.quietOn) {
+            this.signed = true;
+            const text = this.world.nearly(this.world.moment(this.dist));
+            if (text) {
+              this.emit({ type: 'sign', text });
+              this.scheduleFish(TUNING.wait.first);
+              break;
+            }
+          }
           if (!this.hooked) this.chooseFish();
           if (this.nibblesLeft > 0) this.nibble();
           else this.bite();
