@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DOCK, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type ShoreId, type Who } from '../src/config/story';
+import { DOCK, DOCK_M, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type ShoreId, type Who } from '../src/config/story';
 import { SPECIES } from '../src/config/fish';
 import { TUNING } from '../src/config/tuning';
 import { inLake } from '../src/config/world';
@@ -51,7 +51,7 @@ test('every page can be found, and nothing points at a page that is not there', 
     expect(p.text.split(/\s+/).length, p.id).toBeLessThan(56);
   }
   expect([...given]).toEqual([]);
-  expect(new Set(DOCK).size).toBe(DOCK.length);
+  expect(new Set([...DOCK, ...DOCK_M]).size).toBe(DOCK.length + DOCK_M.length);
 });
 
 test('someone who simply goes on playing is given the whole story, and can ring the bell', () => {
@@ -60,14 +60,14 @@ test('someone who simply goes on playing is given the whole story, and can ring 
     s.gear = { boat: true, line: true }; s.papers = w.lake.papers.slice(0, 2).map((p) => p.id);
     for (let i = 0; i < 240; i++) { w.onCast(); w.maybeBottle(); if (s.bottle) w.openBottle(); }
     for (let i = 0; i < 12; i++) for (const q of w.shores()) { const who = SHORES[q.id].who; const x = who ? w.tale.greet(who, q.id) : w.tale.land(q.id); if (x.page) w.tale.add(x.page, true); if (who) for (const p of [...s.pages]) { const y = w.tale.show(who, p); if (y.page) w.tale.add(y.page, true); } }
+    for (let i = 0; i < 40; i++) { w.onCast(); w.maybeBottle(); if (s.bottle) w.openBottle(); }
     const got = PAGES.filter((p) => ['bottle', 'shore', 'person'].includes(p.by) && p.id !== 'blunt');
     expect(got.filter((p) => !w.tale.has(p.id)).map((p) => p.id)).toEqual([]);
-    expect(w.tale.canRing).toBe(false);
-    s.names.hidB = 'x';
     expect(w.tale.canRing).toBe(true);
     // The day itself has to come round again, and soon enough to wait for.
     expect(nextTime(s.seed, w.time, w.tale.day)).not.toBeNull();
     // Whoever still has not done it is told plainly.
+    s.names.hidB = 'x';
     for (let i = 0; i < 60; i++) { w.onCast(); w.maybeBottle(); if (s.bottle) w.openBottle(); }
     expect(w.tale.has('blunt')).toBe(true);
     void r;
@@ -85,7 +85,7 @@ function atTheRope(seed: number) {
   const w = aWorld(seed), s = w.save, g = new Session(makeRng(seed), w);
   s.gear = { boat: true, line: true }; s.names = { hidA: 'a', hidB: 'b' };
   for (const p of ['rings', 'counted', 'candles', 'stone']) w.tale.add(p, true);
-  follow(w, { spot: 'chapel' }); follow(w, w.tale.day);
+  follow(w, { spot: 'chapel', bait: 'candle' }); follow(w, w.tale.day);
   w.pinned = { ...w.tale.day };
   g.cast(0.5, 0);
   const run = (sec: number) => { for (let i = 0; i < sec * 60; i++) { g.update(1 / 60); w.pass(1 / 60); } };
@@ -111,6 +111,8 @@ test('the rope is not there on any other day, or for anyone who has not been tol
   expect(w.tale.ropeAt(m)).toBe(true);
   expect(w.tale.ropeAt({ ...m, time: m.time === 'day' ? 'dusk' : 'day' })).toBe(false);
   expect(w.tale.ropeAt({ ...m, spot: 'still' })).toBe(false);
+  // Right about the day but with nothing to see by: told so, every time.
+  expect(w.tale.ropeAt({ ...m, bait: 'worm' })).toBe(false); expect(w.tale.ropeDark({ ...m, bait: 'worm' })).toBe(true); expect(w.tale.ropeDark(m)).toBe(false);
   w.save.pages = w.save.pages.filter((p) => p !== 'rings');
   expect(w.tale.ropeAt(m)).toBe(false);
 });
@@ -125,7 +127,7 @@ test('selling, buying, and never a way to be stuck without a boat', () => {
   const had = s.coins;
   expect(T.buy('boat')).toBe(true); expect(s.gear.boat).toBe(true); expect(s.coins).toBe(had - TUNING.trade.boat);
   expect(T.buy('boat')).toBe(false);
-  s.coins = 500; for (let i = 0; i < 20 && T.goods().length; i++) T.buy(T.goods()[0]!.id);
+  s.coins = 900; for (let i = 0; i < 30 && T.goods().length; i++) T.buy(T.goods()[0]!.id);
   expect(T.goods()).toEqual([]); expect(s.own.traps).toBe(2); expect(s.gear.line).toBe(true); expect(T.room).toBe(TUNING.trade.bigBasket);
 });
 

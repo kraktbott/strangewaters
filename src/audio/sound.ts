@@ -79,7 +79,7 @@ export class Sound {
 export const danger = (s: Session) => (s.phase === 'fight' && s.hooked ? (s.hooked.species.size === 'large' ? 1 : s.hooked.species.size === 'medium' ? 0.45 : 0) : 0);
 
 export function drive(rig: Rig, now: number, ahead: number, s: Session, L: Sky, d: number) {
-  rig.ambience.update(now, ahead, moodFrom(L, s.phase === 'finale' || s.phase === 'rope' ? 1 : s.quiet, d, s.world.save.spot, s.world.save.rung !== null));
+  rig.ambience.update(now, ahead, moodFrom(L, s.phase === 'finale' || s.phase === 'rope' ? 1 : s.quiet, d, s.world.save.spot, s.world.save.rung !== null, s.world.save.own.extra.includes('wireless') && s.world.save.spot === 'dock' && !s.world.save.shore));
   rig.effects.fight(now, ahead, s.phase === 'fight' ? s.fight : null, s.holding, s.hooked?.species.size ?? null);
 }
 

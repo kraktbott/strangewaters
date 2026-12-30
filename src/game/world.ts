@@ -336,6 +336,13 @@ export class World {
     const k = this.sky;
     return `${WORDS.time[k.time]}, ${WORDS.weather[k.weather]}, ${WORDS.moon[k.moon]}`.replace(/^./, (c) => c.toUpperCase());
   }
+  /** What the weather glass says. */
+  next(): string {
+    const now = this.sky.weather, out: string[] = [];
+    let last: string = now;
+    for (let t = 60; t < DAY * 3 && out.length < 2; t += 60) { const x = skyAt(this.save.seed, this.time + t).weather; if (x !== last) { const m = Math.round(t / 60); out.push(`${WORDS.weather[x]} in ${m < 2 ? 'a minute or so' : m < 75 ? `about ${m < 10 ? m : Math.round(m / 5) * 5} minutes` : `about ${Math.round(m / 60) < 2 ? 'an hour and a half' : `${Math.round(m / 60)} hours`}`}`); last = x; } }
+    return out.join(', then ') || 'no change';
+  }
   /** One thing the weather did while nobody was looking. */
   changed(hours: number): string | null {
     const now = this.sky.weather, then = [...new Set([0.2, 0.4, 0.6, 0.8].map((k) => skyAt(this.save.seed, this.time - hours * 3600 * k).weather))].filter((x) => x !== now);

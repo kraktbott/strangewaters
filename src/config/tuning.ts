@@ -63,7 +63,7 @@ export const TUNING = {
     byWeight: 0.45, // how much of the price depends on how heavy it is
     odd: 4, // times as much for an odd-coloured one
     basket: 12, bigBasket: 30,
-    boat: 40, line: 70, trap: 25, trap2: 60, bigBasketCost: 35, float: 15,
+    boat: 40, line: 70, trap: 25, trap2: 60, bigBasketCost: 35, float: 15, glass: 60, lamps: 80, wireless: 110,
   },
   trap: {
     fullHours: 8, most: 6,

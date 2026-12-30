@@ -319,7 +319,7 @@ export class Session {
             this.signed = true;
             const m = this.world.moment(this.dist), T = this.world.tale;
             if (T.ropeAt(m)) { this.tolls = 0; this.hush = 0; this.pullT = 0; this.dipWant = 0.5; this.holding = false; this.go('rope'); this.emit({ type: 'rope' }); break; }
-            const text = T.ropeNear(m) && this.rng() < 0.4 ? ROPE.near : this.world.nearly(m);
+            const text = T.ropeDark(m) ? ROPE.dark : T.ropeNear(m) && this.rng() < 0.4 ? ROPE.near : this.world.nearly(m);
             if (text) {
               this.emit({ type: 'sign', text });
               this.scheduleFish(TUNING.wait.first);

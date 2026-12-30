@@ -38,7 +38,7 @@ test('how long everything takes', () => {
         // Looks round the shore now and then, and shows people things.
         if (s.gear.boat && r() < 0.05) { const q = w.shores()[Math.floor(r() * 7)]!; w.moor(q.id); const S = SHORES[q.id]; const x = S.who ? w.tale.greet(S.who, q.id) : w.tale.land(q.id); if (x.page) w.tale.add(x.page, true); if (S.who && s.pages.length) { const y = w.tale.show(S.who, s.pages[Math.floor(r() * s.pages.length)]!); if (y.page) w.tale.add(y.page, true); } s.shore = null; }
         for (const n of [5, 10, 15, 20, 25]) if (s.pages.length >= n && !marks[`${n} pages`]?.[seed]) (marks[`${n} pages`] ??= [])[seed] = c;
-        if (w.tale.canRing && !marks['could ring']?.[seed]) (marks['could ring'] ??= [])[seed] = c;
+        if (w.tale.canRing && s.names.hidB !== undefined && !marks['could ring']?.[seed]) (marks['could ring'] ??= [])[seed] = c;
         w.pass(22 + (r() < 0.04 ? 14000 * r() : 0));
         w.news.length = 0;
       }

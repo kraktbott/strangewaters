@@ -47,7 +47,7 @@ export interface Save {
   coins: number;
   basket: Kept[];
   /** Things bought. */
-  own: { basket: boolean; traps: number; floats: string[] };
+  own: { basket: boolean; traps: number; floats: string[]; /** Comforts. */ extra: string[] };
   float: string;
   /** Traps on the bottom: where, and the real time they went in. */
   traps: { at: string; since: number }[];
@@ -79,7 +79,7 @@ export function newSave(seed: number, now: number): Save {
   const start = TUNING.clock.startAt * DAY;
   return {
     v: 2, seed, gen: 1, epoch: now, skipped: start, last: start, spot: 'dock', boat: [0.5, 1.17], bait: 'worm', casts: 0, fish: {}, papers: [], bottle: null, sinceBottle: 0,
-    written: {}, names: {}, gear: { boat: false, line: false }, seen: [], pencil: [], luck: 0, coins: 0, basket: [], own: { basket: false, traps: 0, floats: ['red'] }, float: 'red', traps: [], shore: null, pages: [], sincePage: 0, calls: {}, shown: [], notes: [], pinned: null, seenAt: now, rung: null, learned: {}, told: [], muted: false,
+    written: {}, names: {}, gear: { boat: false, line: false }, seen: [], pencil: [], luck: 0, coins: 0, basket: [], own: { basket: false, traps: 0, floats: ['red'], extra: [] }, float: 'red', traps: [], shore: null, pages: [], sincePage: 0, calls: {}, shown: [], notes: [], pinned: null, seenAt: now, rung: null, learned: {}, told: [], muted: false,
   };
 }
 
@@ -106,7 +106,7 @@ export function mend(raw: unknown, now: number): Save | null {
   if (Array.isArray(raw.pencil)) s.pencil = raw.pencil.filter((l): l is Save['pencil'][number] => Array.isArray(l) && l.length === 4 && l.every((v) => typeof v === 'number' && Number.isFinite(v))).slice(-6);
   if (Array.isArray(raw.told)) s.told = raw.told.filter((p): p is string => typeof p === 'string');
   if (Array.isArray(raw.basket)) s.basket = raw.basket.filter((k): k is Kept => obj(k) && known.has(k.id as string) && num(k.kg, 0) > 0).slice(0, TUNING.trade.bigBasket);
-  if (obj(raw.own)) s.own = { basket: raw.own.basket === true, traps: Math.max(0, Math.min(2, Math.round(num(raw.own.traps, 0)))), floats: Array.isArray(raw.own.floats) ? ['red', ...raw.own.floats.filter((f): f is string => typeof f === 'string' && f !== 'red')] : ['red'] };
+  if (obj(raw.own)) s.own = { basket: raw.own.basket === true, traps: Math.max(0, Math.min(2, Math.round(num(raw.own.traps, 0)))), floats: Array.isArray(raw.own.floats) ? ['red', ...raw.own.floats.filter((f): f is string => typeof f === 'string' && f !== 'red')] : ['red'], extra: Array.isArray(raw.own.extra) ? raw.own.extra.filter((f): f is string => typeof f === 'string') : [] };
   if (typeof raw.float === 'string' && s.own.floats.includes(raw.float)) s.float = raw.float;
   if (Array.isArray(raw.traps)) s.traps = raw.traps.filter((t): t is Save['traps'][number] => obj(t) && typeof t.at === 'string' && typeof t.since === 'number').slice(0, 2);
   if (typeof raw.shore === 'string' && raw.shore in SHORES) s.shore = raw.shore as ShoreId;

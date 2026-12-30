@@ -3,7 +3,7 @@ import type { World } from '../game/world';
 import { art, el } from './dom';
 
 type Sound = (n: 'paper' | 'tap' | 'coins') => void;
-export const PIC: Record<string, string> = { boat: 'boat', line: 'line', trap: 'trap', basket: 'basket' };
+export const PIC: Record<string, string> = { boat: 'boat', line: 'line', trap: 'trap', basket: 'basket', glass: 'glass', lamps: 'lamps', wireless: 'wireless' };
 
 /** A page of the story, as it looks wherever it is shown. */
 export function leaf(w: World, p: Page, tie?: (t: Thread) => void) {

@@ -4,7 +4,7 @@ import { bell, bubble, burst, chance, envelope, hz, note, noiseBuffer, pan, pick
 import { MIX } from './mix';
 
 /** What the world is doing, as far as the ears care. */
-export interface Mood { rung?: boolean;
+export interface Mood { rung?: boolean; wireless?: boolean;
   dark: number;
   /** Warmth of the light: daybirds or not. */
   day: number;
@@ -18,7 +18,7 @@ export interface Mood { rung?: boolean;
   spot: Spot;
 }
 
-export const moodFrom = (L: Sky, quiet: number, danger: number, spot: Spot, rung = false): Mood => ({ rung, dark: L.dark, day: 1 - Math.min(1, L.dark * 2.2), quiet, danger, rain: L.rain, fog: L.fog, storm: Math.min(1, Math.max(0, (L.rain - 0.6) / 0.35)), spot });
+export const moodFrom = (L: Sky, quiet: number, danger: number, spot: Spot, rung = false, wireless = false): Mood => ({ rung, wireless, dark: L.dark, day: 1 - Math.min(1, L.dark * 2.2), quiet, danger, rain: L.rain, fog: L.fog, storm: Math.min(1, Math.max(0, (L.rain - 0.6) / 0.35)), spot });
 
 /** Two noise beds of different lengths drift against each other, so nothing audibly repeats. */
 export class Ambience {
@@ -187,7 +187,7 @@ export class Ambience {
     });
 
     // A few soft notes now and then. Dorian, and never resolving.
-    once('music', [13, 30], m.quiet < 0.15 && m.danger < 0.3, (at) => {
+    once('music', m.wireless ? [5, 11] : [13, 30], m.quiet < 0.15 && m.danger < 0.3, (at) => {
       const night = m.dark > 0.5, root = night ? -19 : -14, scale = night ? [0, 2, 3, 7, 9, 10, 14] : [0, 2, 4, 7, 9, 11, 14];
       const shape = pickOne([[0, 4, 2], [3, 1], [4, 3, 1, 0], [2, 5], [6, 4, 3], [0, 3, 5]]);
       let t = at;

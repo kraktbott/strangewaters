@@ -71,6 +71,7 @@ export class Panels {
     byId('keep').addEventListener('click', () => { const s = d.session, c = s.caught; if (this.open || !c || !s.keep()) return; d.hud.putAway(); d.sound('tap'); d.save(); d.hud.note(this.basketLine(), 2.6); });
     byId('paint').addEventListener('click', () => { const c = d.session.caught; if (!this.open && c && d.session.phase === 'reveal') this.frame({ species: c.species, kg: c.kg, line: c.note, ...(c.mut ? { mut: c.mut } : {}) }); });
     d.hud.offer = () => { const c = d.session.caught!, T = d.world.trade; return !T.buys(c.species.id) ? null : T.room > 0 ? 'Keep it' : null; };
+    d.hud.full = () => d.world.trade.room <= 0 && d.world.trade.buys(d.session.caught!.species.id);
     d.input.gate = () => { if (d.world.sitting) { d.world.stand(); d.save(); return true; } return this.open !== null; };
   }
 
@@ -170,7 +171,8 @@ export class Panels {
     }));
     const when = any ? nextTime(w.save.seed, w.time, W) : null, now = any && when !== null && when - w.time < 1;
     const wait = () => el('button', { class: 'main', text: any ? 'Wait for that' : 'Put the rod down', on: () => { this.close(); w.sit({ ...W }); } });
-    this.body.replaceChildren(el('p', { text: 'Pour something hot and watch the lake go by. Tap when you have had enough.' }),
+    const next = w.save.own.extra.includes('glass') ? w.next() : null;
+    this.body.replaceChildren(...(next ? [el('p', { class: 'glass' }, el('img', { src: art('glass') }), el('span', { text: `The glass says: ${next}.` }))] : []), el('p', { text: 'Pour something hot and watch the lake go by. Tap when you have had enough.' }),
       now ? el('p', { class: 'main told', text: 'That is how it is now' }) : any && when === null ? el('p', { class: 'main told', text: 'Not any time soon' }) : wait(),
       el('p', { class: 'soft or', text: 'Or stay until it is' }), row('time'), row('weather'), row('moon'));
   }

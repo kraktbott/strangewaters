@@ -469,6 +469,7 @@ export class Scene {
     R.draw(P.stand, { x: W / 2, y: H - dockH / 2 + heave, w: W * (afloat ? 1.03 : 1.004), rot: roll, tint });
     const steam = P.stand !== 'dock' ? 0 : (0.25 + 0.75 * L.dark) * (1 - this.dim);
     for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; R.dab(3, W * 0.849 + Math.sin(k * 5 + i) * 5 * (0.4 + k), H - dockH * 0.66 - k * 34, 8 + k * 15, 13 + k * 17, k * 2 + i, L.skyLow, 0.16 * steam * Math.sin(k * Math.PI)); }
+    if (P.stand === 'dock') this.drawComforts(tint, L, t, dockTop, dockH);
     if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.42, LAMP, 0.3 * R.lampPower * (1 - this.dim * 0.7));
     R.draw('lamp', { x: hook[0], y: hook[1] + lampW * R.ratio('lamp') * 0.48, w: lampW, rot: lampSwing, pivot: [0, -lampW * 0.75], tint, glow: clamp(L.lamp * 1.1) * (1 - this.dim * 0.4) });
     if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.09, [1, 0.93, 0.72], 0.6 * R.lampPower);
@@ -523,6 +524,18 @@ export class Scene {
     const lx = px + (flip ? -1 : 1) * w * LAMP_AT[0], ly = py - h * 0.4 + h * LAMP_AT[1];
     R.glow(lx, ly, w * (0.42 + 0.16 * up), LAMP, 0.55 * a); R.glow(lx, ly, w * 0.13, [1, 0.95, 0.75], 0.8 * a);
     for (let i = 0; i < 6; i++) R.dab(2, lx + Math.sin(t * 1.4 + i * 1.9) * w * 0.02, py + w * (0.06 + i * 0.05), w * (0.2 - i * 0.016), w * 0.024, 0, LAMP, 0.42 * a * (1 - i * 0.13));
+  }
+
+  /** Things bought for the dock because they are nice. */
+  private drawComforts(tint: RGB, L: Light, t: number, top: number, h: number) {
+    const own = this.session().world.save.own.extra, R = this.R, W = R.w;
+    if (own.includes('wireless') && R.has('wireless')) { const w = W * 0.115; R.draw('wireless', { x: W * 0.565, y: top + h * 0.565, w, tint, glow: 0.15 * L.dark }); }
+    if (!own.includes('lamps')) return;
+    // From the lamp post, over the player's head, to the post on the far side.
+    const a: Pt = [W * 0.158, top + h * 0.02], b: Pt = [W * 0.872, top + h * 0.3], pts: Pt[] = []; for (let i = 0; i <= 24; i++) { const k = i / 24; pts.push([mix(a[0], b[0], k), mix(a[1], b[1], k) + Math.sin(k * Math.PI) * h * 0.2 + Math.sin(t * 0.9 + k * 5) * 1.2]); }
+    R.strip(pts, () => 1.5, mix3(L.ink, tint, 0.2), () => 0.85 * (1 - this.dim * 0.6));
+    const COL: RGB[] = [[1, 0.72, 0.36], [1, 0.86, 0.5], [0.96, 0.5, 0.34], [1, 0.9, 0.66]], on = 0.35 + 0.65 * L.dark;
+    for (let i = 0; i < 7; i++) { const p = pts[3 + i * 3]!, c = COL[i % 4]!, f = on * (0.92 + 0.08 * Math.sin(t * 2.7 + i * 4)) * (1 - this.dim * 0.7); R.glow(p[0], p[1] + 7, W * 0.05, c, 0.55 * f); R.dab(1, p[0], p[1] + 7, 10, 14, 1.5, mix3(tint, c, 0.8), 1 - this.dim * 0.6); R.dab(1, p[0], p[1] + 7, 5, 7, 1.5, [1, 0.96, 0.8], 0.8 * f); }
   }
 
   private drawCork(tint: RGB, t: number) {

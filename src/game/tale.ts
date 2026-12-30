@@ -1,4 +1,4 @@
-import { DOCK, DOCK_AFTER, DOCK_FIRST, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type Page, type ShoreId, type Thread, type Who } from '../config/story';
+import { DOCK, DOCK_AFTER, DOCK_M, DOCK_FIRST, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type Page, type ShoreId, type Thread, type Who } from '../config/story';
 import { TUNING } from '../config/tuning';
 import { WORDS, type Moment, type Time, type Weather } from '../config/world';
 import { makeRng } from '../rules/rng';
@@ -41,9 +41,9 @@ export class Tale {
     // The first papers are about fish. This starts once there is somewhere to wonder about.
     if (s.papers.length < 2 || s.sincePage < P.tale) return null;
     const left = PAGES.filter((p) => p.by === 'bottle' && p.id !== 'blunt' && !this.has(p.id));
-    const p = left.find((x) => !((x.id === 'fare' || x.id === 'tea') && s.pages.length < 7));
+    const p = left.find((x) => !((x.id === 'fare' && s.pages.length < 7) || (x.id === 'tea' && s.pages.length < 14)));
     if (p) return p.id;
-    return !this.has('blunt') && this.canRing && s.sincePage >= P.taleStuck ? 'blunt' : null;
+    return !this.has('blunt') && this.canRing && s.names.hidB !== undefined && s.sincePage >= P.taleStuck ? 'blunt' : null;
   }
 
   // ---- The shore ------------------------------------------------------------
@@ -75,6 +75,8 @@ export class Tale {
   /** Holds a page out to someone. */
   show(who: Who, id: string): { text: string; page?: string } {
     const s = this.w.save, P = PEOPLE[who], a = P.shown[id], k = `${who}:${id}`;
+    // The people who know the most want to see that you know a little.
+    if (a?.gives && !this.has(a.gives) && s.pages.length < P.ready) return { text: P.soon };
     if (!s.shown.includes(k)) s.shown.push(k);
     if (!a) return { text: P.dunno[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % P.dunno.length]! };
     return { text: a.text, ...(a.gives && !this.has(a.gives) ? { page: a.gives } : {}) };
@@ -85,11 +87,14 @@ export class Tale {
 
   /** Has the player been told enough for the rope to mean something? */
   get canRing(): boolean {
-    return !this.done && this.w.save.names.hidB !== undefined && this.has('rings') && this.tied('count') >= 2 && this.tied('her') >= 1;
+    return !this.done && this.has('rings') && this.tied('count') >= 2 && this.tied('her') >= 1;
   }
   /** Is the rope hanging just where this line went in? */
-  ropeAt(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && m.time === this.day.time && m.weather === this.day.weather; }
-  ropeNear(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && !this.ropeAt(m); }
+  ropeAt(m: Moment): boolean { return this.thatDay(m) && m.bait === 'candle'; }
+  /** The right day, but no light to find the end by. Someone who has worked it out deserves to know. */
+  ropeDark(m: Moment): boolean { return this.thatDay(m) && m.bait !== 'candle'; }
+  private thatDay(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && m.time === this.day.time && m.weather === this.day.weather; }
+  ropeNear(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && !this.thatDay(m); }
   ring(n: number) {
     if (n !== 4) return;
     this.w.save.rung = this.w.time;
@@ -108,8 +113,9 @@ export class Tale {
     if (hours >= TUNING.notes.after && met >= 2) {
       if (this.done && !s.learned.window) { s.learned.window = 1; out.push(DOCK_AFTER); }
       const T = this.w.trade; if (s.traps.some((t) => T.catchOf(t, now) >= TUNING.trap.most)) out.push('There is a cork riding low out there. A trap is full.');
-      const left = DOCK.map((_, i) => i).filter((i) => !s.notes.includes(i)), i = left[Math.floor(makeRng((s.seed ^ (s.notes.length * 7919)) >>> 0)() * left.length)];
-      if (i !== undefined) { s.notes.push(i); out.push(DOCK[i]!); }
+      // Afterwards somebody writes back, and those come first.
+      const all = [...DOCK, ...DOCK_M], left = [this.done ? DOCK_M.map((_, i) => i + DOCK.length) : [], DOCK.map((_, i) => i)].map((l) => l.filter((i) => !s.notes.includes(i))).find((l) => l.length) ?? [], i = left[Math.floor(makeRng((s.seed ^ (s.notes.length * 7919)) >>> 0)() * left.length)];
+      if (i !== undefined) { s.notes.push(i); out.push(all[i]!); }
       const past = this.w.changed(hours); if (past) out.push(past);
     }
     if (out.length) s.pinned = [...(s.pinned ?? []), ...out].slice(-3);

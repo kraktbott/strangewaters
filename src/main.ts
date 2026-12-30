@@ -92,7 +92,7 @@ async function start() {
     while (recent.length > 6) R.dropPicture(recent.shift()!);
   };
   const place = () => (save.shore ? [`s_${save.shore}`, ...(WHO[save.shore] ? [WHO[save.shore]!] : []), save.gear.boat ? 'bow' : 'walk'] : NEEDS[save.spot] ?? []);
-  const extras = () => [...(save.traps.length ? ['marker'] : []), ...(save.float !== 'red' ? [`bobber_${save.float}`] : []), ...(world.tale.canRing ? ['rower'] : [])];
+  const extras = () => [...(save.traps.length ? ['marker'] : []), ...(save.float !== 'red' ? [`bobber_${save.float}`] : []), ...(world.tale.canRing ? ['rower'] : []), ...(save.own.extra.includes('wireless') ? ['wireless'] : [])];
   await Promise.all([...CORE, ...place()].map(add));
   for (const n of extras()) void add(n).catch(() => undefined);
   waiting.classList.add('gone');
@@ -193,7 +193,7 @@ async function start() {
     const at = (u: number) => ({ u, time: (u < 0.14 ? 'dawn' : u < 0.5 ? 'day' : u < 0.7 ? 'dusk' : 'night') as Time });
     Object.assign(window, {
       sw: {
-        session, scene, renderer: R, input, sound, rest, world, panels, add,
+        session, scene, renderer: R, input, sound, rest, world, panels, add, species: SPECIES,
         /** Holds the sky still: an hour, and any weather or moon. */
         hour: (h: HourName | number | null, weather?: Weather, moon?: Moon) => {
           world.pinned = h === null ? null : { ...at(typeof h === 'number' ? h : hourTime[h]), weather: weather ?? 'clear', mix: weather ? { ...CLEAR, clear: 0, [weather]: 1 } : CLEAR, moon: moon ?? 'half' };

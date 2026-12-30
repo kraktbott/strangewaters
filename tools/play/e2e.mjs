@@ -204,7 +204,7 @@ async function shore(size) {
   await ev(() => { sw.world.save.traps[0].since -= 9 * 3.6e6; }); await until(page, () => !document.getElementById('p-trap').hidden && document.getElementById('prompt').className.includes('show'), 6000, 'the trap being ready'); await page.tap('#p-trap'); await has('#news h2', 'The trap'); await inside('trap'); await page.tap('#news .main');
   await until(page, () => sw.world.save.basket.length > 0, 3000, 'fish out of the trap');
   // The bell.
-  await ev(() => { const w = sw.world, s = w.save; s.gear.line = true; s.names = { hidA: 'a', hidB: 'b' }; for (const p of ['rings', 'counted', 'candles', 'stone']) w.tale.add(p, true); w.arrive(w.places().find((p) => p.spot === 'chapel').at); w.news.length = 0; const d = w.tale.day; sw.hour(d.time, d.weather); sw.session.force = undefined; });
+  await ev(() => { const w = sw.world, s = w.save; s.gear.line = true; s.names = { hidA: 'a', hidB: 'b' }; s.bait = 'candle'; for (const p of ['rings', 'counted', 'candles', 'stone']) w.tale.add(p, true); w.arrive(w.places().find((p) => p.spot === 'chapel').at); w.news.length = 0; const d = w.tale.day; sw.hour(d.time, d.weather); sw.session.force = undefined; });
   await shows('#bar', 'buttons'); await t.flick(W / 2, H * 0.55, 0, -H * 0.3);
   await until(page, () => sw.session.phase === 'rope', 30000, 'the rope');
   for (let i = 0; i < 4; i++) { await t.down(W / 2, H * 0.55); await page.waitForTimeout(700); await t.up(); await until(page, `sw.session.tolls === ${i + 1}`, 4000, `stroke ${i + 1}`); }

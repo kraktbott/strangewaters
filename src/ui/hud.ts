@@ -109,6 +109,7 @@ export class Hud {
   private lines = 0;
   putAway() { $('card').classList.remove('show'); $('after').classList.remove('show'); $('deal').classList.remove('show'); }
   /** What the button under a catch says, or nothing if nobody would buy it. */
+  full: () => boolean = () => false;
   offer: () => string | null = () => null;
 
   /** A fish that has to be given line. */
@@ -148,6 +149,7 @@ export class Hud {
       }
       if (s.t > wait + 0.5 && !$('after').classList.contains('show')) {
         const o = this.offer();
+        $('after').textContent = this.full() ? 'The basket is full. Tap to let it go' : 'Tap to let it go';
         $('keep').hidden = !o; if (o) $('keep').textContent = o;
         for (const i of ['after', 'deal']) $(i).classList.add('show');
       }

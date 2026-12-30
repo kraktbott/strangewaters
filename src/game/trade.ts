@@ -8,7 +8,7 @@ import type { Kept, Save } from './save';
 import type { World } from './world';
 
 const T = TUNING.trade;
-export interface Good { id: 'boat' | 'line' | 'trap' | 'trap2' | 'basket' | `float:${string}`; name: string; text: string; cost: number; pic: string }
+export interface Good { id: 'boat' | 'line' | 'trap' | 'trap2' | 'basket' | 'glass' | 'lamps' | 'wireless' | `float:${string}`; name: string; text: string; cost: number; pic: string }
 export const FLOATS: Record<string, { name: string; text: string }> = {
   red: { name: 'Red float', text: 'The one you came with.' }, yellow: { name: 'Yellow float', text: 'Identical to the red, except in the obvious way.' }, green: { name: 'Green float', text: 'Harder to see. Some people like that.' },
   blue: { name: 'Blue float', text: 'Somebody ordered it and never came.' }, white: { name: 'White float', text: 'It shows up at night, whether you want it to or not.' },
@@ -39,6 +39,11 @@ export class Trade {
     if (s.own.traps === 0) out.push({ id: 'trap', name: 'A trap', text: 'Leave it on the bottom and go home. It fills up by itself.', cost: T.trap, pic: 'trap' });
     else if (s.own.traps === 1) out.push({ id: 'trap2', name: 'Another trap', text: 'For somewhere else.', cost: T.trap2, pic: 'trap' });
     if (!s.own.basket) out.push({ id: 'basket', name: 'A bigger basket', text: `Holds ${T.bigBasket}. The old one can go back to being a hat.`, cost: T.bigBasketCost, pic: 'basket' });
+    if (s.gear.line) {
+      if (!s.own.extra.includes('glass')) out.push({ id: 'glass', name: 'A weather glass', text: 'Tap it, and it says what the sky means to do next. Look under Sit.', cost: T.glass, pic: 'glass' });
+      if (!s.own.extra.includes('lamps')) out.push({ id: 'lamps', name: 'A string of lamps', text: 'For the dock. So that people can find you.', cost: T.lamps, pic: 'lamps' });
+      if (!s.own.extra.includes('wireless')) out.push({ id: 'wireless', name: 'A wireless', text: 'It only gets the one station, and nobody knows whose it is.', cost: T.wireless, pic: 'wireless' });
+    }
     if (s.gear.boat) for (const [k, f] of Object.entries(FLOATS)) if (!s.own.floats.includes(k)) out.push({ id: `float:${k}`, name: f.name, text: f.text, cost: T.float, pic: 'floats' });
     return out;
   }
@@ -49,6 +54,7 @@ export class Trade {
     if (id === 'boat') s.gear.boat = true; else if (id === 'line') s.gear.line = true;
     else if (id === 'trap' || id === 'trap2') s.own.traps++;
     else if (id === 'basket') s.own.basket = true;
+    else if (id === 'glass' || id === 'lamps' || id === 'wireless') s.own.extra.push(id);
     else { const f = id.slice(6); s.own.floats.push(f); s.float = f; }
     return true;
   }
