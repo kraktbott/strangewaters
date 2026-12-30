@@ -6,7 +6,7 @@
 
 **Milestone 2: approved** by the owner. Restore point: `6f750da` on main. They found that the shore places could not be visited; that is fixed.
 
-**Milestone 3: The mystery. Handed off, waiting for the owner.** The version to restore is the commit on main titled "Milestone 3: The mystery" (tags cannot be pushed from here).
+**Milestone 3: The mystery. Handed off, waiting for the owner.** Restore point: `9341fc9` on main (tags cannot be pushed from here). The hosted page holds the same 90 files, checked one by one.
 
 ## Works
 Everything from Milestones 1 and 2, and: seven shore places to visit, three people to talk to and show pages to, the journal, the story from first page to ending and what follows it, coins, the shop, traps, notes, requests, the transfer code and catch pictures.
