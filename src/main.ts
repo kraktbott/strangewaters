@@ -140,9 +140,12 @@ async function start() {
     hud.update(dt);
     sound.update(dt, session, R.light);
   };
+  const sideways = matchMedia('(orientation: landscape) and (max-height: 480px) and (pointer: coarse)');
+  sideways.addEventListener('change', () => { if (sideways.matches) session.release(); });
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     if (manual) return;
+    if (sideways.matches) { last = now; return; }
     const raw = (now - last) / 1000;
     last = now;
     const dt = Math.min(0.1, Math.max(0, raw));

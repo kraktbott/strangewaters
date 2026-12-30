@@ -16,7 +16,7 @@ export async function serve() {
   return { url: `http://localhost:${s.address().port}/`, close: () => s.close() };
 }
 
-export const SIZES = { small: { width: 360, height: 640 }, se: { width: 375, height: 667 }, phone: { width: 390, height: 844 }, big: { width: 430, height: 932 } };
+export const SIZES = { small: { width: 360, height: 640 }, se: { width: 375, height: 667 }, phone: { width: 390, height: 844 }, big: { width: 430, height: 932 }, land: { width: 844, height: 390 } };
 
 export async function open(url, { size = 'phone', query = '?debug&seed=7', scale = 1 } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });

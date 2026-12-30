@@ -116,3 +116,7 @@ canvas.map { touch-action: none; display: block; margin: 0 auto; border-radius: 
 .card input::placeholder { color: #8b7752; }
 @media (max-width: 370px) { #bar button { width: 58px; } .tab { font-size: 17px; padding: 0 10px; } .chip { font-size: 15.5px; } }
 @media (prefers-reduced-motion: reduce) { #leaf, .card, #bar { transition: none; } }
+
+/* Held sideways, a phone has no room for the lake. The game waits. */
+#turn { display: none; }
+@media (orientation: landscape) and (max-height: 480px) and (pointer: coarse) { #turn { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; text-align: center; font-size: 24px; line-height: 1.5; background: #10201f; color: #fbf1d8; pointer-events: auto; } }
