@@ -186,3 +186,25 @@ Both reached the ending, at casts 168 and 227. Four out of four. All called it m
 | Closing the game during the ending lost the rest of it for good | It plays again in full, once |
 | Loading had slipped to 5.5 s on a slow phone | 4.5 s, faster than Milestone 2. The brush strokes were being painted twelve deep |
 | The bell was too loud, and too low for a phone speaker | Turned down, raised in pitch |
+
+## Round 5: a returning tester, after the ending
+The tester from round 3 played on for 108 casts. With the new requests they would "keep coming back a few minutes a day for one or two weeks". Before, it was a few visits.
+
+| Found | Changed |
+|---|---|
+| Two requests were completed by accident, before being read | One only counts after it has been read, and other notes never push it off |
+| Fish in a trap were lost when the basket was full | They stay in the trap |
+| An invitation led nowhere | It leads somewhere |
+
+## Round 6: fresh reviewer, real touch, knew only the brief
+| Found | Changed |
+|---|---|
+| **Serious.** A double tap in the shop bought the next thing on the shelf as well | One thing at a time, marked "Yours", with what to do with it. Now part of the browser run |
+| People, doors and buildings looked tappable and were not | They are |
+| The heron's post on the map led to empty water | It is a real place |
+| A person's whole talk could be used up in one sitting | Three new things a visit, then they have to get on |
+| A long fish name pushed the words under the buttons | Smaller name, and the card moves up |
+| The first kept fish pointed to a place with no map yet | The map arrives with it |
+| Walking crossed open water | Follows the shore |
+| Only "sell all", with no idea what was worth what | Lists what each sort fetches. Holding one back was left out: there is nothing else to do with a fish |
+| Same sentence twice when a fish was missed; notes only closed by their button; map's Close out of thumb reach; things you cannot afford too faint | Fixed |
