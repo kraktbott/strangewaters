@@ -69,10 +69,24 @@ export class Tale {
     if (this.done) { const k = (s.calls[`${who}:after`] ??= 0); s.calls[`${who}:after`] = k + 1; if (k < P.after.length) return { text: P.after[k]! }; }
     if (!n) return { text: SHORES[id].first };
     const find = n >= 1 ? this.find(P.finds) : undefined;
+    if (this.talked(who) && !find) { s.calls[who] = n; return { text: this.chat(who) }; }
+    s.calls[`${who}:said`]!++;
     return { text: this.line(who, n - 1), ...(find ? { page: find } : {}) };
   }
   /** Asked again while still standing there. */
-  chat(who: Who): string { const s = this.w.save, n = s.calls[who] ?? 1; s.calls[who] = n + 1; return this.line(who, n - 1); }
+  chat(who: Who): string {
+    const s = this.w.save, n = s.calls[who] ?? 1;
+    if (this.talked(who)) { const k = s.calls[`${who}:busy`] = (s.calls[`${who}:busy`] ?? -1) + 1; return PEOPLE[who].busy[k % PEOPLE[who].busy.length]!; }
+    s.calls[who] = n + 1;
+    s.calls[`${who}:said`] = (s.calls[`${who}:said`] ?? 0) + 1;
+    return this.line(who, n - 1);
+  }
+  /** People have a few things to say, and then they have things to do. Comes round again after a while. */
+  private talked(who: Who): boolean {
+    const c = this.w.save.calls, t = this.w.time;
+    if (c[`${who}:since`] === undefined || t - c[`${who}:since`]! > TUNING.talk.rest || t < c[`${who}:since`]!) { c[`${who}:since`] = Math.round(t); c[`${who}:said`] = 0; }
+    return c[`${who}:said`]! >= TUNING.talk.lines;
+  }
   private line(who: Who, n: number) { const P = PEOPLE[who]; if (this.done) return P.now[n % P.now.length]!; return n < P.says.length ? P.says[n]! : P.idle[(n - P.says.length) % P.idle.length]!; }
 
   /** Holds a page out to someone. */

@@ -178,11 +178,22 @@ export class Panels {
       el('p', { class: 'soft or', text: 'Or stay until it is' }), row('time'), row('weather'), row('moon'));
   }
 
+  /** Ashore, the place itself can be tapped as well as the button. */
+  knock(): boolean {
+    const s = this.d.world.save;
+    if (!s.shore || this.open || this.d.session.phase !== 'ready' || this.d.world.sitting) return false;
+    this.show('shore');
+    return true;
+  }
+
   private card = (title: string, text: string, button = 'All right', extra: HTMLElement[] = [], then?: () => void, cls = '') => {
     this.open = 'news';
     const done = () => { this.news.className = ''; this.open = null; this.wait = 0.4; then?.(); this.d.save(); };
     this.news.replaceChildren(el('div', { class: 'card' }, title ? el('h2', { text: title }) : null, text ? el('p', { class: 'words', text }) : null, ...extra, el('button', { class: 'main', text: button, on: done })));
     this.news.className = `show ${cls}`;
+    // With nothing else to decide, a tap beside it will do.
+    const from = performance.now();
+    this.news.onclick = (e) => { if (e.target === this.news && extra.every((x) => x.tagName === 'P') && button === 'All right' && performance.now() - from > 700) done(); };
   };
 
   /** Cards for things that happened. */
@@ -250,7 +261,7 @@ export class Panels {
     if (want !== this.shown) {
       this.shown = want;
       byId('b-bait').hidden = w.baits.length < 2 && !w.save.own.traps && !w.save.basket.length;
-      byId('b-map').hidden = !(k > 2 || w.save.gear.boat);
+      byId('b-map').hidden = !(k > 2 || w.save.gear.boat || w.save.basket.length || w.save.learned.sold);
       byId('b-sit').hidden = k < 2;
       byId<HTMLImageElement>('bait-pic').src = art(BAIT[w.save.bait].pic);
     }

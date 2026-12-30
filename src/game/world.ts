@@ -1,7 +1,7 @@
 import { NEARLY } from '../config/clues';
 import { SPECIES, speciesById, type Species } from '../config/fish';
 import { TUNING } from '../config/tuning';
-import { MAP_H, PLACES, WORDS, far, inLake, meets, misses, mooring, type Bait, type Depth, type Moment, type Needs, type Spot, type XY } from '../config/world';
+import { MAP_H, PLACES, WORDS, far, inLake, meets, misses, mooring, type Bait, type Depth, type Moment, type Needs, type Spot, type XY, landmark } from '../config/world';
 import { APPLES, DOCK_FIRST, SHORES, type ShoreId } from '../config/story';
 import { DAY, nextTime, skyAt, type Sky, type Wish } from '../lake/clock';
 import { FIND, drawLake, levelOf, type Lake, type Paper, type Target } from '../lake/secrets';
@@ -70,7 +70,9 @@ export class World {
     return ['worm', ...(this.met('minnow') ? ['minnow' as const] : []), ...(this.met('lantern') ? ['grub' as const] : []), ...(s.names.hidA ? ['thimble' as const] : []), ...(s.names.hidB ? ['candle' as const] : [])];
   }
   /** Where the player is, in words. */
-  get whereabouts(): string { return this.save.shore ? SHORES[this.save.shore].name : this.name(this.save.spot) || 'Unnamed'; }
+  /** Beside the heron's post, which is somewhere to fish though it is only Stillwater. */
+  get byPost(): boolean { return this.save.spot === 'still' && !this.save.shore && far(this.save.boat, landmark('post').at) < 0.06; }
+  get whereabouts(): string { return this.save.shore ? SHORES[this.save.shore].name : this.byPost ? 'Heron’s post' : this.name(this.save.spot) || 'Unnamed'; }
   name(spot: Spot): string {
     if (spot === 'hidA' || spot === 'hidB') return this.save.names[spot] ?? 'somewhere';
     return { dock: 'Old Dock', reeds: 'Reed Beds', still: 'Stillwater', chapel: 'Drowned Chapel' }[spot];
@@ -301,6 +303,7 @@ export class World {
       if (skyFits && d < 0.12) return `A light, low on the water, just to the ${way(b)}.`;
       if (skyFits && d < 0.24) return `For a moment there was a light, away to the ${way(b)}.`;
     }
+    if (this.byPost) return ['The heron’s post. The heron looks at the boat, and then at you, and then somewhere else.', 'The heron was here first. It would like that understood.', 'There are notches cut in the post, one above another, with years beside them. They stop at a child’s height.'][Math.floor(r() * 3)]!;
     return ['Open water, all round.', 'Nothing here but the sky, twice.', 'Something else is rowing, a long way off. Then it stops.', 'Quiet water. You can hear the oars drip.'][Math.floor(r() * 4)]!;
   }
 

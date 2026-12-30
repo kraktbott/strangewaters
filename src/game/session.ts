@@ -42,6 +42,8 @@ export interface Caught extends Bite {
   note: string;
 }
 
+const MISSED = ['It has gone. So has the worm.', 'The line comes up lighter than it went down.', 'Nothing. A few bubbles, one of them rude.', 'You were a moment late. It was not.'];
+
 /**
  * The whole loop of the catch, with no knowledge of screens or speakers.
  * Drawing and sound read its state and listen to its events, so scripted
@@ -71,6 +73,7 @@ export class Session {
   fight: Fight | null = null;
   caught: Caught | null = null;
   lostText = '';
+  private lastMiss = '';
   quiet = 0;
   quietOn = false;
   casts = 0;
@@ -339,7 +342,7 @@ export class Session {
       case 'bite':
         if (this.t > this.hooked!.species.hookWindow) {
           this.emit({ type: 'missed', species: this.hooked!.species });
-          this.lostText = this.hooked!.species.lost.missed;
+          { const own = this.hooked!.species.lost.missed; this.lostText = own === this.lastMiss ? MISSED[Math.floor(this.rng() * MISSED.length)]! : own; this.lastMiss = this.lostText; }
           this.dipWant = 0;
           this.go('wait');
           this.scheduleFish(TUNING.wait.first);

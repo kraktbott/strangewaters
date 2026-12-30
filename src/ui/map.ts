@@ -1,10 +1,23 @@
-import { LANDMARKS, MAP_H, PLACES, STROKE, far, inLake, type Spot, type XY } from '../config/world';
+import { SHORE, LANDMARKS, MAP_H, PLACES, STROKE, far, inLake, type Spot, type XY } from '../config/world';
 import { SHORES, type ShoreId } from '../config/story';
 import { cellOf, type World } from '../game/world';
 import { art, byId, capital, el } from './dom';
 
 const CELL = 0.05;
 const near = (a: XY, list: readonly XY[], d: number) => list.map((p) => [far(a, p), p] as const).filter((q) => q[0] < d).sort((p, q) => p[0] - q[0])[0]?.[1];
+
+/** On foot: round the edge, whichever way is shorter. */
+function path(a: XY, b: XY): XY[] {
+  const near = (p: XY) => SHORE.reduce((m, q, i) => (far(p, q) < far(p, SHORE[m]!) ? i : m), 0), n = SHORE.length, i = near(a), j = near(b);
+  const walk = (step: number) => { const out: XY[] = [a]; for (let k = i; k !== j; k = (k + step + n) % n) if (k !== i) out.push([0.49 + (SHORE[k]![0] - 0.49) * 0.95, 0.66 + (SHORE[k]![1] - 0.66) * 0.95]); return [...out, b]; };
+  const long = (w: XY[]) => w.reduce((s, p, k) => (k ? s + far(w[k - 1]!, p) : 0), 0), one = walk(1), two = walk(-1);
+  return long(one) < long(two) ? one : two;
+}
+function along(way: XY[], q: number): XY {
+  let left = q * way.reduce((n, p, i) => (i ? n + far(way[i - 1]!, p) : 0), 0);
+  for (let i = 1; i < way.length; i++) { const a = way[i - 1]!, b = way[i]!, d = far(a, b); if (left <= d && d > 0) return [a[0] + ((b[0] - a[0]) * left) / d, a[1] + ((b[1] - a[1]) * left) / d]; left -= d; }
+  return way.at(-1)!;
+}
 
 /** The lake on paper: where you are, where you could go, and a pencil. */
 export class LakeMap {
@@ -17,7 +30,7 @@ export class LakeMap {
   /** Tapped somewhere with no water in it. */
   private dry = false;
   private drag: { a: XY; b: XY; sx: number; sy: number; line: boolean; id: number } | null = null;
-  private trip: { a: XY; b: XY; t: number; lasts: number; then: () => void; stroke: number } | null = null;
+  private trip: { a: XY; b: XY; way: XY[]; t: number; lasts: number; then: () => void; stroke: number } | null = null;
   private canvas = el('canvas', { class: 'map', label: 'Map of the lake. Tap to choose a place, drag to draw a pencil line' });
   private words = el('p', { class: 'where' });
   private go = el('button', { class: 'main', text: 'Row there' });
@@ -35,7 +48,7 @@ export class LakeMap {
   get rowing() { return this.trip !== null; }
 
   show(body: HTMLElement) {
-    const foot = el('div', { class: 'foot' }, this.words, el('div', { class: 'row' }, this.go, this.rub));
+    const foot = el('div', { class: 'foot' }, this.words, el('div', { class: 'row' }, this.go), this.rub);
     const w = this.world, notes = (['hidA', 'hidB'] as const).filter((h) => !w.solved(h)).flatMap((h) => w.papersOf(h));
     body.replaceChildren(this.canvas, foot, ...(notes.length ? [el('h3', { text: 'Papers about the lake itself' }), ...notes.map((p) => el('article', { class: 'sheet' }, el('p', { class: 'words', text: w.textOf(p) })))] : []));
     this.to = null;
@@ -123,10 +136,10 @@ export class LakeMap {
 
   private leave() {
     if (!this.allowed()) return;
-    const a = this.world.save.boat, b = this.to!.at, shore = this.to!.shore, d = far(a, b);
+    const a = this.world.save.boat, b = this.to!.at, shore = this.to!.shore, way = this.world.save.gear.boat ? [a, b] : path(a, b), d = way.reduce((n, p, i) => (i ? n + far(way[i - 1]!, p) : 0), 0);
     this.go.hidden = this.rub.hidden = true;
     this.words.textContent = this.world.save.gear.boat ? 'Rowing…' : 'Walking…';
-    this.trip = { a, b, t: 0, lasts: Math.min(3.6, 1.1 + d * 3.4), stroke: 0, then: () => this.arrived(b, shore) };
+    this.trip = { a, b, way, t: 0, lasts: Math.min(3.6, 1.1 + d * 3.4), stroke: 0, then: () => this.arrived(b, shore) };
   }
 
   update(dt: number) {
@@ -136,7 +149,7 @@ export class LakeMap {
     k.stroke -= dt;
     if (k.stroke <= 0) { k.stroke = 0.62; this.oar(); }
     const p = Math.min(1, k.t / k.lasts), q = p * p * (3 - 2 * p);
-    this.world.passing([k.a[0] + (k.b[0] - k.a[0]) * q, k.a[1] + (k.b[1] - k.a[1]) * q]);
+    this.world.passing(along(k.way, q));
     this.draw();
     if (p >= 1) { this.trip = null; k.then(); }
   }

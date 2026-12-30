@@ -10,6 +10,7 @@ import { Session } from '../src/game/session';
 import { nextTime, skyAt } from '../src/lake/clock';
 import { makeRng } from '../src/rules/rng';
 import { aWorld, follow } from './lakes';
+import { World } from '../src/game/world';
 
 const H = 3.6e6, NOW = 1_800_000_000_000;
 const shelf = (init: Record<string, string> = {}) => { const m = new Map(Object.entries(init)); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
@@ -236,4 +237,15 @@ test('afterwards there is always another small thing to do, and every one of the
     expect(T.errand).toBeNull();
     T.nextAsk(); expect(T.errand).toBeNull(); // not straight away
   }
+});
+
+test('people say a few things and then have to get on, and are ready again later', () => {
+  let now = NOW; const w = new World(newSave(4, NOW), makeRng(4), () => now), T = w.tale;
+  T.greet('wren', 'mill');
+  const said = Array.from({ length: 6 }, () => T.chat('wren'));
+  expect(new Set(said.slice(0, TUNING.talk.lines)).size).toBe(TUNING.talk.lines);
+  for (const x of said.slice(TUNING.talk.lines)) expect(PEOPLE.wren.busy).toContain(x);
+  now += (TUNING.talk.rest + 5) * 1000;
+  // Nothing was used up by asking.
+  expect(T.chat('wren')).toBe(PEOPLE.wren.says[TUNING.talk.lines]);
 });

@@ -67,6 +67,7 @@ async function start() {
   input.tapped = (x, y) => {
     const box = canvas.getBoundingClientRect(), c = scene.corkAt();
     if (c && Math.hypot(x - box.left - c[0], y - box.top - c[1]) < Math.max(34, R.w * 0.09)) { panels.lift(); return true; }
+    if (save.shore && y - box.top < R.horizon * 1.12 && y - box.top > R.horizon * 0.2 && panels.knock()) return true;
     const b = scene.bottleAt();
     if (!b || Math.hypot(x - box.left - b[0], (y - box.top - b[1]) * 1.2) > Math.max(48, R.w * 0.14)) return false;
     panels.read();
@@ -99,7 +100,7 @@ async function start() {
   await Promise.all([...CORE, ...place()].map(add));
   for (const n of extras()) void add(n).catch(() => undefined);
   waiting.classList.add('gone');
-  if (session.owed) { await add('rower').catch(() => undefined); session.again(); } else hud.showTitle(true);
+  if (session.owed) { await add('rower').catch(() => undefined); session.again(); } else hud.showTitle(!save.shore);
   setTimeout(() => stage.classList.add('up'), 400);
   // The rest arrive in the background: places first, then each fish into the phone's own cache.
   const rest = Promise.all(SOON.map((n) => add(n).catch(() => add(n)))).then(async () => {

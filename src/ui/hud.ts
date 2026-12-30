@@ -142,9 +142,14 @@ export class Hud {
       const c = s.caught!, wait = c.species.revealTime;
       if (s.t > wait * 0.72 && !this.card.classList.contains('show')) {
         $('fish').textContent = c.species.name;
+        $('fish').classList.toggle('long', c.species.name.length > 15);
         $('weight').textContent = formatWeight(c.kg);
         $('note').textContent = c.note;
         $('mark').textContent = `${c.mut ? `${MUT[c.mut]}\n` : ''}${c.first ? (c.species.called && this.papers(c.species.id) ? `So this is ${c.species.called}` : 'Your first') : c.best ? 'Your heaviest yet' : ''}`.trim();
+        // Long words push the card up, never under the buttons.
+        this.card.style.top = '';
+        const over = this.card.offsetTop + this.card.offsetHeight + 12 - $('deal').offsetTop;
+        if (over > 0) this.card.style.top = `${this.card.offsetTop - over}px`;
         this.card.classList.add('show');
       }
       if (s.t > wait + 0.5 && !$('after').classList.contains('show')) {

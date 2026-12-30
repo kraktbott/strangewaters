@@ -105,14 +105,14 @@ export const SHORES: Record<ShoreId, Shore> = {
   boathouse: { name: 'The boathouse', path: true, who: 'pyke', go: 'Go up to the hatch', first: 'Rope, corks, a kettle. A woman in an apron looks at your basket before she looks at you.', finds: [], idle: [], after: '' },
   willow: { name: 'The willow', path: true, go: 'Go ashore', first: 'A row of old stones under the branches. They have not always been here. There is no church.', finds: [['stone', 0], ['mason', 10]],
     idle: ['The branches come right down to the water. Something has been nesting in the reading glasses somebody left here.', 'The mint is doing well. Someone has been picking it.', 'Wren, Pyke, Alder, Hob, Tull. The same five names, over and over, in different hands.'], after: 'Fresh flowers on every stone but the last. The last one has a jam jar with a spoon in it.' },
-  mill: { name: 'The mill', who: 'wren', go: 'Knock', first: 'The sails have stopped, but the washing is out. An old woman with a stick is already at the door.', finds: [], idle: [], after: '' },
+  mill: { name: 'The mill', who: 'wren', go: 'Say hello', first: 'The sails have stopped, but the washing is out. An old woman with a stick is already at the door.', finds: [], idle: [], after: '' },
   house: { name: 'The house', go: 'Go up to the door', first: 'Red door, white fence, clean windows. No smoke. The step has never been stood on.', finds: [['card', 0], ['form', 9]],
     idle: ['You look in. A table and one chair, with the shop labels still on.', 'Someone has cut the grass.', 'There is a doormat. It says nothing. It has never had to.'], after: 'The card in the window has been turned round. The back says: To let. Lake views.' },
   quarry: { name: 'The quarry', go: 'Go ashore', first: 'This is where the stone for the dam came from. Three bells hang in a frame against the rock.', finds: [['rings', 0], ['hook', 0]],
     idle: ['You touch the nearest bell. It has a very low opinion of being touched.', 'There are swifts nesting behind the board. They have learned to leave when you read aloud.', 'The wind goes through the bells and does not quite ring them.'], after: 'The empty hook has been taken down. Three hooks, three bells. It looks right, now that you see it.' },
   pines: { name: 'The two pines', go: 'Go ashore', first: 'A bench, a letterbox, and the best view of the lake there is. There has never been a road here.', finds: [['bench', 0], ['box', 4]],
     idle: ['You sit for a minute. From here the lake looks like somewhere you could walk down into.', 'You can hear something moving about inside the letterbox. Letters, probably.', 'A cone falls on the bench beside you, exactly where somebody would sit.'], after: 'The word has gone from the brass plate. Not scratched out. Polished, until it was not there.' },
-  pump: { name: 'The pump house', who: 'alder', go: 'Knock', first: 'Everything is painted, labelled and swept. A man with a clipboard writes down that you have come.', finds: [], idle: [], after: '' },
+  pump: { name: 'The pump house', who: 'alder', go: 'Say hello', first: 'Everything is painted, labelled and swept. A man with a clipboard writes down that you have come.', finds: [], idle: [], after: '' },
 };
 
 export interface Person {
@@ -131,12 +131,15 @@ export interface Person {
   after: readonly string[];
   /** And then these, for good. Nobody pretends any more. */
   now: readonly string[];
+  /** When they have said enough for now. */
+  busy: readonly string[];
   /** Lying about in the room. Handed over in the same way as a shore find. */
   finds: readonly (readonly [string, number])[];
 }
 export const PEOPLE: Record<Who, Person> = {
   pyke: {
     name: 'Nell Pyke',
+    busy: ['“I have a shelf to see to,” she says. “It will not be long.”', '“Come back when you have caught something. I talk better with my hands full.”', 'She is counting corks, and holds up a finger. It is a long count.'],
     says: [
       '“I buy fish and sell rope. I do not buy the odd ones. You would only want them back.”',
       '“There was never anything down there. It was a big dip with some grass in it. People get ideas about lakes.”',
@@ -175,6 +178,7 @@ export const PEOPLE: Record<Who, Person> = {
   },
   wren: {
     name: 'Edie Wren',
+    busy: ['“I must get the washing in,” she says, looking at the sky. “Come again. Come tomorrow, or later on.”', '“That is all I can think of. There will be more. There always is, about three in the morning.”', 'She has nodded off. You turn down the lamp.'],
     says: [
       '“Come in, come in, wipe your feet. I was born down there. No I was not. I was born at the hospital.”',
       '“I was never any good at sums. You can ask anybody. Ask Miss. She is dead.”',
@@ -215,6 +219,7 @@ export const PEOPLE: Record<Who, Person> = {
   },
   alder: {
     name: 'Mr Alder',
+    busy: ['“I have a reading to take,” he says. “They do not take themselves. I have asked.”', '“That will be all for the present,” says Mr Alder, and writes down that it is.', 'He is up a ladder. He waves the clipboard, which is not easy, up a ladder.'],
     says: [
       '“Forty-one in, forty-one out. My grandfather signed it. I have the paper on the wall, if you would care to look.”',
       '“There is no current, no monster, and no light. I am asked about the light. It is a reflection.”',

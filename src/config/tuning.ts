@@ -70,6 +70,8 @@ export const TUNING = {
     /** Hours down before something odd can be in it, and how likely that is once full. */
     oddAfter: 1.5, odd: 0.7,
   },
+  /** New things a person says before they have to get on, and lake seconds until they have more. */
+  talk: { lines: 3, rest: 1500 },
   /** Hours away before there is a note on the dock. */
   notes: { after: 0.75 },
   /** The rope by the steeple. */

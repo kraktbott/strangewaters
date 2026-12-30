@@ -74,6 +74,7 @@ export class Scene {
 
   private get look(): Place {
     const s = this.session().world.save, P = PLACE_LOOKS[s.spot];
+    if (this.session().world.byPost) return { ...P, heron: [0.27, 0.27] };
     return s.shore ? { ...P, stand: s.gear.boat ? 'bow' : 'walk', heron: null, steeple: null, chop: P.chop * 0.7 } : P;
   }
   /** Where the trap's cork floats, or null. */
@@ -390,7 +391,7 @@ export class Scene {
 
     // Heron on its post, and what the water makes of it.
     if (P.heron) {
-    const hp = this.toScreen(...P.heron), hw = W * 0.105, hh = hw * R.ratio('heron');
+    const hp = this.toScreen(...P.heron), hw = W * (P.stand === 'dock' ? 0.105 : 0.19), hh = hw * R.ratio('heron');
     const hopt = { x: hp[0], w: hw, tint: mix3(tint, L.skyLow, 0.12), flat: true, flip: this.heron.flip };
     R.draw('heronpost', { ...hopt, flip: false, y: hp[1] - hh * 0.43, h: hh });
     if (this.heron.a > 0.02) {
