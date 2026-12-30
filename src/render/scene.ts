@@ -57,6 +57,7 @@ export class Scene {
   private birds = { t: -14, life: 0, n: 0, x0: 0, y: 0, dir: 1 };
   private beacon = 0;
   private tip: Pt = [0, 0];
+  private laid = 0;
   private bob: Pt = [0, 0];
   private swim = new Swim();
   private drops = Array.from({ length: 80 }, () => [this.r(), this.r(), 0.7 + this.r() * 0.6] as const);
@@ -417,7 +418,10 @@ export class Scene {
     }
 
     // Bobber.
-    const rod = this.rod();
+    const rod = this.rod(), down = this.laid * this.laid * (3 - 2 * this.laid);
+    this.laid += Math.sign((this.session().world.sitting ? 1 : 0) - this.laid) * Math.min(Math.abs((this.session().world.sitting ? 1 : 0) - this.laid), dt * 1.4);
+    // Sitting down: the rod is laid out of the way.
+    if (down > 0) rod.pts = rod.pts.map(([x, y]) => [x + W * 0.3 * down, y + H * 0.72 * down] as Pt);
     this.tip = rod.pts[rod.pts.length - 1]!;
     if (s.phase === 'ready' || s.phase === 'landing') this.bob = s.phase === 'ready' ? [this.tip[0] + Math.sin(t * 1.7) * 3, this.tip[1] + H * 0.075] : this.bob;
     this.updateBobIfOut();
@@ -441,7 +445,7 @@ export class Scene {
     this.drawWeather(L, t);
     R.draw(P.stand, { x: W / 2, y: H - dockH / 2 + heave, w: W * (afloat ? 1.03 : 1.004), rot: roll, tint });
     const steam = P.stand !== 'dock' ? 0 : (0.25 + 0.75 * L.dark) * (1 - this.dim);
-    for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; R.dab(3, W * 0.277 + Math.sin(k * 5 + i) * 5 * (0.4 + k), H - dockH * 0.342 - k * 34, 8 + k * 15, 13 + k * 17, k * 2 + i, L.skyLow, 0.16 * steam * Math.sin(k * Math.PI)); }
+    for (let i = 0; i < 5; i++) { const k = (t * 0.16 + i / 5) % 1; R.dab(3, W * 0.849 + Math.sin(k * 5 + i) * 5 * (0.4 + k), H - dockH * 0.66 - k * 34, 8 + k * 15, 13 + k * 17, k * 2 + i, L.skyLow, 0.16 * steam * Math.sin(k * Math.PI)); }
     if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.42, LAMP, 0.3 * R.lampPower * (1 - this.dim * 0.7));
     R.draw('lamp', { x: hook[0], y: hook[1] + lampW * R.ratio('lamp') * 0.48, w: lampW, rot: lampSwing, pivot: [0, -lampW * 0.75], tint, glow: clamp(L.lamp * 1.1) * (1 - this.dim * 0.4) });
     if (R.lampPower > 0.02) R.glow(hook[0], R.lampPos[1], W * 0.09, [1, 0.93, 0.72], 0.6 * R.lampPower);

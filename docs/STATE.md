@@ -4,16 +4,16 @@
 
 **Milestone 1: approved** by the owner. Restore point: `9a782dd` on main, before their two fixes (fish motion, living sky), which are done.
 
-**Milestone 2: The lake.** In progress.
+**Milestone 2: The lake. Handed off, waiting for the owner.** The version to restore is the commit on main titled "Milestone 2: The lake" (tags cannot be pushed from here).
 
 ## Works
-Cast, wait, nibble, bite, fight, landing, reveal, let go, swipe to reel in. Five fish. Moving light that carries on between visits. Generated sound. Hints that stop once learned. Personal bests on the phone. Mute.
+All 30 fish, 4 known places and 2 hidden ones, clock, weather, moon, sitting, three baits, the book, papers in bottles, the map with a pencil, each lake drawing its own secrets, and saving on the phone.
 
 ## Broken
-Nothing known. Unproven: speed on a real phone.
+Nothing known. Unproven: speed on a real phone, and the phone's keyboard over the naming box.
 
 ## Next step
-The lake generator: draw each lake's secrets, write its clues, and prove by machine that every lake can be solved.
+Wait for the owner's word. If approved, do any fixes first, then Milestone 3 (brief, section 12). The story is already planned in `spoilers/story.md`.
 
 ## Private page
 https://claude.ai/artifact/GP5MeTLhxqC8wcPX8pTQME (slug `7c8e2096-7f9c-4ece-9c5d-774394b3cdb1`). Republish every file in `dist`, replacing the old ones.
@@ -24,3 +24,8 @@ https://claude.ai/artifact/GP5MeTLhxqC8wcPX8pTQME (slug `7c8e2096-7f9c-4ece-9c5d
 - Motion: `node tools/play/sequence.mjs out.png sexton dusk`
 - Sound: `node tools/audio/render.mjs out && python3 tools/audio/measure.py out` (needs numpy, scipy)
 - Add `?debug` to the address for `window.sw`
+- Whole evenings in the browser: `node tools/play/e2e.mjs` (or `rod`, `lake`)
+- Look at any screen: `node tools/play/look.mjs out.png phone 3 "step" "step"`
+- Speed: `node tools/play/perf.mjs`
+- Simulations: `npx vitest run --config vitest.sim.config.ts balance|life|lakes|evening`
+- Blind text version for clue testers: `npx vite build --ssr tools/lake/play.ts --outDir <dir>`

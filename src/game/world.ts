@@ -143,6 +143,8 @@ export class World {
   /** Could the player act on this yet? */
   private within(t: Target): boolean {
     const s = this.save, have = s.names.hidB !== undefined ? 4 : s.names.hidA !== undefined ? 3 : s.gear.boat ? 2 : 0;
+    // No use hearing about a bait nobody has found yet.
+    if (this.lake.needs[t]?.bait === 'grub' && !this.met('lantern')) return false;
     return (t === 'hidA' ? 1 : t === 'hidB' ? 3 : levelOf(this.lake.needs[t]!)) <= have;
   }
 

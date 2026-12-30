@@ -56,7 +56,7 @@ export class Ambience {
 
     // Rain on open water: a soft wide hush, and nearer drops on wood that come one by one.
     const rainBand = ctx.createBiquadFilter(), rainTop = ctx.createBiquadFilter();
-    rainBand.type = 'highpass'; rainBand.frequency.value = 480; rainTop.type = 'lowpass'; rainTop.frequency.value = 2600; rainTop.Q.value = 0.3;
+    rainBand.type = 'highpass'; rainBand.frequency.value = 480; rainTop.type = 'lowpass'; rainTop.frequency.value = 2400; rainTop.Q.value = 0.3;
     this.rainSoft = ctx.createGain(); this.rainSoft.gain.value = 0;
     loop(pink, 1.21).connect(rainBand).connect(rainTop).connect(this.rainSoft).connect(dry);
     this.rainNear = ctx.createGain(); this.rainNear.gain.value = 0; this.rainNear.connect(dry);

@@ -123,8 +123,23 @@ Solved nine targets in 208 casts on a fourth lake. Proud of the map puzzles; und
 | Close button and tabs scrolled over the fish; bait button did not say Bait; coffee hidden by a button; keyboard could cover the naming box; night was labelled before it looked like night; "Open water" and "Stillwater" for the same place; no lead on where a boat comes from | Fixed |
 | Sideways phones got a sliver of lake | The game waits and asks to be turned upright |
 
+## Round 5: second fresh reviewer, on the fixed build
+Verdict: nothing stops play. Proud of solving a hidden place from two papers and two pencil lines.
+
+| Found | Changed |
+|---|---|
+| **Serious.** The button that saves a new place's name ignored the first tap | One tap saves it. The browser test now does this with an odd name at two sizes |
+| The boat card promised the whole map, then the deep water refused | It says what is still out of reach, and why |
+| Early papers asked for a bait not yet found | No paper mentions a bait before you have it. The first two never need it |
+| The title stayed up over travel and sitting | It fades after six seconds for someone returning, or when anything opens |
+| "Put the rod down", but the rod stayed up | It is laid aside |
+| Book's Close button out of thumb reach; map labels printed over each other | Moved; spread out |
+| "A right answer can feel wrong" | Checked: the odds measured were for repeat catches. A first meeting comes by the fifth bite at most, now tested |
+
+Left alone: open water is still called Stillwater, because it counts as Stillwater. Pages for unmet fish stay sparse until Milestone 3 gives them more to say.
+
 ## Numbers
-- Lakes checked after the last change to the generator: about 1,600, all solvable, on top of some 4,600 before the final wording pass.
+- Lakes checked after the last change to the generator: about 1,400, all solvable, on top of some 4,600 before the final wording pass.
 - castable in 2.8 s on good 4G and 4.7 s on poor 4G with a slowed processor.
 - Simulated players finish the book in 159 to 303 casts. Anyone ignoring the papers never does.
 - Sound: 15 scenes measured, no clipping, ambience -24 to -28 LUFS, storm -21.

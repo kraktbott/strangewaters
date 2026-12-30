@@ -155,23 +155,23 @@ export class LakeMap {
     this.fog();
     if (this.mist.width > 300) g.drawImage(this.mist, 0, 0, 1, MAP_H);
     const px = 1 / this.size;
-    const line = (a: XY, b: XY, live: boolean) => {
+    const line = (a: XY, b: XY, live: boolean, k = 0.5) => {
       g.save(); g.lineCap = 'round'; g.setLineDash([STROKE * 0.55, STROKE * 0.45].map((v) => v)); g.lineWidth = 2.6 * px; g.strokeStyle = live ? '#7e2417' : '#3a2a1c'; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); g.restore();
-      label(String(this.strokes(a, b)), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 9 * px], 15, '#3a2114', true);
+      label(String(this.strokes(a, b)), [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - 9 * px], 15, '#3a2114', true);
     };
     const label = (text: string, at: XY, size: number, col: string, bold = false) => {
       g.save(); g.scale(px, px); g.font = `${bold ? 700 : 400} ${size}px Averia, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       const half = g.measureText(text).width / 2, x = Math.max(half + 4, Math.min(this.size - half - 4, at[0] / px));
       g.strokeStyle = 'rgba(243,230,196,.92)'; g.lineWidth = 4; g.strokeText(text, x, at[1] / px); g.fillStyle = col; g.fillText(text, x, at[1] / px); g.restore();
     };
-    for (const [ax, ay, bx, by] of s.pencil) line([ax, ay], [bx, by], false);
+    s.pencil.forEach(([ax, ay, bx, by], i) => line([ax, ay], [bx, by], false, [0.3, 0.7, 0.22, 0.78, 0.5, 0.38][i]));
     if (this.drag?.line) line(this.drag.a, this.drag.b, true);
     for (const l of LANDMARKS) label(capital(l.name.replace(/^the /, '')), l.id === 'steeple' ? [l.at[0] + 0.105, l.at[1] - 0.02] : [l.at[0], l.at[1] + (l.id === 'dock' ? 0.052 : 0.047)], 13, '#33291c');
     for (const p of w.places()) {
       if (p.spot === 'dock') continue;
       const lit = w.canReach(p.spot), x = p.at[0], y = p.at[1];
       g.save(); g.globalAlpha = lit ? 1 : 0.55; g.fillStyle = '#7e2417'; g.beginPath(); g.arc(x, y, 5 * px, 0, 7); g.fill(); g.strokeStyle = '#f3e6c4'; g.lineWidth = 1.5 * px; g.stroke(); g.restore();
-      label(w.name(p.spot), [x, y + (far(s.boat, p.at) < 0.03 ? 28 : 16) * px], 14, '#7e2417', true);
+      label(w.name(p.spot), [x, y + (p.spot === 'hidA' || p.spot === 'hidB' ? (far(s.boat, p.at) < 0.03 ? -27 : -15) : far(s.boat, p.at) < 0.03 ? 28 : 16) * px], 14, '#7e2417', true);
     }
     if (this.to && !this.trip && !this.here()) { g.save(); g.strokeStyle = '#7e2417'; g.lineWidth = 3 * px; g.beginPath(); g.arc(this.to.at[0], this.to.at[1], 13 * px, 0, 7); g.stroke(); g.restore(); }
     const boat = this.pics.boat, dir = this.trip ? Math.atan2(this.trip.b[1] - this.trip.a[1], this.trip.b[0] - this.trip.a[0]) + Math.PI / 2 : 0;

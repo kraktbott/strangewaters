@@ -34,6 +34,8 @@ export class Panels {
   private skyWas = '';
   private wait = 0;
   private glance = 0;
+  private here = 0;
+  private greeted = false;
   private shown = '';
 
   constructor(private d: Deps) {
@@ -64,6 +66,7 @@ export class Panels {
   show(p: Panel) {
     if (this.open || this.d.session.phase !== 'ready' || this.d.world.sitting) return;
     this.open = p;
+    this.d.hud.showTitle(false);
     this.d.sound(p === 'book' || p === 'map' ? 'paper' : 'tap');
     this.sheet.className = `show ${p}`;
     this.heading.textContent = p === 'bait' ? 'On the hook' : p === 'sit' ? 'Sit a while' : '';
@@ -120,7 +123,7 @@ export class Panels {
         break;
       }
       case 'gear':
-        if (n.what === 'boat') card('A boat', 'It has drifted in and is knocking against the boards. Nobody answers when you call. You can row anywhere on the map now.', 'Borrow it');
+        if (n.what === 'boat') card('A boat', 'It has drifted in and is knocking against the boards. Nobody answers when you call. You can row out on the map now, all but the deep water by the steeple. That will want a longer line.', 'Borrow it');
         else card('A longer line', 'It was coiled in the bottom of the boat, tied with a neat knot. Long enough for the deep water by the steeple.', 'Take it');
         break;
       case 'bait': card(BAIT[n.what].name, `${BAIT[n.what].text} Tap Bait to put it on the hook.`, 'All right', [el('img', { class: 'thing', src: art(BAIT[n.what].pic) })]); break;
@@ -131,7 +134,6 @@ export class Panels {
         card(n.place === 'hidA' ? 'Apple trees' : 'Street lamps', `${n.place === 'hidA' ? 'Growing out of the water, in fruit, a long way from land.' : 'Lit, in two rows, going down. Somebody still sees to them.'} It is not on anybody’s map. What will you call it?`, 'Write it down', [box], () => w.giveName(n.place, box.value), 'low');
         // The phone's keyboard covers the bottom of the screen.
         box.addEventListener('focus', () => this.news.classList.add('typing'));
-        box.addEventListener('blur', () => this.news.classList.remove('typing'));
         box.addEventListener('keydown', (e) => { if (e.key === 'Enter') box.blur(); });
         break;
       }
@@ -149,6 +151,8 @@ export class Panels {
     this.glance -= dt;
     if (this.glance <= 0 && (idle || w.sitting)) { this.glance = 0.5; if (w.lookAround()) { this.wait = 2.4; this.d.save(); } }
     if (w.sitting) { w.sitFor(dt); hud.sitting(w.skyWords()); if (!w.sitting) this.d.save(); }
+    // Someone who has been here before does not need telling where they are for long.
+    if (w.kinds > 0 && !this.greeted && (this.here += dt) > 6) { this.greeted = true; hud.showTitle(false); }
     const k = w.kinds, calm = idle && s.t > 0.35 && !input.aiming && !w.news.some((n) => n.type !== 'bottle');
     if (k > 0 && this.bar.hidden) this.bar.hidden = false;
     this.bar.classList.toggle('show', calm && k > 0);

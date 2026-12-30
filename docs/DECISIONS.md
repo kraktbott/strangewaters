@@ -57,3 +57,4 @@ Newest last. Reasons in a line or two.
 35. **Everyday mid-sized fish now punish holding on,** so common fish teach what the big ones need. The smallest still ask for nothing.
 
     Tests changed because the rule changed, not to pass: a new lake's opening sky, odd colours only after a first catch, and rare fish keeping away for ten casts.
+36. **No paper mentions a bait before the player owns it.** A lead you cannot follow is only frustrating.

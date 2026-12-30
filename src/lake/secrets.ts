@@ -131,7 +131,7 @@ function attempt(seed: number, r: Rng): Lake {
   const draw = (id: string, most: number, make: () => Needs) => { let n = make(); while (!fits(n, most)) n = make(); needs[id] = n; };
   const rares = shuffle(r, RARE), epics = shuffle(r, EPIC);
   // The first two can be worked out from land.
-  rares.forEach((id, i) => draw(id, 0.085, () => drawNeeds(r, 2, i < 2 ? ['dock', 'reeds'] : spots4)));
+  rares.forEach((id, i) => draw(id, 0.085, () => { let n; do n = drawNeeds(r, 2, i < 2 ? ['dock', 'reeds'] : spots4); while (i < 2 && n.bait === 'grub'); return n; }));
   epics.forEach((id, i) => draw(id, 0.02, () => drawNeeds(r, 3, i === 0 ? ['dock', 'reeds', 'still'] : i === 1 ? spots4 : ['hidA'])));
   draw('valley', 1, () => drawNeeds(r, 2, spots4, { spot: pick(r, ['still', 'chapel', 'reeds'] as const), bait: 'thimble' }));
   draw('bell', 1, () => drawNeeds(r, 2, ['hidB'], { spot: pick(r, ['hidB', 'chapel'] as const), bait: 'candle' }));

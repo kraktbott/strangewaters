@@ -142,6 +142,14 @@ async function lake(size) {
   await shows('#bar', 'buttons'); await page.tap('#b-sit'); await page.tap('#body .main'); await until(page, () => sw.world.sitting, 2000, 'sitting again');
   await t.down(W / 2, H * 0.5); await t.up();
   if (await ev(() => !!sw.world.sitting || sw.session.phase !== 'ready')) fail('a tap did not end the sitting');
+  // Finding a hidden place and naming it: one tap must be enough.
+  await ev(() => { sw.world.save.gear.line = true; sw.world.arrive(sw.world.lake.hidA); });
+  await shows('#news', 'finding a place');
+  await page.tap('#news input'); await page.keyboard.type('Gran’s <b>🍏</b>'); await page.waitForTimeout(400);
+  await page.tap('#news .main');
+  await until(page, () => sw.world.save.names.hidA === 'Gran’s <b>🍏</b>', 2500, 'the first tap saving the name');
+  await until(page, () => document.querySelector('#news.show h2')?.textContent === 'Silver thimble', 4000, 'what was found there');
+  await page.tap('#news .main');
   // Come back later: same lake, same place.
   const before = await ev(() => ({ seed: sw.world.save.seed, papers: sw.world.save.papers, spot: sw.world.save.spot, t: sw.world.time, lake: [sw.world.lake.hidA, sw.world.lake.hidB].flat().map((v) => v.toFixed(3)), needs: Object.values(sw.world.lake.needs).map((n) => JSON.stringify(n)) }));
   const text = await ev(() => document.documentElement.outerHTML + location.href);

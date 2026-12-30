@@ -159,3 +159,21 @@ test('waiting in the right place for the right sky is enough', () => {
   }
   expect(waited).toBeGreaterThan(5);
 }, 30_000);
+
+test('a right answer proves itself within five bites', () => {
+  for (let i = 0; i < 40; i++) {
+    const w = aWorld(i), id = w.lake.order[0]!, n = w.lake.needs[id]!;
+    w.save.casts = 50;
+    const m = { ...w.moment(8), ...n };
+    let bites = 0, got = '';
+    while (got !== id && bites < 9) { got = w.choose(m, []).species.id; bites++; if (got !== id && w.willing(m)[0]!.id !== id) break; }
+    if (w.willing(m)[0]!.id === id) expect(bites).toBeLessThanOrEqual(5);
+  }
+}, 30_000);
+
+test('no paper sends you after a bait you do not have', () => {
+  for (let i = 0; i < 60; i++) {
+    const w = aWorld(i);
+    for (const t of w.lake.order.slice(0, 2)) expect(w.lake.needs[t]!.bait).not.toBe('grub');
+  }
+}, 30_000);
