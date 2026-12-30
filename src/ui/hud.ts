@@ -1,5 +1,6 @@
 import { formatWeight } from '../rules/catch';
 import type { GameEvent, Session } from '../game/session';
+import { FINALE, ROPE, RUNG, RUNG_MANY } from '../config/story';
 import type { Input } from '../game/input';
 
 const MUT = { albino: 'Not a mark of colour on it.', golden: 'Golden.', glowing: 'It gives off its own light.', 'two-headed': 'Two heads. They agree.', ancient: 'Very, very old.' } as const;
@@ -97,12 +98,18 @@ export class Hud {
         if (this.big()) this.learn('battle');
         this.say('');
         break;
-      case 'letgo':
-        $('card').classList.remove('show');
-        $('after').classList.remove('show');
-        break;
+      case 'letgo': this.putAway(); break;
+      case 'rope': this.say(`${ROPE.feel}\n${ROPE.how}`, 'quiet', 12); break;
+      case 'toll': this.say(['', 'One.', 'Two.', 'Three.'][e.n] ?? '', 'quiet', 3); break;
+      case 'rung': if (e.n !== 4) this.note(RUNG[e.n] ?? RUNG_MANY, 6); break;
+      case 'finale': this.lines = 0; this.say(''); break;
     }
   }
+
+  private lines = 0;
+  putAway() { $('card').classList.remove('show'); $('after').classList.remove('show'); $('deal').classList.remove('show'); }
+  /** What the button under a catch says, or nothing if nobody would buy it. */
+  offer: () => string | null = () => null;
 
   /** A fish that has to be given line. */
   private big() {
@@ -139,8 +146,13 @@ export class Hud {
         $('mark').textContent = `${c.mut ? `${MUT[c.mut]}\n` : ''}${c.first ? (c.species.called && this.papers(c.species.id) ? `So this is ${c.species.called}` : 'Your first') : c.best ? 'Your heaviest yet' : ''}`.trim();
         this.card.classList.add('show');
       }
-      if (s.t > wait + 0.5) $('after').classList.add('show');
+      if (s.t > wait + 0.5 && !$('after').classList.contains('show')) {
+        const o = this.offer();
+        $('keep').hidden = !o; if (o) $('keep').textContent = o;
+        for (const i of ['after', 'deal']) $(i).classList.add('show');
+      }
     }
+    if (s.phase === 'finale') { const n = FINALE[this.lines]; if (n && s.t >= n[0]) { this.lines++; const next = FINALE[this.lines]; this.say(n[1], 'quiet', Math.min(6.5, (next ? next[0] : n[0] + 7) - n[0] - 0.7)); } }
     if (this.now > this.clearAt) this.say('');
     this.lastPhase = s.phase;
   }

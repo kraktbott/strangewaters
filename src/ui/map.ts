@@ -1,4 +1,5 @@
-import { LANDMARKS, MAP_H, STROKE, far, inLake, type Spot, type XY } from '../config/world';
+import { LANDMARKS, MAP_H, PLACES, STROKE, far, inLake, type Spot, type XY } from '../config/world';
+import { SHORES, type ShoreId } from '../config/story';
 import { cellOf, type World } from '../game/world';
 import { art, byId, capital, el } from './dom';
 
@@ -12,7 +13,9 @@ export class LakeMap {
   private mist = document.createElement('canvas');
   private mistOf = -1;
   private size = 0;
-  private to: { at: XY; spot: Spot | null } | null = null;
+  private to: { at: XY; spot: Spot | null; shore?: ShoreId } | null = null;
+  /** Tapped somewhere with no water in it. */
+  private dry = false;
   private drag: { a: XY; b: XY; sx: number; sy: number; line: boolean; id: number } | null = null;
   private trip: { a: XY; b: XY; t: number; lasts: number; then: () => void; stroke: number } | null = null;
   private canvas = el('canvas', { class: 'map', label: 'Map of the lake. Tap to choose a place, drag to draw a pencil line' });
@@ -21,7 +24,7 @@ export class LakeMap {
   private rub = el('button', { class: 'plain', text: 'Rub out lines' });
   private wanted = false;
 
-  constructor(private world: World, private arrived: (at: XY) => void, private oar: () => void, private saved: () => void) {
+  constructor(private world: World, private arrived: (at: XY, shore?: ShoreId) => void, private oar: () => void, private saved: () => void) {
     this.g = this.canvas.getContext('2d')!;
     this.canvas.addEventListener('pointerdown', this.down);
     this.canvas.addEventListener('pointermove', this.move);
@@ -36,9 +39,10 @@ export class LakeMap {
     const w = this.world, notes = (['hidA', 'hidB'] as const).filter((h) => !w.solved(h)).flatMap((h) => w.papersOf(h));
     body.replaceChildren(this.canvas, foot, ...(notes.length ? [el('h3', { text: 'Papers about the lake itself' }), ...notes.map((p) => el('article', { class: 'sheet' }, el('p', { class: 'words', text: w.textOf(p) })))] : []));
     this.to = null;
+    this.dry = false;
     this.wanted = true;
     const fetchPic = (n: string) => { if (this.pics[n]) return; const i = new Image(); i.src = art(n); this.pics[n] = i; i.decode().then(() => this.draw(), () => undefined); };
-    ['map', 'mist', 'boat'].forEach(fetchPic);
+    ['map', 'mist', 'boat', 'marker'].forEach(fetchPic);
     this.fit(body);
     this.say();
     this.draw();
@@ -91,32 +95,38 @@ export class LakeMap {
   private strokes = (a: XY, b: XY) => Math.round(far(a, b) / STROKE);
 
   private choose(p: XY) {
-    const w = this.world, place = w.places().filter((q) => far(q.at, p) < 0.06).sort((a, b) => far(a.at, p) - far(b.at, p))[0];
-    if (place) this.to = { at: place.at, spot: place.spot };
+    const w = this.world;
+    // A place on the shore can be tapped on its picture, its name, or the water in front of it.
+    const near = [...w.places().map((q) => ({ at: q.at, spot: q.spot as Spot | null, d: far(q.at, p) })),
+      ...w.shores().map((q) => { const l = LANDMARKS.find((x) => x.id === q.id)!.at; return { at: q.at, spot: null, shore: q.id, d: Math.min(far(l, p), far([l[0], l[1] + 0.045], p), far(q.at, p) + 0.02) }; }),
+      { at: PLACES.chapel, spot: 'chapel' as Spot | null, d: far(LANDMARKS.find((x) => x.id === 'steeple')!.at, p) + 0.01 }].filter((q) => q.d < 0.07).sort((a, b) => a.d - b.d)[0] as { at: XY; spot: Spot | null; shore?: ShoreId } | undefined;
+    this.dry = false;
+    if (near) this.to = { at: near.at, spot: near.spot, ...(near.shore ? { shore: near.shore } : {}) };
     else if (inLake(p, 0.012)) this.to = { at: p, spot: null };
-    else this.to = null;
+    else { this.to = null; this.dry = true; }
   }
-  private here() { const w = this.world, t = this.to; return !!t && far(t.at, w.save.boat) < 0.012; }
-  private allowed() { const w = this.world, t = this.to; return !!t && !this.here() && (t.spot ? w.canReach(t.spot) : w.save.gear.boat); }
+  private here() { const w = this.world, t = this.to; return !!t && far(t.at, w.save.boat) < 0.012 && (t.shore ?? null) === w.save.shore; }
+  private allowed() { const w = this.world, t = this.to; return !!t && !this.here() && (t.shore ? w.shores().find((q) => q.id === t.shore)!.open : t.spot ? w.canReach(t.spot) : w.save.gear.boat); }
 
   private say() {
     const w = this.world, t = this.to, s = w.save;
     this.rub.hidden = !s.pencil.length;
     this.go.hidden = !this.allowed();
     this.go.textContent = s.gear.boat ? 'Row there' : 'Walk there';
+    if (!t && this.dry) { this.words.textContent = 'That is dry land. The places with a name have somewhere to tie up.'; return; }
     if (!t) { this.words.textContent = s.gear.boat ? 'Tap where you want to go. Drag to draw a line.' : 'Tap where you want to go.'; return; }
-    const name = t.spot ? w.name(t.spot) : 'Out on Stillwater';
+    const name = t.shore ? SHORES[t.shore].name : t.spot ? w.name(t.spot) : 'Out on Stillwater';
     if (this.here()) this.words.textContent = `${name}. You are here.`;
     else if (this.allowed()) this.words.textContent = s.gear.boat ? `${capital(name)}, ${this.strokes(s.boat, t.at)} strokes away` : `${name}. There is a path.`;
-    else this.words.textContent = !s.gear.boat ? 'You would need a boat. One may turn up, if you keep fishing.' : `${name}. Too deep there for the line you have.`;
+    else this.words.textContent = !s.gear.boat ? 'You would need a boat. They sell all sorts at the boathouse.' : `${name}. Too deep there for the line you have.`;
   }
 
   private leave() {
     if (!this.allowed()) return;
-    const a = this.world.save.boat, b = this.to!.at, d = far(a, b);
+    const a = this.world.save.boat, b = this.to!.at, shore = this.to!.shore, d = far(a, b);
     this.go.hidden = this.rub.hidden = true;
     this.words.textContent = this.world.save.gear.boat ? 'Rowing…' : 'Walking…';
-    this.trip = { a, b, t: 0, lasts: Math.min(3.6, 1.1 + d * 3.4), stroke: 0, then: () => this.arrived(b) };
+    this.trip = { a, b, t: 0, lasts: Math.min(3.6, 1.1 + d * 3.4), stroke: 0, then: () => this.arrived(b, shore) };
   }
 
   update(dt: number) {
@@ -171,8 +181,10 @@ export class LakeMap {
       if (p.spot === 'dock') continue;
       const lit = w.canReach(p.spot), x = p.at[0], y = p.at[1];
       g.save(); g.globalAlpha = lit ? 1 : 0.55; g.fillStyle = '#7e2417'; g.beginPath(); g.arc(x, y, 5 * px, 0, 7); g.fill(); g.strokeStyle = '#f3e6c4'; g.lineWidth = 1.5 * px; g.stroke(); g.restore();
-      label(w.name(p.spot), [x, y + (p.spot === 'hidA' || p.spot === 'hidB' ? (far(s.boat, p.at) < 0.03 ? -27 : -15) : far(s.boat, p.at) < 0.03 ? 28 : 16) * px], 14, '#7e2417', true);
+      label(w.name(p.spot), p.spot === 'reeds' ? [x + 0.135, y - 0.004] : [x, y + (p.spot === 'hidA' || p.spot === 'hidB' ? (far(s.boat, p.at) < 0.03 ? -27 : -15) : far(s.boat, p.at) < 0.03 ? 28 : 16) * px], 14, '#7e2417', true);
     }
+    for (const q of w.shores()) { const l = LANDMARKS.find((z) => z.id === q.id)!.at; g.save(); g.globalAlpha = q.open ? 1 : 0.45; g.strokeStyle = '#7e2417'; g.lineWidth = 2 * px; g.setLineDash([3 * px, 4 * px]); g.beginPath(); g.moveTo(l[0] + (q.at[0] - l[0]) * 0.45, l[1] + (q.at[1] - l[1]) * 0.45); g.lineTo(...q.at); g.stroke(); g.setLineDash([]); g.fillStyle = '#f3e6c4'; g.beginPath(); g.arc(q.at[0], q.at[1], 4 * px, 0, 7); g.fill(); g.stroke(); g.restore(); }
+    for (const c of s.traps) { const at = w.shores().find((q) => q.id === c.at)?.at ?? w.places().find((q) => q.spot === c.at)?.at, pic = this.pics.marker; if (at && pic?.complete && pic.naturalWidth) g.drawImage(pic, at[0] + 9 * px, at[1] - 25 * px, 18 * px, 24 * px); }
     if (this.to && !this.trip && !this.here()) { g.save(); g.strokeStyle = '#7e2417'; g.lineWidth = 3 * px; g.beginPath(); g.arc(this.to.at[0], this.to.at[1], 13 * px, 0, 7); g.stroke(); g.restore(); }
     const boat = this.pics.boat, dir = this.trip ? Math.atan2(this.trip.b[1] - this.trip.a[1], this.trip.b[0] - this.trip.a[0]) + Math.PI / 2 : 0;
     if (boat?.complete && boat.naturalWidth) { g.save(); g.translate(...s.boat); g.rotate(dir + Math.sin((this.trip?.t ?? 0) * 5) * 0.06); const z = 38 * px; if (s.gear.boat) g.drawImage(boat, -z / 2, -z / 2, z, z); else { g.fillStyle = '#d8432e'; g.beginPath(); g.arc(0, 0, 7 * px, 0, 7); g.fill(); g.strokeStyle = '#f3e6c4'; g.lineWidth = 2 * px; g.stroke(); } g.restore(); }

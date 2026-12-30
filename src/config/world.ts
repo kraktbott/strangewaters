@@ -75,4 +75,10 @@ export function inLake([x, y]: XY, margin = 0): boolean {
   }
   return inside && near >= margin;
 }
+/** Where a boat ties up for a place on the shore: the nearest water with room to float. */
+export function mooring(id: string): XY {
+  const from = landmark(id).at, mid: XY = [0.49, 0.66];
+  for (let t = 0; t < 1; t += 0.01) { const p: XY = [from[0] + (mid[0] - from[0]) * t, from[1] + (mid[1] - from[1]) * t]; if (inLake(p, 0.022)) return p; }
+  return mid;
+}
 export const far = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);

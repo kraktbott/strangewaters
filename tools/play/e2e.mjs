@@ -88,6 +88,7 @@ async function battle() {
 async function lake(size) {
   const { browser, page, errors, ctx } = await open(s.url, { size, query: '?debug&keep&seed=23' });
   const heard = []; page.on('console', (m) => heard.push(m.text()));
+  page.setDefaultTimeout(9000);
   const { width: W, height: H } = page.viewportSize(), t = await touch(page), ev = (f, a) => page.evaluate(f, a);
   const shows = (sel, what) => until(page, `document.querySelector('${sel}')?.className.includes('show')`, 9000, what);
   const fits = async (what) => { const bad = await ev(() => [...document.querySelectorAll('#sheet.show button, #news.show button, #news.show .words, #bar.show button')].filter((b) => !b.hidden && b.offsetParent && !b.closest('#body')).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
@@ -162,6 +163,72 @@ async function lake(size) {
   return `lake ${size} ok`;
 }
 
+/** The shore, the shop, a trap, a picture, the bell, and moving the lake to another phone. */
+async function shore(size) {
+  const { browser, page, errors } = await open(s.url, { size, query: '?debug&keep&seed=31' });
+  const heard = []; page.on('console', (m) => heard.push(m.text()));
+  page.setDefaultTimeout(9000);
+  const { width: W, height: H } = page.viewportSize(), t = await touch(page), ev = (f, a) => page.evaluate(f, a);
+  const shows = (sel, what) => until(page, `document.querySelector('${sel}')?.className.includes('show')`, 12000, what);
+  const has = (sel, text) => until(page, `[...document.querySelectorAll('${sel}')].some((b) => b.textContent.includes(${JSON.stringify(text)}))`, 6000, `${sel} saying ${text}`);
+  const press = async (sel, text) => { await has(sel, text); await page.locator(sel, { hasText: text }).first().tap(); };
+  const inside = async (what) => { const bad = await ev(() => [...document.querySelectorAll('#deal.show button, #prompt.show button, #sheet.show #close, #news.show .main')].filter((b) => !b.hidden).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
+  await ev(() => { while (sw.renderer.lowerQuality()); Object.assign(sw.world.save.learned, { cast: 9, hook: 9, land: 9, safe: 1 }); const w = sw.world, m = { kg: 0.4, at: w.time, m: w.moment(12) }; for (const id of ['minnow', 'bream', 'penny']) w.save.fish[id] = { n: 1, first: m, best: m }; w.save.pinned = ['One.', 'Two.']; sw.session.force = 'bream'; });
+  await shows('#prompt', 'a note'); await inside('note'); await page.tap('#p-note'); await has('#news .note', 'Two.'); await page.tap('#news .main');
+  // Catch one and keep it.
+  await shows('#bar', 'buttons'); await t.flick(W / 2, H * 0.55, 0, -H * 0.3);
+  await until(page, () => sw.session.phase === 'bite', 40000, 'a bite'); await t.down(W / 2, H * 0.55);
+  await until(page, () => ['landing', 'reveal'].includes(sw.session.phase), 20000, 'landing'); await t.up();
+  await shows('#deal', 'keep or paint'); await inside('deal');
+  const clash = await ev(() => { const r = (i) => document.getElementById(i).getBoundingClientRect(); return r('mark').bottom > r('deal').top + 1 || r('deal').bottom > r('after').top + 1; }); if (clash) fail('the catch card runs into its buttons');
+  await page.tap('#paint'); await page.waitForSelector('.painted'); const dims = await ev(() => { const i = document.querySelector('.painted'); return [i.naturalWidth, i.naturalHeight, i.alt]; });
+  if (dims[0] !== 1080 || /dock|dusk|night|worm|clear/i.test(dims[2])) fail(`the picture says too much: ${dims}`);
+  await page.tap('#close'); await page.tap('#keep');
+  await until(page, () => sw.world.save.basket.length === 1 && sw.session.phase === 'ready', 4000, 'one in the basket');
+  // To the boathouse, on foot; then the mill, which needs a boat.
+  const map = async (x, y) => { await shows('#bar', 'buttons'); await page.tap('#b-map'); await shows('#sheet', 'the map'); await page.waitForTimeout(300); const p = await ev(([x, y]) => { const r = document.querySelector('canvas.map').getBoundingClientRect(); return [r.left + x * r.width, r.top + (y / 1.3) * r.height]; }, [x, y]); await t.down(...p); await t.up(); await page.waitForTimeout(80); };
+  await map(0.055, 0.69); if (!(await page.textContent('.where')).includes('boathouse')) fail('no word about where to get a boat'); await page.tap('#close');
+  await map(0.94, 0.55); await page.tap('.foot .main'); await until(page, () => sw.world.save.shore === 'boathouse', 9000, 'walking to the boathouse');
+  await shows('#prompt', 'the hatch'); await page.tap('#p-shore'); await press('.act', 'Buy and sell'); await press('#body .main', 'Sell');
+  await until(page, () => sw.world.save.coins > 0 && !sw.world.save.basket.length, 3000, 'coins');
+  await ev(() => { sw.world.save.coins = 90; }); await press('.act', 'Back'); await press('.act', 'Buy and sell'); await press('.good', 'A rowing boat'); await press('.good', 'A trap');
+  await until(page, () => sw.world.save.gear.boat && sw.world.save.own.traps === 1, 3000, 'a boat and a trap'); await page.tap('#close');
+  // Every name round the edge of the map can be rowed to.
+  for (const [id, x, y] of [['mill', 0.055, 0.69], ['house', 0.13, 0.27], ['quarry', 0.46, 0.075], ['pines', 0.83, 0.18], ['pump', 0.915, 0.92], ['willow', 0.115, 1.08]]) {
+    await map(x, y); await page.tap('.foot .main'); await until(page, `sw.world.save.shore === '${id}' && !sw.panels.open`, 12000, `rowing to the ${id}`);
+    await shows('#prompt', `something to do at the ${id}`); await page.tap('#p-shore'); await page.waitForSelector('#sheet.show .said'); await page.tap('#close');
+  }
+  await map(0.02, 0.05); if (!(await page.textContent('.where')).includes('dry land')) fail('nothing said about dry land'); await page.tap('#close');
+  // A trap, left for the night.
+  await shows('#bar', 'buttons'); await page.tap('#b-bait'); await press('.choice', 'Let it down here'); await until(page, () => sw.world.save.traps.length === 1, 3000, 'the trap going down');
+  await ev(() => { sw.world.save.traps[0].since -= 9 * 3.6e6; }); await until(page, () => !document.getElementById('p-trap').hidden && document.getElementById('prompt').className.includes('show'), 6000, 'the trap being ready'); await page.tap('#p-trap'); await has('#news h2', 'The trap'); await inside('trap'); await page.tap('#news .main');
+  await until(page, () => sw.world.save.basket.length > 0, 3000, 'fish out of the trap');
+  // The bell.
+  await ev(() => { const w = sw.world, s = w.save; s.gear.line = true; s.names = { hidA: 'a', hidB: 'b' }; for (const p of ['rings', 'counted', 'candles', 'stone']) w.tale.add(p, true); w.arrive(w.places().find((p) => p.spot === 'chapel').at); w.news.length = 0; const d = w.tale.day; sw.hour(d.time, d.weather); sw.session.force = undefined; });
+  await shows('#bar', 'buttons'); await t.flick(W / 2, H * 0.55, 0, -H * 0.3);
+  await until(page, () => sw.session.phase === 'rope', 30000, 'the rope');
+  for (let i = 0; i < 4; i++) { await t.down(W / 2, H * 0.55); await page.waitForTimeout(700); await t.up(); await until(page, `sw.session.tolls === ${i + 1}`, 4000, `stroke ${i + 1}`); }
+  await until(page, () => sw.session.phase === 'finale', 9000, 'the ending');
+  await ev(() => { sw.manual(true); sw.step(70, 20, 'never'); sw.manual(false); });
+  await has('#news h2', 'Forty-one'); await page.tap('#news .main');
+  // The answers stay out of sight, then the whole lake goes to another phone.
+  const code = await ev(() => { const w = sw.world; return { html: document.documentElement.outerHTML + location.href, secrets: [...Object.values(w.lake.needs).map((n) => JSON.stringify(n)), JSON.stringify(w.tale.day), String(w.lake.hidA[0])] }; });
+  for (const x of code.secrets) if (code.html.includes(x) || heard.some((h) => h.includes(x))) fail('an answer showed up in the page or console');
+  await shows('#bar', 'buttons'); await page.tap('#b-book'); await press('.plain', 'Keep this lake safe');
+  const text = await page.inputValue('textarea >> nth=0'), was = await ev(() => JSON.stringify([sw.world.save.seed, sw.world.save.pages, sw.world.save.coins, sw.world.save.rung]));
+  await page.close();
+  const other = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }), p2 = await other.newPage(); p2.on('pageerror', (e) => errors.push(String(e)));
+  await p2.goto(`${s.url}?debug&keep&seed=5`); await p2.waitForSelector('#wait.gone', { state: 'attached' });
+  await p2.evaluate(() => { while (sw.renderer.lowerQuality()); const w = sw.world, m = { kg: 0.4, at: w.time, m: w.moment(12) }; w.save.fish.bream = { n: 1, first: m, best: m }; });
+  await p2.waitForFunction(() => document.getElementById('bar').className.includes('show')); await p2.tap('#b-book'); await p2.locator('.plain', { hasText: 'Keep this lake safe' }).tap();
+  await p2.fill('textarea >> nth=1', text.slice(0, 300)); await p2.locator('.main', { hasText: 'Open that lake' }).tap(); if (!(await p2.textContent('#body')).includes('end of the code is missing')) fail('half a code was not refused');
+  await p2.fill('textarea >> nth=1', `Here: ${text}`); await p2.locator('.main', { hasText: 'Open that lake' }).tap(); await p2.locator('.main', { hasText: 'Yes, swap them' }).tap();
+  await p2.waitForFunction((w) => 'sw' in window && JSON.stringify([sw.world.save.seed, sw.world.save.pages, sw.world.save.coins, sw.world.save.rung]) === w, was, { timeout: 20000 }).catch(() => fail('the lake did not arrive on the other phone'));
+  if (errors.length) fail('console: ' + errors.join(' | '));
+  await browser.close();
+  return `shore ${size} ok`;
+}
+
 async function plain() {
   const { browser, page, errors } = await open(s.url, { query: '' });
   if (await page.evaluate(() => 'sw' in window)) fail('debug tools are exposed');
@@ -171,8 +238,8 @@ async function plain() {
   return 'plain build ok';
 }
 
-try {
-  console.log((await Promise.all(process.argv[2] === 'lake' ? [lake('small'), lake('big')] : process.argv[2] === 'rod' ? [play('small'), play('big'), battle(), plain()] : [play('small'), play('big'), battle(), plain(), lake('small'), lake('big')])).join('\n'));
-} catch (e) { console.error('E2E FAILED:', e.message); process.exitCode = 1; }
+const PARTS = { rod: () => [play('small'), play('big'), battle(), plain()], lake: () => [lake('small'), lake('big')], shore: () => [shore('small'), shore('big')] };
+try { for (const k of process.argv[2] ? [process.argv[2]] : Object.keys(PARTS)) console.log((await Promise.all(PARTS[k]())).join('\n')); }
+catch (e) { console.error('E2E FAILED:', e.message.slice(0, 700)); process.exitCode = 1; }
 s.close();
 process.exit();

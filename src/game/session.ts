@@ -1,5 +1,6 @@
 import { TUNING } from '../config/tuning';
 import type { MoveKind, Species } from '../config/fish';
+import { ROPE } from '../config/story';
 import { castAirTime, castDistance } from '../rules/cast';
 import { fightFor } from '../rules/catch';
 import { Fight } from '../rules/fight';
@@ -7,7 +8,7 @@ import { between, type Rng } from '../rules/rng';
 import type { Moment } from '../config/world';
 import type { Bite, World } from './world';
 
-export type Phase = 'ready' | 'air' | 'wait' | 'bite' | 'fight' | 'landing' | 'reveal' | 'lost';
+export type Phase = 'ready' | 'air' | 'wait' | 'bite' | 'fight' | 'landing' | 'reveal' | 'lost' | 'rope' | 'finale';
 
 export type GameEvent =
   | { type: 'cast'; power: number }
@@ -29,7 +30,11 @@ export type GameEvent =
   | { type: 'letgo'; species: Species }
   | { type: 'retrieved' }
   | { type: 'quiet'; on: boolean }
-  | { type: 'sign'; text: string };
+  | { type: 'sign'; text: string }
+  | { type: 'rope' }
+  | { type: 'toll'; n: number }
+  | { type: 'rung'; n: number }
+  | { type: 'finale' };
 
 export interface Caught extends Bite {
   first: boolean;
@@ -58,6 +63,11 @@ export class Session {
   /** Sideways pull on the bobber from something below, -1..1. */
   lean = 0;
   hooked: Bite | null = null;
+  /** Strokes pulled on the rope so far. */
+  tolls = 0;
+  /** Seconds since the last one. */
+  hush = 0;
+  private pullT = 0;
   fight: Fight | null = null;
   caught: Caught | null = null;
   lostText = '';
@@ -142,8 +152,7 @@ export class Session {
         break;
       case 'reveal':
         if (this.t > this.caught!.species.revealTime) {
-          this.emit({ type: 'letgo', species: this.caught!.species });
-          this.reset();
+          this.letGo();
         }
         break;
       case 'lost':
@@ -151,6 +160,21 @@ export class Session {
         break;
     }
   }
+
+  /** Puts the fish back. */
+  letGo() {
+    if (this.phase !== 'reveal') return;
+    this.emit({ type: 'letgo', species: this.caught!.species });
+    this.reset();
+  }
+  /** Puts it in the basket instead. */
+  keep(): boolean {
+    if (this.phase !== 'reveal' || !this.world.trade.keep({ id: this.caught!.species.id, kg: this.caught!.kg, ...(this.caught!.mut ? { mut: this.caught!.mut } : {}) })) return false;
+    this.reset();
+    return true;
+  }
+  /** The end has been watched. */
+  finish() { if (this.phase === 'finale') this.reset(); }
 
   /** Brings a cast back in without having to hold. */
   recall() {
@@ -291,9 +315,11 @@ export class Session {
         if (this.dipHold <= 0 && this.dipWant > 0) this.dipWant = 0;
         if (this.t >= this.nextNibble) {
           // Sometimes the first visitor only looks, and leaves you knowing something.
-          if (!this.hooked && !this.signed && !this.force && !this.quietOn) {
+          if (!this.hooked && !this.signed && !this.force && (!this.quietOn || this.world.tale.ropeAt(this.world.moment(this.dist)))) {
             this.signed = true;
-            const text = this.world.nearly(this.world.moment(this.dist));
+            const m = this.world.moment(this.dist), T = this.world.tale;
+            if (T.ropeAt(m)) { this.tolls = 0; this.hush = 0; this.pullT = 0; this.dipWant = 0.5; this.holding = false; this.go('rope'); this.emit({ type: 'rope' }); break; }
+            const text = T.ropeNear(m) && this.rng() < 0.4 ? ROPE.near : this.world.nearly(m);
             if (text) {
               this.emit({ type: 'sign', text });
               this.scheduleFish(TUNING.wait.first);
@@ -338,6 +364,20 @@ export class Session {
         if (this.t >= TUNING.landTime) this.reveal();
         break;
 
+      case 'rope': {
+        const R = TUNING.rope;
+        this.hush += dt;
+        // A pull that is long enough, and then let go, is one stroke.
+        if (this.holding) { this.pullT += dt; this.hush = Math.min(this.hush, 0); }
+        else { if (this.pullT >= R.stroke) { this.tolls++; this.hush = 0; this.emit({ type: 'toll', n: this.tolls }); } this.pullT = 0; }
+        if (this.tolls && this.hush > R.settle) {
+          this.world.tale.ring(this.tolls);
+          this.emit({ type: 'rung', n: this.tolls });
+          if (this.tolls === 4) { this.go('finale'); this.emit({ type: 'finale' }); } else { this.lostText = ''; this.reset(); }
+        } else if (!this.tolls && this.t > 25) this.reset();
+        break;
+      }
+
       case 'lost':
         if (this.t > 4.5) this.reset();
         break;
@@ -345,7 +385,7 @@ export class Session {
 
     if (this.phase !== 'wait') this.held = 0;
     const k = this.phase === 'bite' ? 14 : this.leanWant > 0.8 ? 1.6 : 18;
-    this.dip += ((this.phase === 'fight' ? 1 : this.dipWant) - this.dip) * (1 - Math.exp(-dt * k));
+    this.dip += ((this.phase === 'fight' ? 1 : this.phase === 'rope' ? 0.45 + (this.holding ? 0.5 : 0) : this.dipWant) - this.dip) * (1 - Math.exp(-dt * k));
     this.lean += (this.leanWant * (this.dipHold > 0 ? 1 : 0) - this.lean) * (1 - Math.exp(-dt * 2.2));
   }
 

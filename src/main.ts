@@ -1,8 +1,9 @@
 import './ui/style.css';
 import { SPECIES } from './config/fish';
+import type { ShoreId } from './config/story';
 import type { Moon, Spot, Time, Weather } from './config/world';
 import { Input } from './game/input';
-import { load, store } from './game/save';
+import { load, store, swap } from './game/save';
 import { Session } from './game/session';
 import { World } from './game/world';
 import { hourTime, lightAt, skyBrightness, under, type HourName } from './render/light';
@@ -32,6 +33,7 @@ async function picture(name: string): Promise<ImageBitmap | HTMLImageElement> {
 /** Always in memory: the place, the rod, the furniture. Fish come and go. */
 const CORE = ['dabs', 'shade', 'dock', 'lamp', 'shore', 'steeple', 'heron', 'heronpost', 'reeds', 'bobber', 'minnow'];
 const SOON = ['walk', 'bow', 'bottle', 'chapel', 'apple', 'streetlamp'];
+const WHO: Partial<Record<ShoreId, string>> = { boathouse: 'p_pyke', mill: 'p_wren', pump: 'p_alder' };
 const NEEDS: Partial<Record<Spot, string[]>> = { reeds: ['walk'], still: ['bow'], chapel: ['bow', 'chapel'], hidA: ['bow', 'apple'], hidB: ['bow', 'streetlamp'] };
 
 async function start() {
@@ -41,12 +43,14 @@ async function start() {
   const shelf = (() => { try { return window.localStorage; } catch { return null; } })();
   const save = load(shelf, Date.now(), () => fixed ?? pick());
   // Test hooks work on a throwaway lake and never write over a real one.
-  const keep = () => { world.settle(); if (!debug || params.has('keep')) store(shelf, save); };
+  let frozen = false;
+  const keep = () => { if (frozen) return; world.settle(); save.seenAt = world.clock; if (!debug || params.has('keep')) store(shelf, save); };
   let ahead = 0;
   const world = new World(save, makeRng(fixed ?? pick()), () => (debug ? ahead : 0) + Date.now());
   const session = new Session(makeRng(fixed ?? pick()), world);
   session.battles = save.learned.fought ?? 0;
   world.maybeBottle();
+  world.tale.comeBack(world.clock);
   const sound = new Sound(save.muted);
   const input = new Input(canvas, () => session, () => sound.wake());
   const scene = new Scene(R, () => session, input);
@@ -54,9 +58,13 @@ async function start() {
   hud.papers = (id) => world.papersOf(id).length > 0;
   scene.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   scene.thunder = (delay, power) => sound.thunder(delay, power);
-  const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n) });
+  const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n), now: () => world.clock,
+    fetch: (names) => { for (const n of names) void add(n).catch(() => undefined); },
+    replace: (s) => { if (!swap(shelf, s)) { hud.note('This phone will not let the game save anything', 6); return; } frozen = true; waiting.textContent = 'Opening that lake…'; waiting.classList.remove('gone'); location.reload(); } });
   input.tapped = (x, y) => {
-    const b = scene.bottleAt(), box = canvas.getBoundingClientRect();
+    const box = canvas.getBoundingClientRect(), c = scene.corkAt();
+    if (c && Math.hypot(x - box.left - c[0], y - box.top - c[1]) < Math.max(34, R.w * 0.09)) { panels.lift(); return true; }
+    const b = scene.bottleAt();
     if (!b || Math.hypot(x - box.left - b[0], (y - box.top - b[1]) * 1.2) > Math.max(48, R.w * 0.14)) return false;
     panels.read();
     return true;
@@ -83,7 +91,10 @@ async function start() {
     void add(id).catch(() => add(id)).catch(() => undefined);
     while (recent.length > 6) R.dropPicture(recent.shift()!);
   };
-  await Promise.all([...CORE, ...(NEEDS[save.spot] ?? [])].map(add));
+  const place = () => (save.shore ? [`s_${save.shore}`, ...(WHO[save.shore] ? [WHO[save.shore]!] : []), save.gear.boat ? 'bow' : 'walk'] : NEEDS[save.spot] ?? []);
+  const extras = () => [...(save.traps.length ? ['marker'] : []), ...(save.float !== 'red' ? [`bobber_${save.float}`] : []), ...(world.tale.canRing ? ['rower'] : [])];
+  await Promise.all([...CORE, ...place()].map(add));
+  for (const n of extras()) void add(n).catch(() => undefined);
   waiting.classList.add('gone');
   hud.showTitle(true);
   setTimeout(() => stage.classList.add('up'), 400);
@@ -108,11 +119,11 @@ async function start() {
     paintMute();
   });
   const pause = () => { session.release(); world.stand(); keep(); sound.sleep(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (input.touched) sound.wake(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else { if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
   addEventListener('pagehide', pause);
 
   const STEP = 1 / 60;
-  let last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = save.spot, asked = '';
+  let last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = `${save.spot}${save.shore}`, had = '', asked = '';
   const light = () => { const k = world.sky; return under(lightAt(k.u), k.mix, k.moon); };
   const tick = (dt: number) => {
     if (debug && manual) ahead += dt * 1000;
@@ -127,14 +138,19 @@ async function start() {
       sound.on(e, session);
       buzz(e.type);
       if (e.type === 'hook') save.learned.fought = session.battles;
-      if (e.type === 'reveal' || e.type === 'plop') keep();
+      if (e.type === 'reveal' || e.type === 'plop' || e.type === 'finale') keep();
     }
   };
   const draw = (dt: number) => {
     panels.update(dt);
-    if (save.spot !== spot) { spot = save.spot; scene.arrive(); }
+    const at = `${save.spot}${save.shore}`;
+    if (at !== spot) { spot = at; for (const n of place()) void add(n).then(() => R.refresh()).catch(() => undefined); scene.arrive(); }
+    const more = extras().join();
+    if (more !== had) { had = more; for (const n of extras()) void add(n).catch(() => undefined); }
     R.hurry = world.sitting ? 22 : 1;
     R.light = light();
+    ui.classList.toggle('ashore', !!save.shore);
+    ui.classList.toggle('ending', session.phase === 'finale');
     ui.classList.toggle('pale', skyBrightness(R.light) > 0.4);
     scene.update(dt);
     scene.render(dt);

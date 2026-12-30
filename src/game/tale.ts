@@ -1,0 +1,117 @@
+import { DOCK, DOCK_AFTER, DOCK_FIRST, LAST_TIME, LAST_WEATHER, PAGES, PEOPLE, SHORES, page, type Page, type ShoreId, type Thread, type Who } from '../config/story';
+import { TUNING } from '../config/tuning';
+import { WORDS, type Moment, type Time, type Weather } from '../config/world';
+import { makeRng } from '../rules/rng';
+import type { World } from './world';
+
+const pick = <T,>(r: () => number, a: readonly T[]): T => a[Math.floor(r() * a.length)]!;
+export type LastDay = { time: Time; weather: Weather };
+/** Drawn from its own number, so adding it changed nothing in lakes that already existed. */
+export function lastDay(seed: number): LastDay {
+  const r = makeRng((seed ^ 0x4be11) >>> 0); r();
+  return { time: pick(r, Object.keys(LAST_TIME) as Time[]), weather: pick(r, Object.keys(LAST_WEATHER) as Weather[]) };
+}
+
+/** The story: what has been found, what turns up next, who says what, and the bell. */
+export class Tale {
+  readonly day: LastDay;
+  constructor(private w: World) { this.day = lastDay(w.save.seed); }
+
+  has(id: string) { return this.w.save.pages.includes(id); }
+  get done() { return this.w.save.rung !== null; }
+  pages(): Page[] { return this.w.save.pages.flatMap((id) => page(id) ?? []); }
+  textOf(p: Page): string {
+    return p.text.replace('{time}', LAST_TIME[this.day.time]!).replace('{weather}', LAST_WEATHER[this.day.weather]!).replace('{plain}', `${WORDS.time[this.day.time]}, and ${{ clear: 'a clear sky', rain: 'raining', fog: 'thick fog', storm: '' }[this.day.weather]}`);
+  }
+  /** Puts a page in the journal. */
+  add(id: string, quietly = false): boolean {
+    if (this.has(id) || !page(id)) return false;
+    this.w.save.pages.push(id);
+    if (!quietly) this.w.news.push({ type: 'page', id });
+    return true;
+  }
+  private tied(t: Thread) { return this.pages().filter((p) => p.threads.includes(t)).length; }
+
+  // ---- Bottles --------------------------------------------------------------
+
+  /** The next page to float up, if one is due. */
+  nextBottle(): string | null {
+    const s = this.w.save, P = TUNING.papers;
+    if (this.done) return this.has('postcard') || s.sincePage < P.postcard ? null : 'postcard';
+    // The first papers are about fish. This starts once there is somewhere to wonder about.
+    if (s.papers.length < 2 || s.sincePage < P.tale) return null;
+    const left = PAGES.filter((p) => p.by === 'bottle' && p.id !== 'blunt' && !this.has(p.id));
+    const p = left.find((x) => !((x.id === 'fare' || x.id === 'tea') && s.pages.length < 7));
+    if (p) return p.id;
+    return !this.has('blunt') && this.canRing && s.sincePage >= P.taleStuck ? 'blunt' : null;
+  }
+
+  // ---- The shore ------------------------------------------------------------
+
+  /** Going ashore somewhere: a find, or just a look round. */
+  land(id: ShoreId): { text: string; page?: string } {
+    const s = this.w.save, S = SHORES[id], n = s.calls[id] ?? 0;
+    s.calls[id] = n + 1;
+    if (this.done && S.after && (s.calls[`${id}:after`] ?? 0) === 0) { s.calls[`${id}:after`] = 1; return { text: S.after }; }
+    const find = this.find(S.finds);
+    if (find) return { text: n ? '' : S.first, page: find };
+    return { text: S.idle[n % Math.max(1, S.idle.length)] ?? S.first };
+  }
+  private find(list: readonly (readonly [string, number])[]) { return list.find(([p, after]) => !this.has(p) && this.w.save.pages.length >= after)?.[0]; }
+
+  /** Calling on someone. */
+  greet(who: Who, id: ShoreId): { text: string; page?: string } {
+    const s = this.w.save, P = PEOPLE[who], n = s.calls[who] ?? 0;
+    s.calls[who] = n + 1;
+    if (this.done) { const k = (s.calls[`${who}:after`] ??= 0); s.calls[`${who}:after`] = k + 1; if (k < P.after.length) return { text: P.after[k]! }; }
+    if (!n) return { text: SHORES[id].first };
+    const find = n >= 1 ? this.find(P.finds) : undefined;
+    return { text: this.line(who, n - 1), ...(find ? { page: find } : {}) };
+  }
+  /** Asked again while still standing there. */
+  chat(who: Who): string { const s = this.w.save, n = s.calls[who] ?? 1; s.calls[who] = n + 1; return this.line(who, n - 1); }
+  private line(who: Who, n: number) { const P = PEOPLE[who]; return n < P.says.length ? P.says[n]! : P.idle[(n - P.says.length) % P.idle.length]!; }
+
+  /** Holds a page out to someone. */
+  show(who: Who, id: string): { text: string; page?: string } {
+    const s = this.w.save, P = PEOPLE[who], a = P.shown[id], k = `${who}:${id}`;
+    if (!s.shown.includes(k)) s.shown.push(k);
+    if (!a) return { text: P.dunno[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % P.dunno.length]! };
+    return { text: a.text, ...(a.gives && !this.has(a.gives) ? { page: a.gives } : {}) };
+  }
+  asked(who: Who, id: string) { return this.w.save.shown.includes(`${who}:${id}`); }
+
+  // ---- The bell --------------------------------------------------------------
+
+  /** Has the player been told enough for the rope to mean something? */
+  get canRing(): boolean {
+    return !this.done && this.w.save.names.hidB !== undefined && this.has('rings') && this.tied('count') >= 2 && this.tied('her') >= 1;
+  }
+  /** Is the rope hanging just where this line went in? */
+  ropeAt(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && m.time === this.day.time && m.weather === this.day.weather; }
+  ropeNear(m: Moment): boolean { return this.canRing && !this.w.save.shore && m.spot === 'chapel' && !this.ropeAt(m); }
+  ring(n: number) {
+    if (n !== 4) return;
+    this.w.save.rung = this.w.time;
+    this.w.save.sincePage = 0;
+    this.add('end', true);
+  }
+
+  // ---- Notes on the dock ------------------------------------------------------
+
+  /** Called when the game opens. Leaves up to three notes if it has been a while. */
+  comeBack(now: number) {
+    const s = this.w.save, hours = (now - s.seenAt) / 3.6e6, out: string[] = [];
+    s.seenAt = now;
+    const met = this.w.kinds;
+    if (met >= 3 && !s.gear.boat && !s.learned.pyke) { s.learned.pyke = 1; out.push(DOCK_FIRST); }
+    if (hours >= TUNING.notes.after && met >= 2) {
+      if (this.done && !s.learned.window) { s.learned.window = 1; out.push(DOCK_AFTER); }
+      const T = this.w.trade; if (s.traps.some((t) => T.catchOf(t, now) >= TUNING.trap.most)) out.push('There is a cork riding low out there. A trap is full.');
+      const left = DOCK.map((_, i) => i).filter((i) => !s.notes.includes(i)), i = left[Math.floor(makeRng((s.seed ^ (s.notes.length * 7919)) >>> 0)() * left.length)];
+      if (i !== undefined) { s.notes.push(i); out.push(DOCK[i]!); }
+      const past = this.w.changed(hours); if (past) out.push(past);
+    }
+    if (out.length) s.pinned = [...(s.pinned ?? []), ...out].slice(-3);
+  }
+}

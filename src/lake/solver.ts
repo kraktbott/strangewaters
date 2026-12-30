@@ -12,7 +12,7 @@ interface Known { spots: Set<string>; baits: Set<string>; met: Set<string> }
  * until the end. Returns why a lake is unfair, or null if it is fine.
  */
 export function whyUnfair(l: Lake): string | null {
-  const G = TUNING.gear, odd = SPECIES.filter((s) => s.rarity === 'uncommon'), rarity = Object.fromEntries(SPECIES.map((s) => [s.id, s.rarity]));
+  const G = TUNING.fair, odd = SPECIES.filter((s) => s.rarity === 'uncommon'), rarity = Object.fromEntries(SPECIES.map((s) => [s.id, s.rarity]));
   const k: Known = { spots: new Set(['dock', 'reeds']), baits: new Set(['worm']), met: new Set(SPECIES.filter((s) => s.rarity === 'common').map((s) => s.id)) };
   const able = (n: Needs) => (!n.spot || k.spots.has(n.spot)) && (!n.bait || k.baits.has(n.bait)) && nextTime(l.seed, 0, { time: n.time, weather: n.weather, moon: n.moon }) !== null;
   const open = () => {

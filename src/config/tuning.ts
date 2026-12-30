@@ -55,8 +55,25 @@ export const TUNING = {
     fade: 0.022, // share of a day over which weather changes
     startAt: 0.56, // a new lake opens as the evening turns gold
   },
-  /** What opens the lake, until there are coins to do it. Counted in kinds of fish met. */
-  gear: { boatAt: 7, lineAt: 12 },
+  /** What the fairness check assumes. Never change these: existing lakes would draw different answers. */
+  fair: { boatAt: 7, lineAt: 12 },
+  /** Coins. Only ordinary and not quite ordinary fish are bought. */
+  trade: {
+    worth: { common: 2.4, uncommon: 7 }, // for one of typical weight
+    byWeight: 0.45, // how much of the price depends on how heavy it is
+    odd: 4, // times as much for an odd-coloured one
+    basket: 12, bigBasket: 30,
+    boat: 40, line: 70, trap: 25, trap2: 60, bigBasketCost: 35, float: 15,
+  },
+  trap: {
+    fullHours: 8, most: 6,
+    /** Hours down before something odd can be in it, and how likely that is once full. */
+    oddAfter: 1.5, odd: 0.7,
+  },
+  /** Hours away before there is a note on the dock. */
+  notes: { after: 0.75 },
+  /** The rope by the steeple. */
+  rope: { stroke: 0.3, settle: 3.6 },
   papers: {
     firstAfter: 3, // casts
     every: 7,
@@ -64,6 +81,12 @@ export const TUNING = {
     busyAt: 3, busyEvery: 16,
     /** Casts with every paper in hand and no luck, before a blunt one turns up. */
     stuckAfter: 45,
+    /** Casts between pages of the story. They come on their own clock, beside the ones about fish. */
+    tale: 9,
+    /** Casts after the end before the last post. */
+    postcard: 8,
+    /** Casts with the whole story in hand and the bell not rung, before someone says how. */
+    taleStuck: 40,
   },
   /** When everything a hidden fish wants is true: how often it is the next bite, by rarity. */
   hidden: { rare: 0.42, epic: 0.34, mythic: 0.3, again: 0.22, sureAfter: 5, nearly: 0.16, notBefore: 10 },

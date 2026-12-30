@@ -1,6 +1,7 @@
 import { test } from 'vitest';
 import { SPECIES } from '../src/config/fish';
 import { FACTORS } from '../src/config/world';
+import { SHORES } from '../src/config/story';
 import { makeRng } from '../src/rules/rng';
 import { aWorld, follow } from './lakes';
 
@@ -31,14 +32,21 @@ test('how long everything takes', () => {
         }
         w.onCast();
         const m = w.moment(dist), b = w.choose(m, []);
-        if (r() < (b.species.size === 'large' ? 0.75 : 0.95)) { if (!w.met(b.species.id) && b.species.called) mark(b.species.rarity, c); w.onLanded(b, m); }
+        if (r() < (b.species.size === 'large' ? 0.75 : 0.95)) { if (!w.met(b.species.id) && b.species.called) mark(b.species.rarity, c); w.onLanded(b, m); if (r() < 0.8) w.trade.keep({ id: b.species.id, kg: b.kg }); }
+        // Goes to sell when the basket is full, or when there is enough for the next thing.
+        const T = w.trade, next = T.goods()[0]; if (next && c > 6 && (T.room <= 0 || s.coins + T.basketWorth >= next.cost) && s.basket.length) { const back = s.spot; w.moor('boathouse'); T.sell(); if (T.buy(next.id)) mark(next.id, c); s.shore = null; if (back === 'dock' || back === 'reeds') w.arrive(w.places().find((p) => p.spot === back)!.at); else w.arrive(w.places().find((p) => p.spot === 'dock')!.at); }
+        // Looks round the shore now and then, and shows people things.
+        if (s.gear.boat && r() < 0.05) { const q = w.shores()[Math.floor(r() * 7)]!; w.moor(q.id); const S = SHORES[q.id]; const x = S.who ? w.tale.greet(S.who, q.id) : w.tale.land(q.id); if (x.page) w.tale.add(x.page, true); if (S.who && s.pages.length) { const y = w.tale.show(S.who, s.pages[Math.floor(r() * s.pages.length)]!); if (y.page) w.tale.add(y.page, true); } s.shore = null; }
+        for (const n of [5, 10, 15, 20, 25]) if (s.pages.length >= n && !marks[`${n} pages`]?.[seed]) (marks[`${n} pages`] ??= [])[seed] = c;
+        if (w.tale.canRing && !marks['could ring']?.[seed]) (marks['could ring'] ??= [])[seed] = c;
         w.pass(22 + (r() < 0.04 ? 14000 * r() : 0));
-        for (const n of w.news.splice(0)) if (n.type === 'gear') mark(n.what, c);
+        w.news.length = 0;
       }
       mark('kinds', w.kinds); if (w.kinds === 30) { end++; mark('all thirty', c); }
     }
     const mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
     console.log(`\n${who}: ${end} of 30 finished the book`);
-    for (const k of ['boat', 'line', 'paper 1', 'paper 5', 'paper 15', 'paper 30', 'hidA', 'hidB', 'rare', 'epic', 'mythic', 'all thirty', 'kinds']) if (marks[k]) console.log(`  ${k.padEnd(12)} median ${mid(marks[k]!)}  (${Math.min(...marks[k]!)} to ${Math.max(...marks[k]!)})`);
+    for (const k of Object.keys(marks)) marks[k] = marks[k]!.filter((x) => x !== undefined);
+    for (const k of ['boat', 'line', 'trap', 'trap2', 'basket', '5 pages', '10 pages', '15 pages', '20 pages', '25 pages', 'could ring', 'paper 1', 'paper 5', 'paper 15', 'paper 30', 'hidA', 'hidB', 'rare', 'epic', 'mythic', 'all thirty', 'kinds']) if (marks[k]) console.log(`  ${k.padEnd(12)} median ${mid(marks[k]!)}  (${Math.min(...marks[k]!)} to ${Math.max(...marks[k]!)})`);
   }
 }, 100_000);

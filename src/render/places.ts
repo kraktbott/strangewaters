@@ -1,4 +1,5 @@
 import type { Spot } from '../config/world';
+import type { ShoreId } from '../config/story';
 import type { Scene } from './scene';
 import type { Renderer, SpriteOpts } from './renderer';
 import type { RGB, Sky } from './light';
@@ -33,6 +34,22 @@ const TREES: readonly Thing[] = [[-0.1, 0.05, 0.15], [0.2, 0.058, 0.17, true], [
 const LAMPS: readonly Thing[] = [[-0.075, 0.03, 0.02], [0.09, 0.03, 0.02], [-0.13, 0.055, 0.03], [0.155, 0.055, 0.03], [-0.24, 0.1, 0.045], [0.27, 0.1, 0.045], [-0.42, 0.19, 0.075], [0.47, 0.2, 0.08]];
 
 const mix3 = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+
+/** Who is about, and how far along the bank they stand. */
+const ABOUT: Partial<Record<ShoreId, readonly [string, number]>> = { boathouse: ['p_pyke', 0.2], mill: ['p_wren', 0.17], pump: ['p_alder', 0.16] };
+
+/** Tied up at the edge of the lake, looking at the land for once. */
+export function drawShore(id: ShoreId, sc: Scene, R: Renderer, L: Sky, tint: RGB, t: number, calm: number) {
+  const name = `s_${id}`, [px, py] = sc.toScreen(0, 0.075), w = Math.min(R.w * 1.02, R.horizon * 1.62), h = w * R.ratio(name), fade = 1 - L.fog * 0.45, col = mix3(tint, L.skyLow, 0.08);
+  if (!R.has(name)) return;
+  R.draw(name, { x: px, y: py + h * 0.44, w, h: -h * 0.94, flat: true, tint: col, alpha: 0.4 * fade, swim: t * 1.3, swimAmp: 0.014 * (1 - calm * 0.8) });
+  // The bank runs on past the edges of the picture.
+  for (let i = 0; i < 16; i++) { const x = (i / 15) * R.w, g = Math.sin(i * 12.9) * 0.5; R.dab(2, x, py - R.w * (0.012 + g * 0.006), R.w * 0.17, R.w * 0.045, g * 0.1, mix3(L.shoreDark, L.shoreLit, 0.3 + g * 0.3), 0.8 * fade); }
+  R.draw(name, { x: px, y: py - h * 0.455, w, flat: true, tint: col, alpha: fade });
+  const who = ABOUT[id];
+  if (who && R.has(who[0])) { const pw = w * 0.105, ph = pw * R.ratio(who[0]); R.draw(who[0], { x: px + who[1] * w, y: py - h * 0.05 - ph * 0.5 + Math.sin(t * 1.1) * 0.6, w: pw, flat: true, tint: mix3(tint, L.skyLow, 0.04), alpha: fade, sway: 0.004 * Math.sin(t * 0.8) }); }
+  const n = 22; for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, wob = Math.sin(t * 1.2 + i * 2.4); R.dab(2, q * R.w + wob * 3, py + (i % 3) * R.w * 0.006, R.w * 0.09, R.w * 0.012, 0, mix3(mix3(L.deep, L.near, 0.5), i % 2 ? L.skyLow : L.glint, 0.35), 0.6 * fade); }
+}
 
 /** Everything that stands in the water between you and the far shore. */
 export function drawPlace(spot: Spot, sc: Scene, R: Renderer, L: Sky, tint: RGB, t: number, calm: number) {

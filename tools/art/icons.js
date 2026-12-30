@@ -1,5 +1,5 @@
 import { Painter, spline, ramp, mix, hex, clamp, smooth } from './painter.js';
-import { SCENE } from './places.js';
+import { SCENE } from './shore.js';
 import { FISH } from './fish2.js';
 import { mug, poly } from './scene.js';
 
@@ -26,5 +26,10 @@ Object.assign(SCENE, {
     p.fill(path, (x, y) => { const d = Math.min(x, y, W - x, H - y), n = p.noise(x * 0.005, y * 0.005), c = mix(hex('#efe2bf'), hex('#e0cd9e'), n); return mix(mix(c, hex('#b39a68'), 0.6 * smooth(60, 6, d)), hex('#cdb480'), 0.5 * smooth(0.7, 0.85, p.noise(x * 0.012 + 4, y * 0.012))); }, (x, y) => (p.noise(x * 0.002, y * 0.002) - 0.5) * 1.2, [{ len: 210, width: 46, cover: 3, jitter: 3, ridge: 0.35 }, { len: 110, width: 14, cover: 1, jitter: 5, alpha: 0.5, ridge: 0.3 }], { base: hex('#e8d8ae') });
     void clamp; return p.c;
   },
+});
+Object.assign(SCENE, {
+  bobber_yellow: () => SCENE.bobber('#e0b23c'), bobber_green: () => SCENE.bobber('#4c8a54'), bobber_blue: () => SCENE.bobber('#3f7ea0'), bobber_white: () => SCENE.bobber('#fbf6e6'),
+  basket: small(320, (p) => { shadow(p, 74, 122, 50, 9); p.line(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (1 + i / 12); return [72 + Math.cos(a) * 40, 66 + Math.sin(a) * 46]; }), 8, hex('#8f7038'), { taper: 1 }); p.fill(spline([[24, 64], [72, 58], [120, 64], [108, 112], [72, 122], [36, 112]], true), () => hex('#6b5228'), () => 0, S, { base: hex('#6b5228') }); for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) { const w = 46 - r * 3; if ((r + c) % 2) p.stroke(72 - w + (c / 8) * w * 2, 70 + r * 9, 0.05, 17, 8, hex(c % 3 ? '#c9a45c' : '#e2c484'), 1); else p.stroke(72 - w + (c / 8) * w * 2, 70 + r * 9, 1.55, 12, 8, hex('#a58244'), 1); } p.line([[24, 64], [48, 60], [72, 59], [96, 60], [120, 64]], 9, hex('#dbbd7c'), { taper: 1 }); }),
+  line: small(321, (p) => { shadow(p, 74, 116, 48, 9); for (let k = 0; k < 9; k++) p.line(Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * 6.3 + k; return [72 + Math.cos(a) * (46 - k * 2.6), 74 + k * 0.6 + Math.sin(a) * (31 - k * 2)]; }), 4.5, hex(['#efe6c8', '#b7a47a', '#d8c79c'][k % 3]), { taper: 1 }); p.line([[70, 104], [82, 118], [112, 122], [128, 112]], 4.5, hex('#efe6c8'), { taper: 1 }); p.rule([58, 96], [66, 114], 9, hex('#7e2f22'), { taper: 1 }); }),
 });
 export { SCENE };

@@ -38,6 +38,9 @@ test('solving the papers finds every fish and both hidden places, and there is a
     while (w.kinds < 30) {
       expect(++casts, `lake ${seed} has ${w.kinds}`).toBeLessThan(2500);
       const s = w.save;
+      // Bought at the boathouse these days; the price is checked elsewhere.
+      if (casts === 20) s.gear.boat = true;
+      if (casts === 45) s.gear.line = true;
       w.maybeBottle();
       if (s.bottle) w.openBottle();
       // Hidden places: go where the lines cross once the papers are in.

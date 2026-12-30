@@ -4,7 +4,7 @@ import { bell, bubble, burst, chance, envelope, hz, note, noiseBuffer, pan, pick
 import { MIX } from './mix';
 
 /** What the world is doing, as far as the ears care. */
-export interface Mood {
+export interface Mood { rung?: boolean;
   dark: number;
   /** Warmth of the light: daybirds or not. */
   day: number;
@@ -18,7 +18,7 @@ export interface Mood {
   spot: Spot;
 }
 
-export const moodFrom = (L: Sky, quiet: number, danger: number, spot: Spot): Mood => ({ dark: L.dark, day: 1 - Math.min(1, L.dark * 2.2), quiet, danger, rain: L.rain, fog: L.fog, storm: Math.min(1, Math.max(0, (L.rain - 0.6) / 0.35)), spot });
+export const moodFrom = (L: Sky, quiet: number, danger: number, spot: Spot, rung = false): Mood => ({ rung, dark: L.dark, day: 1 - Math.min(1, L.dark * 2.2), quiet, danger, rain: L.rain, fog: L.fog, storm: Math.min(1, Math.max(0, (L.rain - 0.6) / 0.35)), spot });
 
 /** Two noise beds of different lengths drift against each other, so nothing audibly repeats. */
 export class Ambience {
@@ -31,7 +31,6 @@ export class Ambience {
   private rainNear: GainNode;
   private reeds: GainNode;
   private phrase = 0;
-  private bellCount = 0;
 
   constructor(private ctx: Ctx, private dry: AudioNode, private wet: AudioNode) {
     const loop = (buf: AudioBuffer, rate: number) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(); return s; };
@@ -180,9 +179,9 @@ export class Ambience {
       o.start(at); o.stop(at + len * 1.3);
     });
 
-    // A bell under the wrong amount of water. Counts to three, as a rule.
+    // A bell under the wrong amount of water. Three, always, until somebody rings the other.
     once('bell', [120, 210], m.dark > 0.3 && m.quiet < 0.2 && m.danger < 0.3, (at) => {
-      const n = ++this.bellCount % 3 === 0 ? 4 : 3;
+      const n = m.rung ? 4 : 3;
       const near = m.spot === 'chapel' ? 1.5 : 1;
       for (let i = 0; i < n; i++) bell(ctx, wet, at + i * 2.7, 233, MIX.bell * near * (0.9 - i * 0.08), 6.5, near > 1 ? 0 : 0.45);
     });

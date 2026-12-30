@@ -1,18 +1,21 @@
 import { NEARLY } from '../config/clues';
 import { SPECIES, speciesById, type Species } from '../config/fish';
 import { TUNING } from '../config/tuning';
-import { MAP_H, PLACES, WORDS, far, inLake, meets, misses, type Bait, type Depth, type Moment, type Needs, type Spot, type XY } from '../config/world';
+import { MAP_H, PLACES, WORDS, far, inLake, meets, misses, mooring, type Bait, type Depth, type Moment, type Needs, type Spot, type XY } from '../config/world';
+import { DOCK_FIRST, SHORES, type ShoreId } from '../config/story';
 import { DAY, nextTime, skyAt, type Sky, type Wish } from '../lake/clock';
 import { FIND, drawLake, levelOf, type Lake, type Paper, type Target } from '../lake/secrets';
 import { whyUnfair } from '../lake/solver';
 import { rollWeight, type Hooked } from '../rules/catch';
 import { makeRng, pickWeighted, type Rng } from '../rules/rng';
+import { Tale } from './tale';
+import { Trade } from './trade';
 import { MUTATIONS, type Memory, type Mutation, type Save } from './save';
 
 export type News =
   | { type: 'bottle' }
   | { type: 'paper'; paper: Paper }
-  | { type: 'gear'; what: 'boat' | 'line' }
+  | { type: 'page'; id: string }
   | { type: 'bait'; what: Bait }
   | { type: 'found'; place: 'hidA' | 'hidB' }
   | { type: 'note'; text: string }
@@ -33,14 +36,20 @@ export class World {
   readonly news: News[] = [];
   /** Set by tests and art tools only: freezes the sky. */
   pinned: Partial<Pick<Sky, 'u' | 'time' | 'weather' | 'moon' | 'mix'>> | null = null;
+  readonly tale: Tale;
+  readonly trade: Trade;
   sitting: { from: number; to: number | null; t: number; lasts: number } | null = null;
 
   constructor(readonly save: Save, private rng: Rng, private now: () => number = Date.now, lake?: Lake) {
     this.lake = lake ?? drawLake(save.seed, whyUnfair);
+    this.tale = new Tale(this);
+    this.trade = new Trade(this, rng);
     // A phone whose clock went backwards carries on from where the lake had got to.
     if (this.time < save.last) save.skipped += save.last - this.time;
   }
 
+  /** The phone's own clock, in ms. */
+  get clock() { return this.now(); }
   /** Lake time in seconds. */
   get time(): number {
     return this.save.skipped + (this.now() - this.save.epoch) / 1000;
@@ -60,6 +69,8 @@ export class World {
     const s = this.save;
     return ['worm', ...(this.met('minnow') ? ['minnow' as const] : []), ...(this.met('lantern') ? ['grub' as const] : []), ...(s.names.hidA ? ['thimble' as const] : []), ...(s.names.hidB ? ['candle' as const] : [])];
   }
+  /** Where the player is, in words. */
+  get whereabouts(): string { return this.save.shore ? SHORES[this.save.shore].name : this.name(this.save.spot) || 'Unnamed'; }
   name(spot: Spot): string {
     if (spot === 'hidA' || spot === 'hidB') return this.save.names[spot] ?? 'somewhere';
     return { dock: 'Old Dock', reeds: 'Reed Beds', still: 'Stillwater', chapel: 'Drowned Chapel' }[spot];
@@ -69,6 +80,8 @@ export class World {
 
   /** Fish that would come right now, if any. The lake goes quiet for them. */
   willing(m: Moment): Species[] {
+    // The bank is for ordinary fish. Nothing in the papers was ever caught from it.
+    if (this.save.shore) return [];
     return hiddenFish.filter((s) => meets(m, this.needsOf(s)) && (this.save.casts > TUNING.hidden.notBefore || this.met(s.id) || this.papersOf(s.id).length > 0)).sort((a, b) => Number(this.met(a.id)) - Number(this.met(b.id)));
   }
 
@@ -102,7 +115,7 @@ export class World {
 
   /** Now and then the lake says a cast was one thing away from right. */
   nearly(m: Moment): string | null {
-    if (this.rng() > TUNING.hidden.nearly) return null;
+    if (this.save.shore || this.rng() > TUNING.hidden.nearly) return null;
     for (const s of hiddenFish) {
       if (this.met(s.id) || !this.papersOf(s.id).length) continue;
       const wrong = misses(m, this.needsOf(s));
@@ -114,10 +127,11 @@ export class World {
   onCast() {
     this.save.casts++;
     this.save.sinceBottle++;
+    this.save.sincePage++;
   }
 
   onLanded(h: Bite, m: Moment): { first: boolean; best: boolean } {
-    const s = this.save, id = h.species.id, had = s.fish[id], mem: Memory = { kg: h.kg, at: Math.round(this.time), m, ...(h.mut ? { mut: h.mut } : {}) };
+    const s = this.save, id = h.species.id, had = s.fish[id], mem: Memory = { kg: h.kg, at: Math.round(this.time), m, ...(h.mut ? { mut: h.mut } : {}), ...(s.shore ? { sh: s.shore } : {}) };
     const best = !!had && h.kg > had.best.kg;
     const muts = [...new Set([...(had?.muts ?? []), ...(h.mut ? [h.mut] : [])])];
     s.fish[id] = { n: (had?.n ?? 0) + 1, first: had?.first ?? mem, best: !had || best ? mem : had.best, ...(muts.length ? { muts } : {}) };
@@ -126,9 +140,8 @@ export class World {
       if (id === 'minnow') this.news.push({ type: 'bait', what: 'minnow' });
       if (id === 'lantern') this.news.push({ type: 'bait', what: 'grub' });
       if (this.kinds === SPECIES.length) this.news.push({ type: 'note', text: 'That is every page in the book.' });
-      const G = TUNING.gear;
-      if (!s.gear.boat && this.kinds >= G.boatAt) { s.gear.boat = true; this.news.push({ type: 'gear', what: 'boat' }); }
-      if (!s.gear.line && this.kinds >= G.lineAt) { s.gear.line = true; this.news.push({ type: 'gear', what: 'line' }); }
+      if (id === 'postman') this.tale.add('letter');
+      if (this.kinds === 3 && !s.gear.boat && !s.learned.pyke) { s.learned.pyke = 1; s.pinned = [DOCK_FIRST]; }
     }
     return { first: !had, best };
   }
@@ -169,6 +182,8 @@ export class World {
   maybeBottle() {
     const s = this.save, P = TUNING.papers;
     if (s.bottle) return;
+    const tale = this.tale.nextBottle();
+    if (tale) { s.bottle = `tale:${tale}`; this.news.push({ type: 'bottle' }); return; }
     const waiting = Object.keys(s.written).filter((t) => !this.solved(t)).length;
     const need = !s.papers.length ? P.firstAfter : waiting >= P.busyAt ? P.busyEvery : P.every;
     if (s.sinceBottle < need) return;
@@ -178,18 +193,19 @@ export class World {
     this.news.push({ type: 'bottle' });
   }
 
-  openBottle(): Paper | null {
+  openBottle(): boolean {
     const s = this.save;
+    if (s.bottle?.startsWith('tale:')) { const id = s.bottle.slice(5); s.bottle = null; s.sincePage = 0; return this.tale.add(id); }
     let p = s.bottle ? this.paper(s.bottle) : undefined;
     // Solved while it was still bobbing about? Then it says something else.
     if (p && this.solved(p.target)) p = this.nextPaper() ?? p;
     s.bottle = null;
     s.sinceBottle = 0;
-    if (!p) return null;
+    if (!p) return false;
     s.papers.push(p.id);
     if (this.lake.papers.every((q) => q.target !== p.target || q.late || s.papers.includes(q.id))) s.written[p.target] ??= s.casts;
     this.news.push({ type: 'paper', paper: p });
-    return p;
+    return true;
   }
 
   // ---- Rowing ---------------------------------------------------------------
@@ -200,6 +216,18 @@ export class World {
     if (this.save.names.hidA !== undefined) out.push({ spot: 'hidA', at: this.lake.hidA });
     if (this.save.names.hidB !== undefined) out.push({ spot: 'hidB', at: this.lake.hidB });
     return out;
+  }
+  /** The shore, with where each place is and whether it can be got to. */
+  shores(): { id: ShoreId; at: XY; open: boolean }[] {
+    return (Object.keys(SHORES) as ShoreId[]).map((id) => ({ id, at: mooring(id), open: !!SHORES[id].path || this.save.gear.boat }));
+  }
+  /** Tied up at a place on the shore. */
+  moor(id: ShoreId) {
+    const s = this.save;
+    this.passing(mooring(id));
+    s.shore = id;
+    s.spot = id === 'boathouse' ? 'dock' : id === 'willow' ? 'reeds' : 'still';
+    this.news.push({ type: 'arrive', spot: s.spot, text: SHORES[id].name });
   }
   canReach(spot: Spot): boolean {
     return spot === 'dock' || spot === 'reeds' || (this.save.gear.boat && (spot !== 'chapel' || this.save.gear.line));
@@ -219,6 +247,7 @@ export class World {
   /** The boat has stopped here. */
   arrive(at: XY) {
     const s = this.save;
+    s.shore = null;
     this.passing(at);
     const near = this.places().filter((p) => far(p.at, at) < 0.055).sort((a, b) => far(a.at, at) - far(b.at, at))[0];
     if (near) {
@@ -249,7 +278,7 @@ export class World {
   }
   /** Someone waiting in the right place sees it happen when the sky comes round. */
   lookAround(): boolean {
-    if (this.save.spot !== 'still' || !this.uncover(this.save.boat)) return false;
+    if (this.save.spot !== 'still' || this.save.shore || !this.uncover(this.save.boat)) return false;
     this.sitting = null;
     return true;
   }
@@ -275,6 +304,7 @@ export class World {
   giveName(h: 'hidA' | 'hidB', name: string) {
     this.save.names[h] = name.trim().replace(/\s+/g, ' ').slice(0, 24) || (h === 'hidA' ? 'The Orchard' : 'The Lane');
     this.news.push({ type: 'bait', what: h === 'hidA' ? 'thimble' : 'candle' });
+    this.tale.add(h === 'hidA' ? 'ladder' : 'window');
   }
 
   // ---- Sitting --------------------------------------------------------------
@@ -305,6 +335,12 @@ export class World {
   skyWords(): string {
     const k = this.sky;
     return `${WORDS.time[k.time]}, ${WORDS.weather[k.weather]}, ${WORDS.moon[k.moon]}`.replace(/^./, (c) => c.toUpperCase());
+  }
+  /** One thing the weather did while nobody was looking. */
+  changed(hours: number): string | null {
+    const now = this.sky.weather, then = [...new Set([0.2, 0.4, 0.6, 0.8].map((k) => skyAt(this.save.seed, this.time - hours * 3600 * k).weather))].filter((x) => x !== now);
+    const said = { storm: 'There was a storm while you were out. It has put everything back nearly where it was.', rain: 'It has rained. The bucket is a third full.', fog: 'There was fog. It has left the boards wet.', clear: '' } as const;
+    return then.map((x) => said[x]).find((x) => x) ?? null;
   }
   /** Keep the newest lake time before writing the save. */
   settle() { this.save.last = Math.max(this.save.last, this.time); }

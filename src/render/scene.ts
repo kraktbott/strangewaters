@@ -3,7 +3,7 @@ import type { GameEvent, Session } from '../game/session';
 import type { Input } from '../game/input';
 import { makeRng } from '../rules/rng';
 import type { RGB, Sky as Light } from './light';
-import { drawPlace, PLACE_LOOKS } from './places';
+import { drawPlace, drawShore, PLACE_LOOKS, type Place } from './places';
 import { MUTATIONS } from '../game/save';
 import { Swim } from './swim';
 import type { Renderer, Ring, WaterState } from './renderer';
@@ -22,6 +22,8 @@ type Pt = [number, number];
 
 /** How far below the horizon something at this distance sits, 0..1. */
 export const depthOf = (dist: number) => Math.min(0.78, 3.2 / (dist + 0.4));
+/** The lamp in the rower's hand, from the middle of the picture, as shares of its size. */
+const LAMP_AT = [0.19, -0.22] as const;
 
 export class Scene {
   time = 0;
@@ -65,8 +67,21 @@ export class Scene {
   /** Set by main: a rumble this many seconds after the light. */
   thunder: (delay: number, power: number) => void = () => undefined;
   private bottleIn = 0;
+  /** How far the lights under the water have come on. */
+  private lit = 0;
 
   constructor(private R: Renderer, private session: () => Session, private input: Input) {}
+
+  private get look(): Place {
+    const s = this.session().world.save, P = PLACE_LOOKS[s.spot];
+    return s.shore ? { ...P, stand: s.gear.boat ? 'bow' : 'walk', heron: null, steeple: null, chop: P.chop * 0.7 } : P;
+  }
+  /** Where the trap's cork floats, or null. */
+  corkAt(): Pt | null {
+    if (!this.session().world.trade.trapHere) return null;
+    const t = this.time, p = this.toScreen(-0.3, 0.42);
+    return [p[0] + Math.sin(t * 0.4) * 4, p[1] + Math.sin(t * 1.2) * 2];
+  }
 
   /** Somewhere else now: nothing from the last place comes along. */
   arrive() {
@@ -116,6 +131,8 @@ export class Scene {
       case 'nibble': this.ring(e.species.nibble === 'lean' ? 0.12 : 0.3 + e.strength); break;
       case 'bite': this.ring(1); this.spray(e.species.size === 'small' ? 5 : 12, e.species.size === 'large' ? 0.9 : 0.5); break;
       case 'spook': this.ring(0.6); break;
+      case 'rope': this.ring(0.5); break;
+      case 'toll': this.ring(1); this.shake = Math.max(this.shake, 0.3); break;
       case 'missed': this.ring(0.7); break;
       case 'hook': this.hookFlash = 1; this.shake = e.species.size === 'large' ? 1 : e.species.size === 'medium' ? 0.45 : 0; this.spray(8, 0.7); this.ring(0.9); break;
       case 'tell': this.ring(0.8); break;
@@ -175,7 +192,9 @@ export class Scene {
   update(dt: number) {
     const s = this.session(), R = this.R;
     this.time += dt;
-    this.calm += (s.quiet - this.calm) * Math.min(1, dt * 2);
+    const last = s.phase === 'finale' || (s.phase === 'rope' && s.tolls > 0);
+    this.calm += ((last ? 1 : s.quiet) - this.calm) * Math.min(1, dt * (last ? 0.9 : 2));
+    this.lit += ((s.phase === 'finale' ? 1 : 0) - this.lit) * Math.min(1, dt * (s.phase === 'finale' ? 0.35 : 0.8));
     for (const r of this.rings) r.age += dt;
     this.rings = this.rings.filter((r) => r.age < 4);
     for (const b of this.bits) { b.age += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; }
@@ -209,7 +228,7 @@ export class Scene {
     v.x = (Math.sin(this.time * 23) * 0.7 + Math.sin(this.time * 14.3) * 0.5) * j - this.side * (v.zoom - 1) * 0.5;
     v.y = (Math.cos(this.time * 19.7) * 0.7 + Math.sin(this.time * 11.1) * 0.5) * j + (v.zoom - 1) * 0.12;
     const revealing = s.phase === 'reveal' || (s.phase === 'landing' && s.t > 0.45);
-    const dimWant = revealing ? 0.62 : f ? heavy * 0.2 : 0;
+    const dimWant = revealing ? 0.62 : s.phase === 'finale' ? 0.5 * clamp((s.t - 4) / 14) * clamp((68 - s.t) / 6) : f ? heavy * 0.2 : 0;
     this.dim += (dimWant - this.dim) * Math.min(1, dt * (revealing ? 6 : 2));
 
     this.bottleIn = s.world.save.bottle ? this.bottleIn + dt : 0;
@@ -291,7 +310,7 @@ export class Scene {
   }
 
   private drawFar(L: Light) {
-    const R = this.R, W = R.w, P = PLACE_LOOKS[this.spot], w = Math.max(W * 1.25, 460) * Math.max(0.86, P.shore.k), h = w * R.ratio('shore') * (P.shore.k / Math.max(0.86, P.shore.k)), H = R.horizon;
+    const R = this.R, W = R.w, P = this.look, w = Math.max(W * 1.25, 460) * Math.max(0.86, P.shore.k), h = w * R.ratio('shore') * (P.shore.k / Math.max(0.86, P.shore.k)), H = R.horizon;
     const sw = Math.max(17, W * 0.047) * (P.steeple?.k ?? 1), sH = sw * R.ratio('steeple');
     if (P.steeple) R.draw('steeple', { x: W * P.steeple.x, y: H - sH * 0.44, w: sw, low: mix3(L.shoreDark, L.skyLow, 0.22), high: mix3(L.shoreLit, L.skyLow, 0.35), fog: Math.min(1, 0.35 + L.mist * 0.5), alpha: 1 - L.fog * 0.85 });
     const sx = P.shore.x === 0 ? W * 0.245 - (392 / 1500 - 0.5) * w : W * 0.5 + clamp(P.shore.x, -1, 1) * Math.max(0, w - W) * 0.5;
@@ -341,7 +360,7 @@ export class Scene {
   }
 
   render(dt: number) {
-    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, t = this.time, spot = this.spot, P = PLACE_LOOKS[spot];
+    const R = this.R, s = this.session(), L = R.light, W = R.w, H = R.h, t = this.time, spot = this.spot, P = this.look, shore = s.world.save.shore;
     // A boat is never quite still.
     const afloat = P.stand === 'bow' ? 1 : 0, rock = afloat * (0.6 + 0.5 * L.chop) * (this.reducedMotion ? 0.3 : 1) * (1 - 0.7 * this.calm);
     const roll = rock * (Math.sin(t * 0.83) * 0.006 + Math.sin(t * 0.51) * 0.005), heave = rock * (Math.sin(t * 1.07) * 2.2 + 2);
@@ -360,7 +379,7 @@ export class Scene {
       shadow: { ...sh },
       beacon: { x: sh.x, s: sh.s || bs, r: 0.09 + bs * 0.12, power: this.beacon },
       cloud: { x: sh.x, s: sh.s, r: 0.2, power: cl },
-      windowX: this.spot === 'dock' && L.fog < 0.3 ? 0.245 - 0.5 - (13 / 1500) * Math.max(1.25, 460 / W) : 9,
+      windowX: P.stand === 'dock' && L.fog < 0.3 ? 0.245 - 0.5 - (13 / 1500) * Math.max(1.25, 460 / W) : 9,
       chop: L.chop * P.chop,
     };
     R.background(t, dt, ws, () => this.drawFar(L));
@@ -380,7 +399,10 @@ export class Scene {
     }
     R.draw('heronpost', { ...hopt, flip: false, y: hp[1] + hh * 0.47, h: -hh, alpha: 0.26, swim: t * 1.4, swimAmp: 0.06 });
     }
-    drawPlace(spot, this, R, L, tint, t, this.calm);
+    if (shore) drawShore(shore, this, R, L, tint, t, this.calm); else drawPlace(spot, this, R, L, tint, t, this.calm);
+    this.drawWindow(L, t);
+    this.drawEnd(tint, t);
+    this.drawCork(tint, t);
     this.drawBottle(tint, t);
 
     // The leap.
@@ -427,12 +449,13 @@ export class Scene {
     this.updateBobIfOut();
     const bz = s.phase === 'ready' ? 0.62 : s.phase === 'air' ? mix(0.62, 0.46 + bs * 0.85, s.flight) : 0.46 + bs * 0.85;
     const bw = W * 0.052 * bz, bh = bw * R.ratio('bobber');
-    const showLine = s.phase !== 'landing' && s.phase !== 'reveal' && s.phase !== 'lost';
+    const showLine = s.phase !== 'landing' && s.phase !== 'reveal' && s.phase !== 'lost' && s.phase !== 'finale';
+    const pic = `bobber_${s.world.save.float}`, bobber = R.has(pic) ? pic : 'bobber';
     if (showLine && s.phase !== 'fight') {
       const sink = s.dip * bh * 0.85, bobble = s.phase === 'wait' ? Math.sin(t * 2.1) * 1.4 * bz * (1 - this.calm * 0.85) : 0;
-      if (s.phase === 'wait' || s.phase === 'bite') R.draw('bobber', { x: this.bob[0], y: this.bob[1] + bh * 0.42, w: bw, h: -bh * 0.8, alpha: 0.28 * (1 - s.dip), tint, swim: t * 3, swimAmp: 0.05 });
+      if (s.phase === 'wait' || s.phase === 'bite') R.draw(bobber, { x: this.bob[0], y: this.bob[1] + bh * 0.42, w: bw, h: -bh * 0.8, alpha: 0.28 * (1 - s.dip), tint, swim: t * 3, swimAmp: 0.05 });
       const tilt = s.phase === 'wait' ? s.lean * 0.6 + Math.sin(t * 1.3) * 0.06 * (1 - this.calm) : s.phase === 'air' ? t * 9 : 0;
-      if (s.dip < 0.92) R.draw('bobber', { x: this.bob[0], y: this.bob[1] - bh * 0.2 + sink + bobble, w: bw, h: bh * (1 - s.dip * 0.55), rot: tilt, tint: mix3(tint, CREAM, 0.35 * (1 - this.dim)), alpha: clamp((0.95 - s.dip) * 6), glow: 0.35 });
+      if (s.dip < 0.92) R.draw(bobber, { x: this.bob[0], y: this.bob[1] - bh * 0.2 + sink + bobble, w: bw, h: bh * (1 - s.dip * 0.55), rot: tilt, tint: mix3(tint, CREAM, 0.35 * (1 - this.dim)), alpha: clamp((0.95 - s.dip) * 6), glow: 0.35 });
       // A bright cue the moment it goes under.
       if (s.phase === 'bite') {
         const k = (s.t * 1.7) % 1;
@@ -468,6 +491,47 @@ export class Scene {
     if (this.gaugeOn > 0.02 && s.hooked) this.drawGauge();
     this.drawCatch(dt);
     R.flush();
+  }
+
+  /** Somebody's window, a long way out, once there is a reason for it to show. */
+  private drawWindow(L: Light, t: number) {
+    const s = this.session();
+    if (s.world.save.rung === null || s.phase === 'finale' || L.dark < 0.25) return;
+    const R = this.R, [x, y] = this.toScreen(this.spot === 'chapel' ? -0.34 : 0.16, 0.022), a = clamp((L.dark - 0.25) * 2.5) * (1 - L.fog * 0.6) * (0.93 + 0.07 * Math.sin(t * 3.1) * Math.sin(t * 1.3)) * (1 - this.dim * 0.7), w = R.w;
+    R.glow(x, y, w * 0.05, LAMP, 0.7 * a); R.dab(1, x, y, w * 0.012, w * 0.014, 0, [1, 0.94, 0.72], a);
+    for (let i = 0; i < 5; i++) R.dab(2, x + Math.sin(t * 1.5 + i * 2.1) * w * 0.006, y + w * (0.02 + i * 0.016), w * (0.045 - i * 0.004), w * 0.007, 0, LAMP, 0.5 * a * (1 - i * 0.16));
+  }
+
+  /** What there is to see after the last bell. */
+  private drawEnd(tint: RGB, t: number) {
+    const R = this.R, s = this.session(), W = R.w, k = this.lit;
+    if (k < 0.01) return;
+    // Two rows of windows going down, seen through still water. They come on from the near end.
+    const T = s.phase === 'finale' ? s.t : 99;
+    for (let i = 0; i < 14; i++) {
+      const row = i % 2 ? 1 : -1, d = Math.floor(i / 2) / 6, on = clamp((T - 16 - (1 - d) * 7) / 2.2) * k, sd = 0.9 - d * 0.66;
+      if (on <= 0) continue;
+      const [x, y] = this.toScreen(row * (0.4 - d * 0.31) + Math.sin(t * 0.6 + i) * 0.004, sd), z = W * (0.13 - d * 0.085), f = 0.9 + 0.1 * Math.sin(t * 2.3 + i * 5);
+      R.glow(x, y, z * 1.7, LAMP, 0.42 * on * f); R.dab(1, x, y, z * 0.34, z * 0.24, 0, [1, 0.9, 0.62], 0.62 * on * f); R.dab(2, x, y + z * 0.3, z * 0.9, z * 0.13, 0, LAMP, 0.3 * on * f);
+    }
+    // Somebody in a boat. They come no nearer than they need to.
+    if (s.phase !== 'finale' || T < 24) return;
+    const go = T < 58 ? ease((T - 24) / 12) : 1 - ease((T - 59) / 12) * 0.92, sd = mix(0.035, 0.17, go), x = mix(-0.62, -0.3, go), a = clamp((T - 24) / 3) * clamp((69 - T) / 4), pull = T < 36 || T > 59 ? Math.sin(t * 2.1) : 0.2 * Math.sin(t * 0.9);
+    const [px, py] = this.toScreen(x, sd), w = W * mix(0.09, 0.42, go), h = w * R.ratio('rower'), flip = T > 59, up = clamp((T - 35) / 3) * clamp((60 - T) / 2);
+    R.draw('rower', { x: px, y: py + h * 0.4, w, h: -h * 0.86, flip, flat: true, tint, alpha: 0.3 * a, swim: t * 1.6, swimAmp: 0.02 });
+    R.draw('rower', { x: px + pull * w * 0.012, y: py - h * 0.4, w, flip, flat: true, tint: mix3(tint, LAMP, 0.14 + 0.2 * up), alpha: a, rot: pull * 0.012 });
+    const lx = px + (flip ? -1 : 1) * w * LAMP_AT[0], ly = py - h * 0.4 + h * LAMP_AT[1];
+    R.glow(lx, ly, w * (0.42 + 0.16 * up), LAMP, 0.55 * a); R.glow(lx, ly, w * 0.13, [1, 0.95, 0.75], 0.8 * a);
+    for (let i = 0; i < 6; i++) R.dab(2, lx + Math.sin(t * 1.4 + i * 1.9) * w * 0.02, py + w * (0.06 + i * 0.05), w * (0.2 - i * 0.016), w * 0.024, 0, LAMP, 0.42 * a * (1 - i * 0.13));
+  }
+
+  private drawCork(tint: RGB, t: number) {
+    const at = this.corkAt(), R = this.R;
+    if (!at) return;
+    const w = R.w * 0.085, h = w * R.ratio('marker'), a = clamp(1 - this.dim * 1.2);
+    R.draw('marker', { x: at[0], y: at[1] + h * 0.42, w, h: -h * 0.6, alpha: 0.26 * a, tint, swim: t * 3, swimAmp: 0.04, flat: true });
+    R.draw('marker', { x: at[0], y: at[1] - h * 0.1, w, rot: Math.sin(t * 1.1) * 0.08, alpha: a, tint: mix3(tint, CREAM, 0.15 * (1 - this.dim)) });
+    R.dab(2, at[0], at[1] + h * 0.3, w * 0.95, h * 0.1, 0, R.light.near, 0.7 * a);
   }
 
   private drawBottle(tint: RGB, t: number) {

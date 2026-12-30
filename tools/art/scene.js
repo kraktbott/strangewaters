@@ -154,11 +154,11 @@ export const SCENE = {
     return p.c;
   },
 
-  bobber() {
+  bobber(top = '#d8432e') {
     const p = new Painter(96, 170, 111);
     p.line([[48, 4], [48, 50]], 8, hex('#e9e0c4'), { taper: 1 });
     const c = spline([[48, 40], [74, 58], [78, 88], [62, 118], [48, 126], [34, 118], [18, 88], [22, 58]], true);
-    p.fill(c, (x, y) => { const s = ramp([[0, '#fff2d8'], [0.5, '#ffffff'], [1, '#9c9a8c']], (x - 18) / 60).map((v) => v / 255), b = y < 86 ? hex('#d8432e') : hex('#f2e8cc'); return b.map((v, i) => v * s[i]); }, () => 0.1, [{ len: 34, width: 10, cover: 5, jitter: 8 }, { len: 18, width: 5, cover: 2, jitter: 12 }], { base: hex('#d8553c') });
+    p.fill(c, (x, y) => { const s = ramp([[0, '#fff2d8'], [0.5, '#ffffff'], [1, '#9c9a8c']], (x - 18) / 60).map((v) => v / 255), b = y < 86 ? hex(top) : hex('#f2e8cc'); return b.map((v, i) => v * s[i]); }, () => 0.1, [{ len: 34, width: 10, cover: 5, jitter: 8 }, { len: 18, width: 5, cover: 2, jitter: 12 }], { base: hex(top) });
     p.g.fillStyle = 'rgba(255,250,235,.75)'; p.g.beginPath(); p.g.ellipse(36, 64, 5, 8, 0.4, 0, 7); p.g.fill();
     p.line([[48, 122], [48, 160]], 7, hex('#cbbd96'), { taper: 1 });
     return p.c;
