@@ -53,3 +53,11 @@ Dry, plain, kind. Say what was seen and stop. "Mostly eyes." Never explain the j
 - Music is a few soft notes every 15 to 30 seconds, never resolving, never looping.
 - Every sound that means something also has something to see.
 - Deeper water and bigger fish remove layers.
+
+## Milestone 2 additions
+- **Paper.** Anything to read is on a torn cream sheet with dark ink `#2c2318`, never on glass panels. One dark green button per sheet. Dull red `#6e2114` for links and map marks.
+- **Buttons over the lake** are painted objects on a faint dark plate, at least 58 pt wide, bottom left, clear of the rod.
+- **Unmet things** are silhouettes. Things nobody has written about are a question mark.
+- **Weather** changes light first and adds marks second: rain is thin slanted strokes and rings, fog is broad pale strokes that hide the far shore, a storm is dark and quick with far-off light. Never a flash across the whole screen.
+- **Things standing in water** have the lake painted over their feet.
+- **Sound of places:** reeds hiss, the chapel's bell is nearer, rain has drops on wood close by. Thunder rolls and never cracks.

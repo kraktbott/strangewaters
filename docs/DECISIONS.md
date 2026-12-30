@@ -38,3 +38,18 @@ Newest last. Reasons in a line or two.
 18. **One evening passes in 26 minutes,** so a ten-minute visit sees the light change. The real five-hour day arrives with Milestone 2.
 19. **Every fish is let go.** Nothing to earn, as the milestone asks. Only personal bests are remembered, on the phone.
 20. **Bite conditions are in browser code.** Acceptable for good, now that the game is single player.
+
+## Milestone 2: the lake
+21. **Each lake is drawn, then solved by machine before anyone sees it.** The solver knows only what the papers say. About 4,600 lakes checked after the last wording change, all solvable.
+22. **Uncommon fish are the same in every lake** and teach what matters: hour, weather, moon, bait, place, length of cast. Rare ones differ and are only described in papers.
+23. **The boat and the longer line arrive after enough kinds are caught.** Coins and buying gear are Milestone 3, and the lake needed opening up before then.
+24. **"Resting water" was cut.** Making a place go stale muddied the one honest signal, that quiet means something is near.
+25. **Quiet now means a fish you have not met.** Testers saw it on nearly every cast and stopped noticing. The first few times, the game says what it means.
+26. **A first catch is never an odd-coloured one.** Meet the fish as itself first.
+27. **Every loss to the same fish makes the next fight a little easier,** silently. A clumsy player lands the rarest in about four tries instead of eight.
+28. **Papers were rewritten after blind testing:** six openings per writer instead of three, several ways of ruling things out, and every line two testers misread was replaced.
+29. **Every lake opens on a clear dusk under half a moon.** Some were opening in rain, a slip.
+30. **Buttons appear one at a time,** when there is something to use them for. A newcomer sees only "Flick up to cast".
+31. **A flick that starts on a button still casts.** The buttons sit where the thumb is.
+32. **Pictures of fish are loaded when hooked** and let go of later, so an older phone is not holding thirty large pictures.
+33. **Your Milestone 1 bests carry over** for the ordinary fish you caught. The big odd one now belongs to the papers and starts unmet.

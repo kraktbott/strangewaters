@@ -71,3 +71,31 @@ Nothing serious found. They praised the leap, the loss lines and the reveals.
 | The fish looks jerky while reeling; smoother shaking would be better | A real bug. The swimming stroke was worked out as total time multiplied by effort, so any change in effort threw the body to a random point in its stroke, worse the longer the visit | The fish is drawn by a body with weight (`src/render/swim.ts`): the stroke only moves forward, turns follow an arc, and head-shaking is a slow, wide swing. Largest jump per frame fell from 68 radians to 0.17. A test now guards it |
 | The sky should move, subtly | Clouds moved, but too slowly to notice | Clouds drift and change shape, stars breathe, a few distant birds cross now and then. All of it nearly stops when the lake goes quiet |
 | Keep the sound | | Generated sound stays |
+
+# Milestone 2
+
+Findings here avoid answers. Details that would spoil are in `spoilers/`.
+
+## Round 1: looking at every place, weather, panel and big fish
+| Found | Changed |
+|---|---|
+| Reeds, trees and ruins ended in a ruled line at the water | The lake is painted over their feet |
+| A first meeting could be with an oddly coloured fish | Never on a first catch |
+| One fish's mouth was cut off by the screen; a floating bottle sat under the words | Fixed |
+| Clumsy players landed the rarest fish 1 time in 7, for ever | Each loss makes the next try gentler |
+| Some first evenings opened in rain under a full moon | Always a clear dusk now, with a test |
+
+## Round 2: three blind testers, three lakes, text version of the game
+Testers were separate agents who saw no answers, code or notes.
+
+- All three solved clues unaided, each with different answers. One completed the book in 246 casts, roughly two to three weeks of short visits.
+- Every one of them was proudest of finding a hidden place on the map. "Best in the game."
+- Early rare fish felt too easy, later ones earned. That is the intended slope.
+
+| Found | Changed |
+|---|---|
+| The quiet came on nearly every cast and nobody knew what it meant | Only for fish not met yet; explained in a line the first few times |
+| Nothing said a paper had been answered | The catch now says so |
+| "There is not much left in the tin", "all but one corner", "the middle of it" sent people wrong | Rewritten |
+| By the middle they were "parsing slots, not reading people" | Twice the openings, five new ways to rule things out |
+| Nothing marked the thirtieth fish | One line. The real ending is Milestone 3 |
