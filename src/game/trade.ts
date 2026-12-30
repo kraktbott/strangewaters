@@ -13,7 +13,7 @@ export const FLOATS: Record<string, { name: string; text: string }> = {
   red: { name: 'Red float', text: 'The one you came with.' }, yellow: { name: 'Yellow float', text: 'Identical to the red, except in the obvious way.' }, green: { name: 'Green float', text: 'Harder to see. Some people like that.' },
   blue: { name: 'Blue float', text: 'Somebody ordered it and never came.' }, white: { name: 'White float', text: 'It shows up at night, whether you want it to or not.' },
 };
-export type TrapCatch = { fish: Kept[]; page?: string };
+export type TrapCatch = { /** Still in the trap, for want of room. */ left: number; fish: Kept[]; page?: string };
 
 /** Coins, the basket, Nell Pyke's shelves, and what is on the bottom. */
 export class Trade {
@@ -80,10 +80,10 @@ export class Trade {
     const got = odd && hours >= TUNING.trap.oddAfter && this.rng() < Math.max(TUNING.trap.odd * Math.min(1, hours / TUNING.trap.fullHours), s.learned.emptyTrap ? 1 : 0) ? odd : undefined;
     if (hours >= TUNING.trap.oddAfter) s.learned.emptyTrap = got || !odd ? 0 : 1;
     // It goes straight back in, freshly baited.
-    t.since = now;
-    // What does not fit in the basket is let go.
-    const kept = fish.filter((k) => this.keep(k));
-    return { fish: kept, ...(got ? { page: got } : {}) };
+    // What does not fit in the basket stays where it is.
+    const kept = fish.filter((k) => this.keep(k)), left = fish.length - kept.length;
+    t.since = now - (left / TUNING.trap.most) * TUNING.trap.fullHours * 3.6e6;
+    return { fish: kept, left, ...(got ? { page: got } : {}) };
   }
   lift(): void { this.s.traps = this.s.traps.filter((t) => t !== this.trapHere); }
 }

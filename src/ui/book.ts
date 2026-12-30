@@ -62,6 +62,7 @@ export class Book {
       if (this.tie) { const b = el('button', { class: 'tie big', text: `${THREADS[this.tie].name}   ×`, label: 'Show every page', on: () => { this.tie = null; this.draw(); } }); b.style.setProperty('--c', THREADS[this.tie].col); B.append(b); }
       else B.append(el('p', { class: 'soft', text: 'Newest first. Pages tied with the same colour seem to belong together.' }));
       const ask = this.tie ? null : w.tale.errand, n = w.save.learned.asks ?? 0;
+      if (ask) w.tale.heard();
       if (ask) B.append(el('article', { class: 'sheet ask' }, el('h4', { text: 'Still to do' }), el('p', { class: 'words', text: ask.text }), n ? el('p', { class: 'soft', text: n === 1 ? 'One thing done so far.' : `${n} things done so far.` }) : null));
       for (const p of list) B.append(leaf(w, p, (t) => { this.tie = t; this.draw(); }));
       return;

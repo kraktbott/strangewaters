@@ -109,7 +109,7 @@ export class Tale {
   }
 
   // ---- Afterwards: small things to be done -------------------------------------
-  // learned.asks: how many are done. learned.ask: 1 while one is open. learned.askAt: the cast before which no more come.
+  // learned.asks: how many are done. learned.ask: 1 while one is open, 2 once it has been read. learned.askAt: the cast before which no more come.
 
   /** The nth thing she asks for. The first ones are written; the rest go on for ever. */
   askOf(n: number): Ask {
@@ -121,6 +121,8 @@ export class Tale {
     return { text, fish: s.id, min: kg, day, thanks: THANKS_MORE[n % THANKS_MORE.length]! };
   }
   get errand(): Ask | null { const l = this.w.save.learned; return this.done && l.ask ? this.askOf(l.asks ?? 0) : null; }
+  /** The note has been opened, so she can be obliged. */
+  heard() { const l = this.w.save.learned; if (l.ask) l.ask = 2; }
   /** Leaves the next request, if it is time for one. */
   nextAsk() {
     const s = this.w.save, l = s.learned;
@@ -132,7 +134,7 @@ export class Tale {
   /** Was that the one? */
   landedFor(id: string, kg: number, m: Moment): boolean {
     const a = this.errand, s = this.w.save;
-    if (!a || a.fish !== id || kg < (a.min ?? 0) || !meets(m, a.day ?? {}) || (s.shore && a.day?.spot)) return false;
+    if (!a || s.learned.ask !== 2 || a.fish !== id || kg < (a.min ?? 0) || !meets(m, a.day ?? {}) || (s.shore && a.day?.spot)) return false;
     s.learned.ask = 0; s.learned.asks = (s.learned.asks ?? 0) + 1; s.learned.askAt = s.casts + TUNING.papers.ask;
     return true;
   }
@@ -153,6 +155,8 @@ export class Tale {
       if (i !== undefined) { s.notes.push(i); out.push(all[i]!); }
       const past = this.w.changed(hours); if (past) out.push(past);
     }
-    if (out.length) s.pinned = [...(s.pinned ?? []), ...out].slice(-3);
+    // Something she has asked for is never pushed off by smaller news.
+    const old = s.pinned ?? [], ask = s.learned.ask === 1 && this.errand ? [this.errand.text] : [];
+    if (out.length) s.pinned = [...[...old.filter((t) => !ask.includes(t)), ...out].slice(ask.length - 3), ...ask];
   }
 }

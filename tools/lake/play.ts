@@ -84,10 +84,10 @@ switch (cmd) {
     say(`Coins: ${save.coins}. On the shelf: ${w.trade.goods().map((g) => `${g.name} ${g.cost} (${g.text})`).join(' | ')}`); break;
   }
   case 'trap': say(w.trade.set(st.now) ? 'Down it goes. It fills over about eight hours: "away <hours>" closes the game for a while.' : 'No trap to put down here.'); break;
-  case 'lift': { const got = w.trade.pull(st.now); if (!got) { say('No trap here.'); break; } say(`In the trap: ${got.fish.map((k) => speciesById(k.id)!.name).join(', ') || 'no fish'}.`); if (got.page) ashore({ text: '', page: got.page }); break; }
+  case 'lift': { const got = w.trade.pull(st.now); if (!got) { say('No trap here.'); break; } say(`In the trap: ${got.fish.map((k) => speciesById(k.id)!.name).join(', ') || 'no fish'}.${got.left ? ` ${got.left} more will not fit in the basket, and stay in the trap.` : ''}`); if (got.page) ashore({ text: '', page: got.page }); break; }
   case 'away': { const h = Math.min(24, Number(rest[0]) || 1); save.seenAt = st.now; st.now += h * 3.6e6; w.tale.comeBack(st.now); say(`You come back ${h} hours later.`); here(); break; }
-  case 'note': for (const t of save.pinned ?? ['There is no note.']) say(`- ${t}`); save.pinned = null; break;
-  case 'journal': if (w.tale.errand) say(`Still to do: ${w.tale.errand.text}`); for (const id of save.pages) { leaf(id); say(`    tied with: ${page(id)!.threads.join(', ')}`); } break;
+  case 'note': for (const t of save.pinned ?? ['There is no note.']) say(`- ${t}`); save.pinned = null; w.tale.heard(); break;
+  case 'journal': if (w.tale.errand) w.tale.heard(), say(`Still to do: ${w.tale.errand.text}`); for (const id of save.pages) { leaf(id); say(`    tied with: ${page(id)!.threads.join(', ')}`); } break;
   case 'bait': if (w.baits.includes(rest[0] as Bait)) { save.bait = rest[0] as Bait; here(); } else say(`You have: ${w.baits.join(', ')}`); break;
   case 'papers': for (const id of save.papers) { const p = w.paper(id)!; say(`- [${titleOf(w, p.target)}${w.solved(p.target) ? ', solved' : ''}] ${w.textOf(p)} (${p.from})`); } break;
   case 'book': {

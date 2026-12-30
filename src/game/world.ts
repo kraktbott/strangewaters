@@ -2,7 +2,7 @@ import { NEARLY } from '../config/clues';
 import { SPECIES, speciesById, type Species } from '../config/fish';
 import { TUNING } from '../config/tuning';
 import { MAP_H, PLACES, WORDS, far, inLake, meets, misses, mooring, type Bait, type Depth, type Moment, type Needs, type Spot, type XY } from '../config/world';
-import { DOCK_FIRST, SHORES, type ShoreId } from '../config/story';
+import { APPLES, DOCK_FIRST, SHORES, type ShoreId } from '../config/story';
 import { DAY, nextTime, skyAt, type Sky, type Wish } from '../lake/clock';
 import { FIND, drawLake, levelOf, type Lake, type Paper, type Target } from '../lake/secrets';
 import { whyUnfair } from '../lake/solver';
@@ -255,6 +255,7 @@ export class World {
     if (near) {
       s.spot = near.spot; s.boat = near.at;
       this.news.push({ type: 'arrive', spot: near.spot, text: this.name(near.spot) });
+      if (near.spot === 'hidA' && this.tale.has('postcard') && !s.learned.apples) { s.learned.apples = 1; s.pinned = [...(s.pinned ?? []), APPLES].slice(-3); }
       return;
     }
     if (this.uncover(at)) return;

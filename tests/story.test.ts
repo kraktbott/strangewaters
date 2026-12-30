@@ -146,6 +146,9 @@ test('traps fill over hours, hold nothing rare, spoil nothing, and shrug at a cl
   let odd = 0;
   for (let i = 1; i <= 40; i++) { s.basket = []; const got = T.pull(NOW + i * 9 * H)!; for (const k of got.fish) expect(SPECIES.find((x) => x.id === k.id)!.rarity).toBe('common'); if (got.page) { odd++; w.tale.add(got.page, true); } }
   expect(odd).toBe(2);
+  // A full basket loses nothing.
+  t.since = NOW; s.basket = []; s.basket = Array.from({ length: T.room - 2 }, () => ({ id: 'bream', kg: 1 }));
+  const some = T.pull(NOW + 9 * 3.6e6)!; expect([some.fish.length, some.left, T.catchOf(t, NOW + 9 * 3.6e6)]).toEqual([2, 4, 4]);
   T.lift(); expect(s.traps.length).toBe(0); expect(T.pull(NOW)).toBeNull();
 });
 
@@ -217,6 +220,9 @@ test('afterwards there is always another small thing to do, and every one of the
   T.add('postcard', true);
   for (let n = 0; n < 60; n++) {
     s.casts += TUNING.papers.ask; T.nextAsk();
+    // Nothing counts until the note has been read, and other notes do not push it off.
+    { const q = T.errand!, f = SPECIES.find((x) => x.id === q.fish)!; expect(T.landedFor(q.fish, f.weight.max, { ...w.moment(12), ...f.needs, ...q.day })).toBe(false); }
+    T.comeBack(s.seenAt + 9 * 3.6e6); expect(s.pinned!.length).toBeLessThan(4); expect(s.pinned).toContain(T.errand!.text); s.pinned = null; T.heard();
     const a = T.errand!, f = SPECIES.find((x) => x.id === a.fish)!;
     expect(a.text, String(n)).not.toMatch(/[{}]|undefined|NaN/); expect(a.text).toContain('M.');
     expect(a.text, a.fish).toContain(f.name.replace(/^The /, ''));

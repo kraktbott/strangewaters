@@ -318,5 +318,7 @@ export const ASK_MORE: readonly string[] = [
   'Another {fish}, if you are passing, {when}. One over {kg} would settle an argument. M.', 'Only a small thing. A {fish} over {kg}, {when}. I will explain when I see you. M.', 'I have started a list. Next on it is a {fish} over {kg}, {when}. M.', 'Would you look in on the {fish}, {when}? The big one, over {kg}. He has not been himself. M.',
 ];
 export const THANKS_MORE: readonly string[] = ['That was the very one. M.', 'Ticked off. I do like ticking things off. M.', 'Settled. I was right. M.', 'Much better, thank you. So is he. M.'];
+/** For whoever takes her up on it. */
+export const APPLES = 'There is a basket hung on the lowest branch, with a cloth over it, and your name on the cloth. Under it are eleven apples, a slice of something, and a note: I was only out at the shops. Do not wait. Take these. M.';
 export const DOCK_FIRST = 'From Nell Pyke, boathouse: I buy fish. Also there is a boat drifted in here that nobody has asked for. There is a path, if you keep the water on your right.';
 export const DOCK_AFTER = 'A light, out on the water, where there did not use to be one. It is there every night now. It is somebody’s window.';

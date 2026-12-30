@@ -88,6 +88,7 @@ export class Panels {
     const s = this.d.world.save, notes = s.pinned;
     if (this.open || !notes?.length) return;
     s.pinned = null;
+    this.d.world.tale.heard();
     this.d.sound('paper'); this.d.save();
     this.card(notes.length > 1 ? (s.spot === 'dock' && !s.shore ? 'Pinned to the post' : 'Tucked under the mug') : '', '', 'All right', notes.map((t) => el('p', { class: 'words note', text: t })), undefined, 'paper');
   }
@@ -101,7 +102,7 @@ export class Panels {
     const list = [...names].map(([n, c]) => (c > 1 ? `${n}, ${c} of them` : n)).join('. '), p = got.page ? page(got.page) : undefined;
     this.d.sound('splash');
     if (p) w.tale.add(p.id, true);
-    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.` : p ? 'No fish. Something else.' : T.room <= 0 ? 'Fish, but nowhere to put them. The basket is full, so you let them go.' : 'Nothing yet. It fills slowly, about one fish an hour, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); } })]);
+    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.${got.left ? ` There is no room for the other ${got.left}, so they stay down here.` : ''}` : p ? 'No fish. Something else.' : got.left ? 'Fish, but nowhere to put them. The basket is full. They will keep until it is not.' : 'Nothing yet. It fills slowly, about one fish an hour, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); } })]);
   }
   /** The best one of its kind, from the book. */
   private portrait(s: Species) { const r = this.d.world.save.fish[s.id]; if (!r) return; this.frame({ species: s, kg: r.best.kg, line: s.notes[r.n % s.notes.length]!, ...(r.best.mut ? { mut: r.best.mut } : {}) }); }
