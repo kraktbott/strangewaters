@@ -86,6 +86,7 @@ async function start() {
   await Promise.all([...CORE, ...(NEEDS[save.spot] ?? [])].map(add));
   waiting.classList.add('gone');
   hud.showTitle(true);
+  setTimeout(() => stage.classList.add('up'), 400);
   // The rest arrive in the background: places first, then each fish into the phone's own cache.
   const rest = Promise.all(SOON.map((n) => add(n).catch(() => add(n)))).then(async () => {
     for (const s of SPECIES) await fetch(`./art/${s.id}.webp`).then((r) => r.blob()).catch(() => undefined);

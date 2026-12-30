@@ -99,3 +99,33 @@ Testers were separate agents who saw no answers, code or notes.
 | "There is not much left in the tin", "all but one corner", "the middle of it" sent people wrong | Rewritten |
 | By the middle they were "parsing slots, not reading people" | Twice the openings, five new ways to rule things out |
 | Nothing marked the thirtieth fish | One line. The real ending is Milestone 3 |
+
+## Round 3: a fourth blind tester, rewritten papers
+Solved nine targets in 208 casts on a fourth lake. Proud of the map puzzles; understood the quiet this time and relied on it.
+
+| Found | Changed |
+|---|---|
+| Clues that rule things out "felt like filling in a form" | At most one of that kind for each sort of condition in a lake. The evocative ones, which testers quote back, now do most of the work |
+| "Measure the same from here" gave no direction | Says to follow the lane until you are that far away |
+| Papers used plain words for places that have names | They use the names |
+| A paper could arrive for something just solved | It changes to another |
+| The same rare fish came twelve times and lost its mystery | Repeat visits are about half as likely |
+
+## Round 4: fresh reviewer, real touch, knew only the brief
+| Found | Changed |
+|---|---|
+| **Serious.** Waiting in the right place for the right sky showed nothing. You had to row away and back | It happens in front of you. Tested on 25 lakes |
+| Rare fish could bite on a new player's very first cast | None in the first ten casts, unless a paper has mentioned it, and no lake hides one under its opening sky |
+| "Let go!" came after the pull had begun | Comes with the warning, for the first four big fights |
+| Simply holding on beat playing well against ordinary mid-sized fish | Holding now loses most of them (0 to 48% landed); a clumsy player who eases off still lands 93% or more |
+| The map moved under the finger | Fixed height |
+| Sitting felt like a settings form | "Put the rod down" comes first. Waiting for a particular sky is offered underneath |
+| Close button and tabs scrolled over the fish; bait button did not say Bait; coffee hidden by a button; keyboard could cover the naming box; night was labelled before it looked like night; "Open water" and "Stillwater" for the same place; no lead on where a boat comes from | Fixed |
+| Sideways phones got a sliver of lake | The game waits and asks to be turned upright |
+
+## Numbers
+- Lakes checked after the last change to the generator: about 1,600, all solvable, on top of some 4,600 before the final wording pass.
+- castable in 2.8 s on good 4G and 4.7 s on poor 4G with a slowed processor.
+- Simulated players finish the book in 159 to 303 casts. Anyone ignoring the papers never does.
+- Sound: 15 scenes measured, no clipping, ambience -24 to -28 LUFS, storm -21.
+- Drawing speed on a real phone is still unmeasured.

@@ -53,3 +53,7 @@ Newest last. Reasons in a line or two.
 31. **A flick that starts on a button still casts.** The buttons sit where the thumb is.
 32. **Pictures of fish are loaded when hooked** and let go of later, so an older phone is not holding thirty large pictures.
 33. **Your Milestone 1 bests carry over** for the ordinary fish you caught. The big odd one now belongs to the papers and starts unmet.
+34. **Portrait only on phones.** Held sideways, the game pauses and asks to be turned.
+35. **Everyday mid-sized fish now punish holding on,** so common fish teach what the big ones need. The smallest still ask for nothing.
+
+    Tests changed because the rule changed, not to pass: a new lake's opening sky, odd colours only after a first catch, and rare fish keeping away for ten casts.

@@ -1,6 +1,7 @@
 // Shared by every play-through: serves the build and opens it on a pretend phone.
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -10,7 +11,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 export async function serve() {
   const s = createServer(async (q, r) => {
     const p = normalize(decodeURIComponent(q.url.split('?')[0])); const f = join(root, p === '/' ? 'index.html' : p);
-    try { const b = await readFile(f); r.setHeader('content-type', types[extname(f)] ?? 'application/octet-stream'); r.end(b); } catch { r.statusCode = 404; r.end(); }
+    try { const b = await readFile(f); r.setHeader('content-type', types[extname(f)] ?? 'application/octet-stream'); /* Real hosts squeeze text. */ if (/js|css|html/.test(extname(f))) { r.setHeader('content-encoding', 'gzip'); r.end(gzipSync(b)); } else r.end(b); } catch { r.statusCode = 404; r.end(); }
   });
   await new Promise((ok) => s.listen(0, ok));
   return { url: `http://localhost:${s.address().port}/`, close: () => s.close() };
