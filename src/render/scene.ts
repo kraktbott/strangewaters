@@ -38,9 +38,12 @@ export class Scene {
   private whip = -9;
   private shake = 0;
   private hookFlash = 0;
+  private fray = 0;
   private gaugeOn = 0;
   private leap = -9;
-  private leapAt = { x: 0, s: 0.3 };
+  private leapAt = { x: 0, s: 0.3, dir: 1 };
+  /** Screen offset of the hook while a leap carries it off, easing back afterwards. */
+  private off: Pt = [0, 0];
   private lastDrip = 0;
   private departing: { sp: Species; t: number; w: number; x: number } | null = null;
   private shadow = { x: 0, s: 0.3, len: 0.1, dark: 0, dx: 1, dy: 0 };
@@ -90,9 +93,10 @@ export class Scene {
       case 'tell': this.ring(0.8); break;
       case 'move': {
         if (e.kind === 'run' || e.kind === 'haul' || e.kind === 'dive') { this.ring(1); this.spray(e.kind === 'haul' ? 26 : 14, e.kind === 'haul' ? 1.1 : 0.8); this.shake = Math.max(this.shake, e.kind === 'haul' ? 0.9 : 0.35); }
-        if (e.kind === 'shake' && s.hooked?.species.id === 'pike') { this.leap = this.time; this.leapAt = { x: s.x, s: depthOf(s.dist) }; this.spray(24, 1.1); this.ring(1); }
+        if (e.kind === 'shake' && s.hooked?.species.id === 'pike') { this.leap = this.time; this.leapAt = { x: s.x, s: depthOf(s.dist), dir: s.fight?.dir ?? 1 }; this.spray(24, 1.1); this.ring(1); }
         break;
       }
+      case 'snatched': this.shake = Math.max(this.shake, 0.75); this.fray = 1; break;
       case 'tug': this.ring(0.6); this.shake = Math.max(this.shake, 0.2); break;
       case 'lost': this.ring(1); this.spray(e.how === 'snapped' ? 16 : 7, 0.8); this.shake = e.how === 'snapped' ? 0.6 : 0; this.bendV = -9; break;
       case 'landing': this.ring(1); this.spray(e.species.size === 'small' ? 14 : 44, e.species.size === 'large' ? 1.7 : 1); break;
@@ -124,7 +128,20 @@ export class Scene {
       const arc = Math.sin(Math.PI * Math.pow(f, 0.8)) * this.R.h * (0.1 + 0.16 * s.castPower);
       const j = ease(f * 3);
       this.bob = [mix(start[0], p[0], j), mix(start[1], p[1], j) - arc];
-    } else this.bob = this.toScreen(s.x, depthOf(s.dist));
+    } else {
+      const p = this.toScreen(s.x, depthOf(s.dist)), l = this.leaping();
+      if (l) this.off = [l.mouth[0] - p[0], l.mouth[1] - p[1]];
+      this.bob = [p[0] + this.off[0], p[1] + this.off[1]];
+    }
+  }
+
+  /** The pike in the air: nose first up, nose first down, with the line still in its mouth. */
+  private leaping() {
+    const s = this.session(), k = (this.time - this.leap) / 0.85;
+    if (k >= 1 || k < 0 || !s.hooked || s.phase !== 'fight') return null;
+    const { x, s: d, dir } = this.leapAt, p = this.toScreen(x, d), w = this.R.w * s.hooked.species.length * (0.24 + d * 0.55);
+    const pitch = mix(-1.0, 0.95, ease(k)), at: Pt = [p[0] + dir * (k * 0.62 - 0.24) * w, p[1] + w * 0.4 - Math.sin(k * Math.PI) * w * 0.86];
+    return { k, w, at, dir, rot: dir * pitch, water: p, mouth: [at[0] + dir * Math.cos(pitch) * w * 0.46, Math.min(p[1], at[1] + Math.sin(pitch) * w * 0.46)] as Pt };
   }
 
   update(dt: number) {
@@ -152,6 +169,8 @@ export class Scene {
     this.aside += ((s.phase === 'reveal' ? 1 : 0) - this.aside) * Math.min(1, dt * 5);
     this.shake = Math.max(0, this.shake - dt * 1.7);
     this.hookFlash = Math.max(0, this.hookFlash - dt * 2.4);
+    this.fray = Math.max(0, this.fray - dt * 1.8);
+    if (!this.leaping()) { const e = f ? Math.exp(-dt * 6) : 0; this.off = [this.off[0] * e, 0]; }
     this.gaugeOn += ((f ? 1 : 0) - this.gaugeOn) * Math.min(1, dt * (f ? 9 : 5));
 
     // Camera leans in on a heavy fish.
@@ -180,6 +199,8 @@ export class Scene {
       const ax = clamp(vx * 9, -1, 1), ay = f.pull > 0.5 ? -0.55 : 0.35, l = Math.hypot(ax, ay) || 1;
       sh.dx += (ax / l - sh.dx) * Math.min(1, dt * 3);
       sh.dy += (ay / l - sh.dy) * Math.min(1, dt * 3);
+      // One fish: while it is in the air there is nothing underneath.
+      if (this.leaping()) sh.dark = 0;
       if (this.time - this.lastDrip > (f.pull > 0.55 ? 0.28 : 0.7)) { this.lastDrip = this.time; this.ring(0.35 + f.pull * 0.5); if (f.hard) this.spray(4, 0.5); }
     } else if (this.departing) {
       const d = this.departing;
@@ -293,11 +314,11 @@ export class Scene {
     R.draw('heronpost', { ...hopt, flip: false, y: hp[1] + hh * 0.47, h: -hh, alpha: 0.26, swim: t * 1.4, swimAmp: 0.06 });
 
     // The leap.
-    const lt = t - this.leap;
-    if (lt < 0.85 && s.hooked) {
-      const p = this.toScreen(this.leapAt.x, this.leapAt.s), k = lt / 0.85, w = W * s.hooked.species.length * (0.24 + this.leapAt.s * 0.55);
-      R.draw(s.hooked.species.id, { x: p[0] + (k - 0.5) * w * 0.5, y: p[1] - Math.sin(k * Math.PI) * w * 0.55, w, rot: mix(0.95, -0.75, k), swim: t * 22, swimAmp: 0.05, tint, alpha: clamp(Math.min(k, 1 - k) * 9), flip: true });
-      if (k > 0.86 && this.lastDrip < t - 0.1) { this.lastDrip = t; this.spray(20, 1, p); this.ring(1); }
+    const air = this.leaping();
+    if (air) {
+      const { k, w, at, dir, rot, water } = air;
+      R.above(water[1], () => R.draw(s.hooked!.species.id, { x: at[0], y: at[1], w, rot, swim: t * 22, swimAmp: 0.05, tint, flip: dir > 0 }));
+      if (k > 0.8 && this.lastDrip < t - 0.12) { this.lastDrip = t; this.spray(20, 1, [air.mouth[0], water[1]]); this.ring(1); }
     }
 
     this.drawRings();
@@ -308,7 +329,7 @@ export class Scene {
       const roomUp = (sh.s * (H - R.horizon) * 0.8) / Math.max(0.05, Math.abs((sh.dy * flat) / dl));
       const w = Math.min(roomUp, sh.len * W * (1.3 + 0.8 * clamp((sh.len - 0.16) / 0.3))), grip = s.phase === 'fight' ? w * 0.43 : 0;
       // The hook is in its mouth, so the body trails out from the line.
-      const p: Pt = [W / 2 + sh.x * W - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
+      const p: Pt = [W / 2 + sh.x * W + this.off[0] - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
       const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
       R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
     }
@@ -322,7 +343,7 @@ export class Scene {
     this.tip = rod.pts[rod.pts.length - 1]!;
     if (s.phase === 'ready' || s.phase === 'landing') this.bob = s.phase === 'ready' ? [this.tip[0] + Math.sin(t * 1.7) * 3, this.tip[1] + H * 0.075] : this.bob;
     this.updateBobIfOut();
-    const bz = s.phase === 'ready' ? 0.62 : s.phase === 'air' ? mix(0.62, 0.32 + bs, s.flight) : 0.32 + bs;
+    const bz = s.phase === 'ready' ? 0.62 : s.phase === 'air' ? mix(0.62, 0.46 + bs * 0.85, s.flight) : 0.46 + bs * 0.85;
     const bw = W * 0.052 * bz, bh = bw * R.ratio('bobber');
     const showLine = s.phase !== 'landing' && s.phase !== 'reveal' && s.phase !== 'lost';
     if (showLine && s.phase !== 'fight') {
@@ -409,8 +430,10 @@ export class Scene {
     const R = this.R, s = this.session(), f = s.fight, W = R.w, on = this.gaugeOn;
     if (!f) return;
     const [lo, hi] = f.spec.band, max = 1.1;
-    const cx = W / 2, cy = R.h * 0.855, r = Math.min(W * 0.27, R.h * 0.15);
-    const a0 = Math.PI * 1.14, a1 = Math.PI * 1.86;
+    const cx = W / 2, cy = R.h * 0.855, r = Math.min(W * 0.235, R.h * 0.14);
+    const a0 = Math.PI * 1.16, a1 = Math.PI * 1.84;
+    // The red end swells just before it pulls, for anyone watching only the needle.
+    const warn = f.tell ? 0.6 + 0.4 * Math.sin(this.time * 22) : 0;
     const at = (v: number, rr: number): Pt => { const a = mix(a0, a1, clamp(v / max)); return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]; };
     const arc = (v0: number, v1: number, rr: number) => { const pts: Pt[] = []; for (let i = 0; i <= 22; i++) pts.push(at(mix(v0, v1, i / 22), rr)); return pts; };
     const hot = ease((f.tension - hi + 0.1) / 0.16), cold = ease((lo + 0.06 - f.tension) / 0.12);
@@ -420,9 +443,9 @@ export class Scene {
     R.strip(arc(0, max, r), () => 25, [0.04, 0.08, 0.09], () => 0.5 * on);
     R.strip(arc(0, lo - 0.012, r), () => 7, [0.55, 0.68, 0.72], () => (0.55 + cold * 0.45) * on);
     R.strip(arc(lo + 0.012, hi - 0.012, r), () => 13, CREAM, () => (0.88 - hot * 0.35) * on);
-    R.strip(arc(hi + 0.012, max, r), () => (7 + hot * 5), RED, () => (0.7 + hot * 0.3) * on);
+    R.strip(arc(hi + 0.012, max, r), () => 7 + Math.max(hot * 5, warn * 8), RED, () => (0.7 + Math.max(hot, warn) * 0.3) * on);
     // Frayed line eats into the safe band from the right.
-    if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13, mix3(RED, [0.45, 0.1, 0.08], 0.3), () => 0.85 * on);
+    if (f.strain > 0.02) R.strip(arc(hi - 0.012 - (hi - lo) * 0.96 * f.strain, hi - 0.012, r), () => 13, mix3(mix3(RED, [0.45, 0.1, 0.08], 0.3), [1, 0.95, 0.85], this.fray * 0.8), () => 0.85 * on);
     const jx = hot > 0.4 && !this.reducedMotion ? Math.sin(this.time * 80) * 1.6 * hot : 0;
     const p = at(f.tension, r), q = at(f.tension, r - 19), o = at(f.tension, r + 16), c = hot > 0.5 ? [1, 0.55, 0.4] as RGB : [1, 1, 0.97] as RGB;
     R.glow(p[0] + jx, p[1], 30, c, 0.5 * on);

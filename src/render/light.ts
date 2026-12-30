@@ -60,3 +60,10 @@ export function lightAt(t: number): Light {
 }
 
 export const hourTime: Record<HourName, number> = { golden: 0.05, dusk: 0.33, night: 0.6, dawn: 0.82, day: 0.92 };
+
+/** Relative luminance of the sky where words sit, 0..1. Decides pale or dark lettering. */
+export function skyBrightness(l: Light): number {
+  const lin = (v: number) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = l.skyMid.map((v, i) => lin((v + l.skyLow[i]!) / 2)) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

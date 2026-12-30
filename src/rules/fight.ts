@@ -41,8 +41,12 @@ export class Fight {
   private wobble = 0;
   private tugLeft = 0;
   private held = false;
+  /** Counts down from the start of a hard move to the moment it is judged. */
+  private judge = 0;
+  /** How the last hard move was answered. Cleared by whoever reads it. */
+  answer: 'snatched' | 'gave' | null = null;
 
-  constructor(readonly spec: FightSpec, private rng: Rng, x = 0, readonly heft = 1) {
+  constructor(readonly spec: FightSpec, private rng: Rng, x = 0, readonly heft = 1, private mercy = 1) {
     this.x = x;
     this.dir = rng() < 0.5 ? 1 : -1;
     this.queue = [...spec.opening];
@@ -98,6 +102,7 @@ export class Fight {
       this.left = this.duration(this.move);
       if (this.rng() < 0.55) this.dir = this.dir === 1 ? -1 : 1;
       began = this.move.kind;
+      if (this.hard) this.judge = F.grace;
     }
 
     this.wobble += dt * (this.move.kind === 'flutter' ? 26 : this.move.kind === 'shake' ? 34 : 5);
@@ -115,6 +120,17 @@ export class Fight {
     const tau = target > this.tension ? F.riseTau : F.fallTau;
     this.tension += (target - this.tension) * (1 - Math.exp(-dt / tau));
 
+    // The moment of truth: still reeling when it surges, or already giving line?
+    if (this.judge > 0 && (this.judge -= dt) <= 0) {
+      if (holding) {
+        this.answer = 'snatched';
+        this.strain += this.spec.snatch * this.mercy;
+        this.tension = Math.min(1, this.tension + 0.2);
+      } else {
+        this.answer = 'gave';
+        this.stamina = Math.max(0, this.stamina - F.gaveTires);
+      }
+    }
     // Snatching at the reel while the fish is hauling jerks the line.
     if (holding && !this.held && this.hard) this.tension = Math.min(1, this.tension + F.jerk);
     this.held = holding;
@@ -135,7 +151,7 @@ export class Fight {
     this.line = Math.min(F.maxLine, this.line);
 
     if (this.tension > hi) {
-      this.strain += (dt / F.snapTime) * Math.min(1.4, F.overBase + (this.tension - hi) / (1 - hi));
+      this.strain += this.mercy * (dt / F.snapTime) * Math.min(1.4, F.overBase + (this.tension - hi) / (1 - hi));
     } else this.strain = Math.max(0, this.strain - dt * F.strainRecover);
     if (this.tension < lo) this.slack += dt / this.spec.slackTime;
     else this.slack = Math.max(0, this.slack - dt * F.slackRecover);

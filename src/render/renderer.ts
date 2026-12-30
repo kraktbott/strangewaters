@@ -293,5 +293,16 @@ export class Renderer {
     this.vn = 0;
   }
   /** 1 moves with the camera, 0 stays put. */
+  /** Draws only what is above a height in the picture: things half out of the water. */
+  above(y: number, draw: () => void) {
+    const gl = this.gl, v = this.view;
+    this.flush();
+    const cut = (0.5 + (y / this.h - 0.5) * v.zoom - v.y) * this.canvas.height;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, Math.max(0, Math.round(this.canvas.height - cut)), this.canvas.width, this.canvas.height);
+    draw();
+    this.flush();
+    gl.disable(gl.SCISSOR_TEST);
+  }
   batchPar = 1;
 }

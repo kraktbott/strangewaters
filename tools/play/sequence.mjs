@@ -6,7 +6,7 @@ await page.evaluate(() => sw.rest); await page.evaluate((h) => { sw.manual(true)
 const fish = { land: 'lantern', sexton: 'sexton', leap: 'pike', letgo: 'bream' }[what];
 await page.evaluate(([what, fish]) => {
   const s = sw.session; s.force = fish; sw.step(1, 30, false);
-  const auto = () => { s.holding = !s.fight.tell && s.fight.tension < s.fight.spec.band[1] - 0.08; };
+  const auto = () => { s.holding = !s.fight.tell && !s.fight.hard && s.fight.tension < s.fight.spec.band[1] - 0.08; };
   if (what === 'cast') { sw.input.aiming = true; sw.input.load = 0.6; sw.step(0.3, 60, false); sw.input.aiming = false; s.cast(0.7, 0.1); return; }
   s.cast(0.8, 0); while (s.phase !== 'bite') sw.step(0.05, 30, false); if (what === 'bite') return; s.press();
   if (what === 'leap') { let k = ''; for (let i = 0; i < 9000 && k !== 'shake'; i++) { auto(); sw.step(1 / 30, 30, false); k = s.fight?.move.kind; } return; }

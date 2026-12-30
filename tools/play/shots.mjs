@@ -20,8 +20,8 @@ for (const [id, h] of Object.entries(fish)) {
   if (want && !want.some((w) => [`fight-${id}`, `reveal-${id}`, `bite-${id}`].some((n) => n.startsWith(w) || w.startsWith(n)))) continue;
   await reset();
   await go(([id, h]) => { sw.hour(h); const s = sw.session; s.force = id; s.cast(0.75, 0.05); while (s.phase !== 'bite') sw.step(0.1, 30, false); sw.step(0.25, 30, false); }, [id, h]); await page.waitForTimeout(120); await shot(`bite-${id}`);
-  await go(() => { const s = sw.session; s.press(); let n = 0; while (s.phase === 'fight' && s.fight.line > (window.LINE ?? 0.55) && n++ < 900) { s.holding = !s.fight.tell && s.fight.tension < s.fight.spec.band[1] - 0.08; sw.step(0.05, 30, false); } }); await shot(`fight-${id}`);
-  await go(() => { const s = sw.session; let n = 0; while (s.phase === 'fight' && n++ < 3000) { s.holding = !s.fight.tell && s.fight.tension < s.fight.spec.band[1] - 0.08; sw.step(0.05, 30, false); } s.holding = false; }); await go(() => sw.step(0.7, 30, false)); await shot(`land-${id}`);
+  await go(() => { const s = sw.session; s.press(); let n = 0; while (s.phase === 'fight' && s.fight.line > (window.LINE ?? 0.55) && n++ < 900) { s.holding = !s.fight.tell && !s.fight.hard && s.fight.tension < s.fight.spec.band[1] - 0.08; sw.step(0.05, 30, false); } }); await shot(`fight-${id}`);
+  await go(() => { const s = sw.session; let n = 0; while (s.phase === 'fight' && n++ < 3000) { s.holding = !s.fight.tell && !s.fight.hard && s.fight.tension < s.fight.spec.band[1] - 0.08; sw.step(0.05, 30, false); } s.holding = false; }); await go(() => sw.step(0.7, 30, false)); await shot(`land-${id}`);
   await go(() => sw.step(0.55, 30, false)); await shot(`reveal-${id}-0`);
   await go((id) => sw.step(id === 'sexton' ? 1.7 : 0.6, 30, false), id); await shot(`reveal-${id}-1`);
   await go(() => sw.step(sw.session.caught.species.revealTime + 0.4, 30, false)); await page.waitForTimeout(900); await shot(`reveal-${id}-2`);

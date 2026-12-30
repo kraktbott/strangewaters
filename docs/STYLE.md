@@ -23,6 +23,7 @@ Set per hour in `src/render/light.ts`. Sprites are painted in neutral daylight a
 | Day | pale aqua | clear green | ordinary |
 
 - Accents: float red `#d8432e`, lamp `#ffc266`, cream text `#fbf1d8`, weight and records `#ffdf9e`.
+- Words over a pale sky (golden, dawn, day) are dark `#1d2b29` with a soft light halo; over a dark sky they are cream. Decided by measured sky brightness.
 - Red means the line is about to go. Do not use it for anything else on the water.
 - The lamp is the only warm light at night. Any other warm light is a clue or a warning.
 

@@ -1,7 +1,7 @@
 import { TUNING } from '../config/tuning';
 import type { MoveKind, Species } from '../config/fish';
 import { castAirTime, castDistance } from '../rules/cast';
-import { rollFish, type Hooked } from '../rules/catch';
+import { fightFor, rollFish, type Hooked } from '../rules/catch';
 import { Fight } from '../rules/fight';
 import { between, type Rng } from '../rules/rng';
 
@@ -19,6 +19,8 @@ export type GameEvent =
   | { type: 'tell'; kind: MoveKind }
   | { type: 'move'; kind: MoveKind }
   | { type: 'tug' }
+  | { type: 'snatched' }
+  | { type: 'gave' }
   | { type: 'lost'; species: Species; how: 'snapped' | 'slipped' }
   | { type: 'landing'; species: Species }
   | { type: 'reveal'; fish: Caught }
@@ -64,6 +66,8 @@ export class Session {
   quietOn = false;
   casts = 0;
   landed = 0;
+  /** Big or medium fish fought so far, on this phone. The first few are gentler on the line. */
+  battles = 0;
   /** Set by tests and the art tools only. */
   force: string | undefined;
 
@@ -79,7 +83,9 @@ export class Session {
   private wasTugging = false;
   /** Fish get used to a fidgety line: only the first early tap of a cast scares one off. */
   private spooked = false;
-  private notesSeen: Record<string, number> = {};
+  private notesLeft: Record<string, string[]> = {};
+  private recent: string[] = [];
+  private recalling = false;
 
   constructor(private rng: Rng, readonly bests: Bests = {}, private darkness: () => number = () => 0.5) {
     this.quietAt = TUNING.quiet.firstAfter;
@@ -107,7 +113,7 @@ export class Session {
     this.x = Math.max(-0.3, Math.min(0.3, aimX));
     this.airTime = castAirTime(power);
     this.casts++;
-    this.spooked = false;
+    this.spooked = this.recalling = false;
     this.hooked = null;
     this.holding = false;
     this.go('air');
@@ -144,6 +150,11 @@ export class Session {
     }
   }
 
+  /** Brings a cast back in without having to hold. */
+  recall() {
+    if (this.phase === 'wait') this.recalling = true;
+  }
+
   release() {
     this.holding = false;
   }
@@ -166,7 +177,8 @@ export class Session {
   }
 
   private chooseFish() {
-    this.hooked = rollFish({ dist: this.dist, dark: this.darkness(), quiet: this.quiet }, this.rng, this.force);
+    this.hooked = rollFish({ dist: this.dist, dark: this.darkness(), quiet: this.quiet, recent: this.recent }, this.rng, this.force);
+    this.recent = [...this.recent.slice(-3), this.hooked.species.id];
     const n = this.hooked.species.nibble;
     const r = this.rng();
     this.nibblesLeft = n === 'none' ? 0 : n === 'lean' ? 1 : n === 'taps' ? 2 : 1 + Math.floor(r * 3);
@@ -194,7 +206,9 @@ export class Session {
   private startFight() {
     const h = this.hooked!;
     const heft = 0.94 + 0.1 * Math.min(1.4, h.kg / h.species.weight.typical / 1.4);
-    this.fight = new Fight(h.species.fight, this.rng, this.x, heft);
+    const spec = fightFor(h.species, h.kg), M = TUNING.fight.mercy;
+    this.fight = new Fight(spec, this.rng, this.x, heft, spec.snatch > 0 && this.battles < M.fights ? M.strain : 1);
+    if (spec.snatch > 0) this.battles++;
     this.wasTelling = this.wasTugging = false;
     this.go('fight');
     this.emit({ type: 'hook', species: h.species });
@@ -220,9 +234,10 @@ export class Session {
     const h = this.hooked!;
     const id = h.species.id;
     const prev = this.bests[id];
-    const seen = this.notesSeen[id] ?? 0;
-    this.notesSeen[id] = seen + 1;
-    this.caught = { ...h, first: prev === undefined, best: prev !== undefined && h.kg > prev, note: h.species.notes[seen % h.species.notes.length]! };
+    // Every note once, in no fixed order, before any comes round again.
+    const left = this.notesLeft[id]?.length ? this.notesLeft[id]! : (this.notesLeft[id] = [...h.species.notes]);
+    const note = left.splice(Math.floor(this.rng() * left.length), 1)[0]!;
+    this.caught = { ...h, first: prev === undefined, best: prev !== undefined && h.kg > prev, note };
     this.bests[id] = Math.max(prev ?? 0, h.kg);
     this.landed++;
     this.go('reveal');
@@ -261,8 +276,8 @@ export class Session {
 
       case 'wait': {
         if (!this.holding) this.held = 0;
-        if (this.holding && this.holdTime(dt) > TUNING.wait.holdToRetrieve) {
-          this.dist -= TUNING.wait.retrieveSpeed * dt;
+        if (this.recalling || (this.holding && this.holdTime(dt) > TUNING.wait.holdToRetrieve)) {
+          this.dist -= TUNING.wait.retrieveSpeed * (this.recalling ? 2 : 1) * dt;
           this.x *= 1 - dt * 1.2;
           this.nextNibble = Math.max(this.nextNibble, this.t + 1.5);
           this.hooked = null;
@@ -301,6 +316,8 @@ export class Session {
         this.wasTelling = f.tell !== null;
         if (f.tugging && !this.wasTugging) this.emit({ type: 'tug' });
         this.wasTugging = f.tugging;
+        if (f.answer) this.emit({ type: f.answer });
+        f.answer = null;
         this.x = f.x;
         const near = TUNING.fight.nearDist;
         this.dist = near + (Math.max(this.castDist, near + 1) - near) * Math.max(0, f.line);

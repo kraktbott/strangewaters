@@ -3,7 +3,7 @@ import { TUNING } from './config/tuning';
 import { SPECIES } from './config/fish';
 import { Input } from './game/input';
 import { Session } from './game/session';
-import { hourTime, lightAt, type HourName } from './render/light';
+import { hourTime, lightAt, skyBrightness, type HourName } from './render/light';
 import { Renderer } from './render/renderer';
 import { Scene } from './render/scene';
 import { makeRng } from './rules/rng';
@@ -17,6 +17,7 @@ const debug = params.has('debug');
 
 const canvas = document.getElementById('lake') as HTMLCanvasElement;
 const stage = document.getElementById('stage')!;
+const ui = document.getElementById('ui')!;
 const waiting = document.getElementById('wait')!;
 
 async function picture(name: string): Promise<ImageBitmap | HTMLImageElement> {
@@ -30,6 +31,7 @@ async function start() {
   const R = new Renderer(canvas);
   const seed = debug && params.has('seed') ? Number(params.get('seed')) : crypto.getRandomValues(new Uint32Array(1))[0]!;
   const session = new Session(makeRng(seed), memory.bests, () => lightAt(hour).dark);
+  session.battles = memory.learned.fought ?? 0;
   let hour: number = TUNING.light.startAt;
   let hourLocked = false;
   const sound = new Sound(memory.muted);
@@ -79,12 +81,14 @@ async function start() {
       hud.on(e);
       sound.on(e, session);
       buzz(e.type);
+      if (e.type === 'hook') memory.learned.fought = session.battles;
       if (e.type === 'reveal') memory.save();
     }
     if (!hourLocked) hour += dt / TUNING.light.cycleSeconds;
   };
   const draw = (dt: number) => {
     R.light = lightAt(hour);
+    ui.classList.toggle('pale', skyBrightness(R.light) > 0.4);
     scene.update(dt);
     scene.render(dt);
     hud.update(dt);
@@ -140,7 +144,7 @@ async function start() {
 }
 
 function buzz(type: string) {
-  const p = type === 'bite' ? [35, 40, 60] : type === 'hook' ? 25 : type === 'tell' ? 30 : type === 'lost' ? 90 : 0;
+  const p = type === 'bite' ? [35, 40, 60] : type === 'hook' ? 25 : type === 'tell' ? 30 : type === 'snatched' ? 70 : type === 'lost' ? 90 : 0;
   if (p && 'vibrate' in navigator) {
     try { navigator.vibrate(p); } catch { /* not allowed here */ }
   }

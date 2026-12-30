@@ -13,6 +13,7 @@ export class Hud {
   private learned: Record<string, number>;
   private now = 0;
   private lastPhase = '';
+  private offerBack = Infinity;
 
   constructor(private session: () => Session, private input: Input, private memory: { learned: Record<string, number>; save(): void }) {
     this.learned = memory.learned;
@@ -56,21 +57,29 @@ export class Hud {
         this.say(this.knows('hook', 3) ? '' : 'Too soon. Let it go right under', 'quiet', 2.6);
         break;
       case 'bite':
-        this.say(this.knows('hook', 6) ? '' : 'Tap!', 'now');
+        this.say(this.knows('hook', 2) ? '' : 'Tap!', 'now');
         break;
       case 'missed':
         this.say(this.session().lostText, 'quiet', 3.4);
+        this.offerBack = this.now + 3.8;
         break;
       case 'hook':
         this.learn('hook');
+        this.offerBack = Infinity;
         this.say(this.knows('land', 3) ? '' : 'Hold to reel', '', 2.5);
         break;
       case 'lost':
-        this.say(this.session().lostText, '', 5);
+        this.say(this.session().lostText + (this.knows('battle', 2) || !this.big() ? '' : e.how === 'snapped' ? '\n(Let go before it pulls.)' : '\n(Reel whenever it rests.)'), 'quiet', 5);
+        break;
+      case 'snatched':
+        if (!this.knows('battle', 3)) this.say('Too late. Let go sooner', 'quiet', 1.8);
+        break;
+      case 'retrieved':
+        this.learn('back');
         break;
       case 'landing':
         this.learn('land');
-        if (e.species.size !== 'small') this.learn('battle');
+        if (this.big()) this.learn('battle');
         this.say('');
         break;
       case 'letgo':
@@ -80,20 +89,29 @@ export class Hud {
     }
   }
 
+  /** A fish that has to be given line. */
+  private big() {
+    return (this.session().fight?.spec.snatch ?? 0) > 0;
+  }
+
   update(dt: number) {
     this.now += dt;
     const s = this.session();
     if (s.phase === 'ready') {
       if (this.lastPhase !== 'ready' && this.lastPhase !== '' && this.shown.startsWith(s.lostText) && s.lostText) this.clearAt = Math.min(this.clearAt, this.now + 0.2);
-      if (this.now - 0 > 1.2 && !this.knows('cast', 2) && !this.input.aiming) this.say('Flick up to cast');
+      if (s.t > 1.2 && !this.knows('cast', 2) && !this.input.aiming) this.say('Flick up to cast');
       else if (performance.now() / 1000 - this.input.weakAt < 2) this.say('Flick up to cast', '', 0.5);
     }
     if (s.phase === 'fight' && s.fight && !this.knows('battle', 4)) {
       const f = s.fight, [lo, hi] = f.spec.band;
-      if (s.hooked!.species.size !== 'small') {
+      if (this.big()) {
         if ((f.tension > hi || (f.tell && !this.knows('battle', 2))) && s.holding) this.say('Let go!', 'now', 0.5);
-        else if (f.tension < lo + 0.03 && !s.holding && f.time > 0.5) this.say('Reel', 'now', 0.5);
+        else if (!f.hard && !f.tell && f.tension < lo + 0.1 && !s.holding && f.time > 0.5) this.say('Reel', 'now', 0.5);
       } else if (!s.holding && f.time > 0.7) this.say('Hold to reel', '', 0.6);
+    }
+    if (s.phase === 'wait' && this.now > this.offerBack) {
+      this.offerBack = Infinity;
+      if (!this.knows('back', 1)) this.say('Wait, or swipe down to reel in', 'quiet', 3);
     }
     if (s.phase === 'reveal') {
       const c = s.caught!, wait = c.species.revealTime;

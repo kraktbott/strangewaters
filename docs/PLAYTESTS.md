@@ -30,8 +30,25 @@ Scripted players and screenshots unless noted. No person has tested on a real ph
 | Moon was smeared flat | Keeps its shape, with a brushed rim |
 | Giant's shadow reached up over the far trees | Length limited by the water available |
 
-## Numbers after round 3
-- Castable in 2.1 s on good 4G and 4.4 s on poor 4G with a slowed processor. 462 KB before the first cast.
-- Code per frame: under 1 ms typical at quarter speed. Drawing speed on a real phone is unmeasured.
-- Ten minutes, 200 simulated visits: about 30 casts, first big fish after about a minute, one to three giants met.
-- The giant is landed by 17% of clumsy players, 67% of first-timers, 98% of regulars. Median fight 36 s.
+## Round 4: fresh eyes
+A separate reviewer played the build knowing only the brief. Verdict: relaxing, yes; raises your pulse, not yet.
+
+| Found | Changed |
+|---|---|
+| **Serious.** Fights could be won by tapping blindly, or by slowly watching the needle and ignoring the fish | Reeling as a big pull lands now frays the line badly; giving line at that moment tires the fish. Needle-only play lands the giant 1% of the time |
+| **Serious.** The leaping fish flew tail first, over a second copy of itself, with the line tied to the splash | Rebuilt: one fish, nose first both ways, cut cleanly at the waterline, line in its mouth |
+| Cream words unreadable on the golden sky | Dark lettering whenever the sky is pale |
+| First big fish snapped the line in under two seconds, and did not say why | It rests before its first run, line frays half as fast in the first two big fights, and a loss says what to do |
+| No medium fight by day; small fish all alike | Heavy bream fight for about 5 seconds and must be given line; small fights scale with weight; common fish seldom repeat; twice the descriptions, shuffled |
+| No way to take a cast back without knowing the trick | A swipe reels it in, offered after a missed bite |
+| "Tap!" pulled the eye off the bobber for five bites; bobber tiny far out | Two bites only; bobber a third larger at range |
+| Rod, hint and card overlapped after a catch; title under the mute button in landscape; a clue contradicted the game; gauge touched the lantern | Fixed |
+| Our own capture showed the hint saying "Reel" during a pull | Never during a pull or its warning |
+
+Our simulated players were part of the problem: none of them could notice a warning, so none showed that warnings did not matter. Each now has a chance of noticing, and one watches only the needle.
+
+## Numbers after round 4
+- Castable in 2.1 s on good 4G and 4.4 s on poor 4G with a slowed processor (measured in round 3; the build has grown by 4 KB since).
+- Drawing speed on a real phone is unmeasured.
+- Ten minutes, 200 simulated visits: about 28 casts, first big fish after about 50 seconds. Players who only ever cast short met no large fish in 27% of visits.
+- The giant is landed by 1% watching only the needle, 12% tapping blindly, 32% clumsy, 72% first-timers, 97% regulars. Median fight 35 s. First two big fights are easier than this.

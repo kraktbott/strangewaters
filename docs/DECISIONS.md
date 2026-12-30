@@ -18,13 +18,15 @@ Newest last. Reasons in a line or two.
 
 ## The catch: feel
 11. **Frayed line barely recovers** within a fight. Long fights gain stakes without a timer.
-12. **Every hard move is announced for half a second** by rod, gauge and creak. Losing should feel like a mistake.
+12. **Every hard move is announced for 0.7 seconds** by rod, gauge and creak, and then judged: still reeling frays the line, having let go tires the fish. Without the judgement, warnings could be ignored. Losing should feel like a mistake.
 13. **The reel keeps its spin through short releases.** The first version reset it, which punished good technique and let a messy pike fight run to 98 seconds.
-    Grabbing the reel *during* a hard move jerks the line. Without this, mindless tapping landed the giant 95% of the time, more than a careful first-timer; now 17%.
+    Grabbing the reel *during* a hard move jerks the line. Without this, mindless tapping landed the giant 95% of the time, more than a careful first-timer; now about 12%.
 14. **Only the first early tap of a cast scares a fish.** Otherwise an impatient player would never catch anything.
 15. **Holding while waiting brings the line back in,** so a bad cast is never a trap.
 16. **Losing says something about the fish and costs nothing.** No fail screen.
 17. **The fight ends 6.6 m out,** so the thumb and the arc never cover the fish at the climax.
+
+    Test change logged: simulated players now have a realistic chance of noticing warnings (`heeds`). Before, "first-timer" ignored them all, which hid the flaw. No threshold was loosened.
 
 ## Milestone 1 only
 18. **One evening passes in 26 minutes,** so a ten-minute visit sees the light change. The real five-hour day arrives with Milestone 2.

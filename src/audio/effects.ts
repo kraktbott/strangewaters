@@ -96,6 +96,12 @@ export class Effects {
     this.creak(at, 1);
     bubble(this.ctx, this.bus, at + 0.05, 210, 0.2, 0.22, 0.5);
   }
+  /** Reeling into a surge: a dry tearing of line, high and short. */
+  fray(at: number) {
+    for (let i = 0; i < 5; i++) this.click(at + i * 0.028, 0.16 - i * 0.02, 2300 - i * 260);
+    burst(this.ctx, this.bus, this.pink, at, { hz: 1900, to: 700, q: 1.6, attack: 0.003, len: 0.2, gain: 0.3 });
+    this.creak(at + 0.03, 1);
+  }
   private click(at: number, gain: number, f: number) {
     burst(this.ctx, this.bus, this.white, at, { hz: f, q: 5, attack: 0.001, len: 0.014, gain: gain * 1.8 });
   }

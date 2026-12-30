@@ -31,7 +31,11 @@ export const TUNING = {
     slackRecover: 1.6, // per second
     spinUp: 0.25,
     spinDown: 0.35, // slow enough that easing off for a moment costs nothing
-    tell: 0.5, // warning before each hard move
+    tell: 0.7, // warning before each hard move
+    grace: 0.14, // seconds into a hard move before it matters whether you let go
+    gaveTires: 0.05, // stamina a fish loses when you give line at the right moment
+    /** Line strain in a player's first big fights, while they learn. */
+    mercy: { fights: 2, strain: 0.5 },
     maxLine: 1.12,
     lastStandAt: 0.2,
     jerk: 0.06, // tension added by grabbing the reel during a hard move

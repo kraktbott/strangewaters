@@ -85,6 +85,7 @@ export function react(fx: Effects, e: GameEvent, s: Session, at: number) {
     case 'bite': fx.bite(at, x, e.species); break;
     case 'hook': fx.hook(at, e.species); break;
     case 'tell': fx.tell(at); break;
+    case 'snatched': fx.fray(at); break;
     case 'move': if (e.kind === 'run' || e.kind === 'dive' || e.kind === 'haul' || e.kind === 'shake') fx.surge(at, e.kind === 'haul' ? 1 : e.kind === 'dive' ? 0.3 : 0.5); break;
     case 'lost': fx.lost(at, e.how); break;
     case 'landing': fx.landing(at, e.species); break;

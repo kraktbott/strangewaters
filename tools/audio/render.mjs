@@ -12,6 +12,7 @@ const url = `http://localhost:${v.httpServer.address().port}`;
 const b = await chromium.launch(), scenes = {
   golden: { sec: 40, hour: 0.05 }, night: { sec: 60, hour: 0.6 }, dawn: { sec: 30, hour: 0.82 }, quiet: { sec: 24, hour: 0.6, quiet: 1 },
   minnow: { sec: 14, hour: 0.05, fish: 'minnow' }, lantern: { sec: 26, hour: 0.6, fish: 'lantern' }, pike: { sec: 38, hour: 0.82, fish: 'pike' }, sexton: { sec: 62, hour: 0.33, fish: 'sexton' },
+  careless: { sec: 34, hour: 0.33, fish: 'sexton', careless: true },
 };
 await Promise.all(Object.entries(scenes).filter(([n]) => !only.length || only.includes(n)).map(async ([name, sc]) => {
   const p = await b.newPage(); p.on('pageerror', (e) => console.error(name, e)); await p.goto(url + '/blank');
@@ -26,7 +27,7 @@ await Promise.all(Object.entries(scenes).filter(([n]) => !only.length || only.in
         if (sc.fish) {
           if (s.phase === 'ready' && s.clock > 0.6 && s.landed === 0) s.cast(0.8, 0);
           if (s.phase === 'bite' && s.t > 0.35) s.press();
-          if (s.phase === 'fight') s.holding = !s.fight.tell && s.fight.tension < s.fight.spec.band[1] - 0.09;
+          if (s.phase === 'fight') s.holding = (sc.careless || (!s.fight.tell && !s.fight.hard)) && s.fight.tension < s.fight.spec.band[1] - 0.09;
           if (s.phase === 'reveal' && s.t > s.caught.species.revealTime + 1.5) s.press();
         }
         s.update(step / 6);

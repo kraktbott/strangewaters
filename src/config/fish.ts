@@ -23,6 +23,8 @@ export interface FightSpec {
   band: readonly [number, number];
   /** Unannounced tugs per second while it is not doing anything else. */
   tugs: number;
+  /** Line strain from still reeling when a hard move lands, 0..1. */
+  snatch: number;
   opening: readonly Move[];
   loop: readonly Move[];
   /** One last effort when it sees the dock. */
@@ -42,6 +44,8 @@ export interface Species {
   /** Seconds the bobber stays under. */
   hookWindow: number;
   fight: FightSpec;
+  /** A heavy one of its kind, this many times the typical weight, fights differently. */
+  heavy?: { from: number; fight: FightSpec };
   /** Shown under the name on the reveal. */
   notes: readonly string[];
   /** What the lake leaves you when it gets away. */
@@ -66,10 +70,10 @@ export const SPECIES: readonly Species[] = [
     revealTime: 0.9,
     length: 0.2,
     fight: {
-      reelTime: 0.9, stamina: 9, slackTime: 5, runRate: 0, band: [0.2, 0.85], tugs: 0,
+      reelTime: 0.9, stamina: 9, slackTime: 5, runRate: 0, band: [0.2, 0.85], tugs: 0, snatch: 0,
       opening: [], loop: [{ kind: 'flutter', t: [0.4, 0.8], pull: 0.14, side: 0.12 }],
     },
-    notes: ['Mostly eyes.', 'Quick, cold and gone.', 'It was never alone down there.'],
+    notes: ['Mostly eyes.', 'Quick, cold and gone.', 'It was never alone down there.', 'You can nearly see through it.', 'It weighs about as much as a promise.', 'A bright scratch on the dark.', 'It holds very still, hoping you will forget.'],
     lost: { snap: 'A tiny flick, and nothing.', slip: 'The hook comes up clean.', missed: 'The worm is a little shorter.' },
   },
   {
@@ -77,16 +81,24 @@ export const SPECIES: readonly Species[] = [
     name: 'Copper Bream',
     rarity: 'common',
     size: 'small',
-    weight: { typical: 0.45, spread: 0.4, max: 1.6 },
+    weight: { typical: 0.45, spread: 0.55, max: 1.9 },
     nibble: 'slide',
     hookWindow: 1.7,
     revealTime: 1.0,
     length: 0.44,
     fight: {
-      reelTime: 1.9, stamina: 8, slackTime: 4, runRate: 0.05, band: [0.2, 0.85], tugs: 0,
+      reelTime: 1.9, stamina: 8, slackTime: 4, runRate: 0.05, band: [0.2, 0.85], tugs: 0, snatch: 0,
       opening: [], loop: [{ kind: 'circle', t: [0.8, 1.3], pull: 0.3, side: 0.2 }],
     },
-    notes: ['The colour of an old kettle.', 'Turns its flat side to you, out of manners.', 'Warm to the touch, oddly.'],
+    heavy: {
+      from: 1.35,
+      fight: {
+        reelTime: 2.9, stamina: 8, slackTime: 3.2, runRate: 0.08, band: [0.2, 0.84], tugs: 0.2, snatch: 0.12,
+        opening: [rest(0.8, 1.1, 0.34)],
+        loop: [{ kind: 'dive', t: [0.7, 1.1], pull: 0.85, side: 0.16 }, { kind: 'circle', t: [1.1, 1.7], pull: 0.34, side: 0.2 }],
+      },
+    },
+    notes: ['The colour of an old kettle.', 'Turns its flat side to you, out of manners.', 'Warm to the touch, oddly.', 'It smells faintly of rain.', 'One scale is on backwards.', 'It rings, very slightly, if you listen.', 'Broad as a plate, and about as talkative.'],
     lost: { snap: 'One copper scale, stuck to the line.', slip: 'A flat, bright shape turns over and sinks.', missed: 'The bait has been neatly folded in half.' },
   },
   {
@@ -100,11 +112,11 @@ export const SPECIES: readonly Species[] = [
     revealTime: 1.7,
     length: 0.6,
     fight: {
-      reelTime: 4, stamina: 8, slackTime: 2.6, runRate: 0.1, band: [0.2, 0.8], tugs: 0.15,
+      reelTime: 4, stamina: 8, slackTime: 2.6, runRate: 0.1, band: [0.2, 0.8], tugs: 0.15, snatch: 0.17,
       opening: [rest(0.7, 1.1, 0.32)],
       loop: [{ kind: 'dive', t: [1, 1.6], pull: 1, side: 0.05 }, rest(1.1, 1.9, 0.3)],
     },
-    notes: ['A steady light behind the gills. It does not flicker.', 'It keeps looking back at the water.', 'The light stays on for a while after.'],
+    notes: ['A steady light behind the gills. It does not flicker.', 'It keeps looking back at the water.', 'The light stays on for a while after.', 'Your hand shows red through the glow.', 'Smaller lights are waiting under the dock.'],
     lost: { snap: 'A small light goes straight down, and keeps going.', slip: 'Something glowed, then thought better of it.', missed: 'For a second the water under the bobber was lit.' },
   },
   {
@@ -118,8 +130,8 @@ export const SPECIES: readonly Species[] = [
     revealTime: 2.0,
     length: 0.98,
     fight: {
-      reelTime: 6.6, stamina: 17, slackTime: 2.3, runRate: 0.13, band: [0.24, 0.755], tugs: 0.32,
-      opening: [{ kind: 'run', t: [1.6, 2.2], pull: 0.85, side: 0.16 }],
+      reelTime: 6.6, stamina: 17, slackTime: 2.3, runRate: 0.13, band: [0.24, 0.755], tugs: 0.32, snatch: 0.4,
+      opening: [rest(1, 1.4, 0.34), { kind: 'run', t: [1.6, 2.2], pull: 0.85, side: 0.16 }],
       loop: [
         rest(1.5, 2.4, 0.3),
         { kind: 'run', t: [1.3, 2.2], pull: 0.9, side: 0.2 },
@@ -129,8 +141,8 @@ export const SPECIES: readonly Species[] = [
       ],
       last: [{ kind: 'run', t: [1.5, 2], pull: 0.88, side: 0.14 }],
     },
-    notes: ['Shaped like a thing that waits.', 'Old hooks in its jaw. None of them yours.', 'It watched you the whole way in.'],
-    lost: { snap: 'The end of the line is cut, not torn.', slip: 'A long shape hangs there a moment, then is not there.', missed: 'The bait is gone. So is the hook’s shine.' },
+    notes: ['Shaped like a thing that waits.', 'Old hooks in its jaw. None of them yours.', 'It watched you the whole way in.', 'Its shadow is slower than it is.', 'All that length, and not one sound.'],
+    lost: { snap: 'The end of the line is cut, not torn.', slip: 'A long shape hangs there a moment, then is not there.', missed: 'Something took the shine off the hook.' },
   },
   {
     id: 'sexton',
@@ -143,7 +155,7 @@ export const SPECIES: readonly Species[] = [
     revealTime: 4.8,
     length: 1.95,
     fight: {
-      reelTime: 9.4, stamina: 24, slackTime: 2.6, runRate: 0.09, band: [0.27, 0.76], tugs: 0.3,
+      reelTime: 9.4, stamina: 24, slackTime: 2.6, runRate: 0.09, band: [0.27, 0.76], tugs: 0.3, snatch: 0.47,
       opening: [{ kind: 'still', t: [2.6, 3.4], pull: 0.48 }, { kind: 'haul', t: [2.2, 2.8], pull: 1, side: 0.12 }],
       loop: [
         rest(1.8, 2.6, 0.36),
@@ -158,7 +170,7 @@ export const SPECIES: readonly Species[] = [
     lost: {
       snap: 'A scale the size of your palm floats up. Catfish do not have scales.',
       slip: 'The line goes light. Far below, something settles back into place.',
-      missed: 'The hook has been bent straight, gently.',
+      missed: 'The bobber comes back up slowly, as if set down.',
     },
   },
 ];

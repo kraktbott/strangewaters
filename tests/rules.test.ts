@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { SPECIES, speciesById } from '../src/config/fish';
 import { TUNING } from '../src/config/tuning';
 import { castDistance, castPower } from '../src/rules/cast';
-import { biteWeight, formatWeight, rollFish, rollWeight } from '../src/rules/catch';
+import { biteWeight, fightFor, formatWeight, rollFish, rollWeight } from '../src/rules/catch';
 import { Fight } from '../src/rules/fight';
 import { makeRng } from '../src/rules/rng';
 import { PERSONAS, survey } from './players';
@@ -50,6 +50,16 @@ describe('what bites', () => {
     const a = makeRng(9), b = makeRng(9);
     for (let i = 0; i < 50; i++) expect(rollFish(always, a)).toEqual(rollFish(always, b));
   });
+  test('common fish rarely come in long runs', () => {
+    const r = makeRng(5), recent: string[] = [];
+    let runs = 0;
+    for (let i = 0; i < 4000; i++) {
+      recent.push(rollFish({ dist: 9, dark: 0, quiet: 0, recent }, r).species.id);
+      const last = recent.slice(-4);
+      if (last.length === 4 && last.every((x) => x === last[0])) runs++;
+    }
+    expect(runs / 4000).toBeLessThan(0.04);
+  });
   test('weights read naturally', () => {
     expect(formatWeight(0.0004)).toBe('1 g');
     expect(formatWeight(0.45)).toBe('450 g');
@@ -77,6 +87,16 @@ describe('the fight', () => {
     expect(survey(s, by('first-timer')).rate).toBeLessThan(survey(s, by('expert')).rate);
     expect(survey(s, by('first-timer')).rate).toBeGreaterThan(0.4);
     expect(survey(s, by('expert')).rate).toBeGreaterThan(0.95);
+  });
+  test('watching only the needle is not enough for big fish', () => {
+    for (const id of ['pike', 'sexton']) expect(survey(speciesById(id), by('needle only')).rate).toBeLessThan(0.15);
+  });
+  test('heavy fish of a small kind put up a real, fair fight', () => {
+    const b = speciesById('bream'), kg = b.weight.typical * b.heavy!.from;
+    const heavy = { ...b, fight: fightFor(b, kg) };
+    expect(heavy.fight).toBe(b.heavy!.fight);
+    inside(survey(heavy, by('regular')).p50, 4, 10);
+    expect(survey(heavy, by('clumsy')).rate).toBeGreaterThan(0.85);
   });
   test('mindless tapping is no answer to a giant', () => {
     const s = speciesById('sexton');

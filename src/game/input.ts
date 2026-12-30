@@ -74,7 +74,12 @@ export class Input {
     this.id = null;
     // Android fires vertical swipes as cancels near the screen edge; treat them as releases.
     const s = this.session();
-    if (!this.aiming) return s.release();
+    if (!this.aiming) {
+      s.release();
+      // A swipe, either way, brings the line back in.
+      if (e.type === 'pointerup' && Math.abs(e.clientY - this.y0) > this.el.clientHeight * 0.07) s.recall();
+      return;
+    }
     this.aiming = false;
     if (s.phase !== 'ready') return;
     const h = this.el.clientHeight, end = this.trail[this.trail.length - 1]!;

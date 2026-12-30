@@ -63,6 +63,27 @@ describe('a visit to the dock', () => {
     expect(s.phase).toBe('ready');
     expect(seen.some((e) => e.type === 'retrieved')).toBe(true);
   });
+  test('a swipe brings a cast back by itself', () => {
+    const s = new Session(makeRng(5));
+    s.cast(1, 0);
+    run(s, () => s.phase === 'wait');
+    s.press(); s.release(); s.recall();
+    const seen = run(s, () => s.phase === 'ready', undefined, 3);
+    expect(s.phase).toBe('ready');
+    expect(seen.some((e) => e.type === 'retrieved')).toBe(true);
+    s.cast(0.5, 0);
+    run(s, () => s.phase === 'bite', undefined, 20);
+    expect(s.phase).toBe('bite');
+  });
+  test('the first big fights are gentler on the line', () => {
+    const ordeal = (battles: number) => {
+      const s = new Session(makeRng(3)); s.battles = battles; s.force = 'pike'; s.cast(1, 0);
+      run(s, () => s.phase === 'bite'); s.press();
+      run(s, () => s.phase !== 'fight', () => { s.holding = true; });
+      return s.fight!.time;
+    };
+    expect(ordeal(0)).toBeGreaterThan(ordeal(9) * 1.2);
+  });
   test('frantic tapping never breaks the game or strands anyone', () => {
     const r = makeRng(6);
     let longest = 0;

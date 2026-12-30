@@ -35,6 +35,11 @@ async function play(size) {
   await page.evaluate(() => dispatchEvent(new Event('blur')));
   if (await page.evaluate(() => sw.session.holding)) fail('still holding after leaving');
   await t.up();
+  // A swipe brings the line back without holding.
+  if ((await phase()) === 'wait') {
+    await t.flick(W / 2, H * 0.6, 0, H * 0.2);
+    await until(page, () => sw.session.phase === 'ready', 8000, 'a swipe bringing the cast back');
+  }
   await page.tap('#mute');
   if ((await page.getAttribute('#mute', 'aria-pressed')) !== 'true') fail('mute did not take');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters:m1')));
@@ -43,6 +48,39 @@ async function play(size) {
   if (errors.length) fail('console: ' + errors.join(' | '));
   await browser.close();
   return `${size} ok`;
+}
+
+/** A big fish by real touch: first lost by just holding, then won by answering its warnings. */
+async function battle() {
+  const { browser, page, errors } = await open(s.url, { size: 'se', query: '?debug&seed=5' });
+  const { width: W, height: H } = page.viewportSize(), t = await touch(page);
+  await page.evaluate(() => { while (sw.renderer.lowerQuality()); sw.session.force = 'pike'; });
+  const hook = async () => {
+    await t.flick(W / 2, H * 0.8, 0, -H * 0.3);
+    await until(page, () => sw.session.phase === 'bite', 30000, 'big bite');
+    await t.down(W / 2, H * 0.8);
+    await until(page, () => sw.session.phase === 'fight', 2000, 'big hook');
+  };
+  await hook();
+  await until(page, () => sw.session.phase === 'lost', 40000, 'losing by holding on');
+  await t.up();
+  const says = await page.textContent('#hint');
+  if (!says.includes('Let go before it pulls')) fail(`a lost fish did not say why: ${says}`);
+  await until(page, () => sw.session.phase === 'ready', 15000, 'ready after a loss');
+  await hook();
+  let down = true;
+  while (true) {
+    const f = await page.evaluate(() => { const f = sw.session.fight; return { p: sw.session.phase, pull: !!f && (f.tell !== null || f.hard), high: !!f && f.tension > f.spec.band[1] - 0.12 }; });
+    if (f.p !== 'fight') { if (f.p === 'lost') fail('answering every warning still lost the fish'); break; }
+    const want = !f.pull && !f.high;
+    if (want !== down) { await (want ? t.down(W / 2, H * 0.8) : t.up()); down = want; }
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  if (down) await t.up();
+  await until(page, () => document.getElementById('card').classList.contains('show'), 20000, 'big catch card');
+  if (errors.length) fail('console: ' + errors.join(' | '));
+  await browser.close();
+  return 'big fish ok';
 }
 
 async function plain() {
@@ -55,7 +93,7 @@ async function plain() {
 }
 
 try {
-  console.log((await Promise.all([play('small'), play('big'), plain()])).join('\n'));
+  console.log((await Promise.all([play('small'), play('big'), battle(), plain()])).join('\n'));
 } catch (e) { console.error('E2E FAILED:', e.message); process.exitCode = 1; }
 s.close();
 process.exit();
