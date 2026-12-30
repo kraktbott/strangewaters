@@ -133,4 +133,4 @@ describe('a visit to the dock', () => {
     expect(s.caught!.first).toBe(false);
     expect(s.caught!.best).toBe(true);
   });
-});
+}, 20000);

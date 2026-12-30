@@ -102,7 +102,7 @@ export class Panels {
     const list = [...names].map(([n, c]) => (c > 1 ? `${n}, ${c} of them` : n)).join('. '), p = got.page ? page(got.page) : undefined;
     this.d.sound('splash');
     if (p) w.tale.add(p.id, true);
-    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.${got.left ? ` There is no room for the other ${got.left}, so they stay down here.` : ''}` : p ? 'No fish. Something else.' : got.left ? 'Fish, but nowhere to put them. The basket is full. They will keep until it is not.' : 'Nothing yet. It fills slowly, about one fish an hour, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); } })]);
+    this.card('The trap', `${list ? `${list}. ${got.fish.length > 1 ? 'They are' : 'It is'} in the basket.${got.left ? ` There is no room for the other ${got.left}, so they stay down here.` : ''}` : p ? 'No fish. Something else.' : got.left ? 'Fish, but nowhere to put them. The basket is full. They will keep until it is not.' : 'Nothing yet. It fills slowly, about one fish an hour, and it does not like being watched.'}`, 'Put it back down', [...(p ? [leaf(w, p)] : []), ...(got.left ? [] : [el('button', { class: 'plain mid', text: 'Take it with you', on: () => { T.lift(); (this.news.querySelector('.main') as HTMLElement).click(); this.d.hud.note('The trap is with you. Set it again from Tackle', 3.6); } })])]);
   }
   /** The best one of its kind, from the book. */
   private portrait(s: Species) { const r = this.d.world.save.fish[s.id]; if (!r) return; this.frame({ species: s, kg: r.best.kg, line: s.notes[r.n % s.notes.length]!, ...(r.best.mut ? { mut: r.best.mut } : {}) }); }
@@ -241,6 +241,7 @@ export class Panels {
   update(dt: number) {
     const { world: w, session: s, input, hud } = this.d, ready = s.phase === 'ready', idle = ready && !this.open && !w.sitting;
     this.map.update(dt);
+    byId('ui').classList.toggle('busy', this.open !== null);
     if (s.phase === 'finale') { if (s.t > FINALE_ENDS) { s.finish(); this.wait = 1.5; this.d.save(); const p = page('end')!; w.news.push({ type: 'page', id: p.id }); } }
     this.wait -= dt;
     if (idle && s.t > 0.5 && this.wait <= 0 && !input.aiming && w.news.length) this.tell(w.news.shift()!);

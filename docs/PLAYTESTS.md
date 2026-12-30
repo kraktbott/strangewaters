@@ -174,7 +174,7 @@ Both reached the ending, at casts 168 and 227. Four out of four. All called it m
 |---|---|
 | Right place, hour and weather, but not enough story yet: still silence | Answered |
 | Right spot on the map at the wrong time only "felt like somewhere", so one tester doubted correct sums | Says plainly that the place is right and the time is not |
-| A hint about a light had two false answers | Reworded so only one fits |
+| One hint had two false answers | Reworded so only one fits |
 | After the ending, people went back to their old stories | Eighteen new lines. Nobody pretends any more |
 | All four would go back out, but only for a few visits once the book is full | Still the weakest point. See the backlog |
 
@@ -185,7 +185,7 @@ Both reached the ending, at casts 168 and 227. Four out of four. All called it m
 | Map names sat on top of the rings; the cast hint was unreadable over buildings | Moved |
 | Closing the game during the ending lost the rest of it for good | It plays again in full, once |
 | Loading had slipped to 5.5 s on a slow phone | 4.5 s, faster than Milestone 2. The brush strokes were being painted twelve deep |
-| The bell was too loud, and too low for a phone speaker | Turned down, raised in pitch |
+| One new sound was too loud, and too low for a phone speaker | Turned down, raised in pitch |
 
 ## Round 5: a returning tester, after the ending
 The tester from round 3 played on for 108 casts. With the new requests they would "keep coming back a few minutes a day for one or two weeks". Before, it was a few visits.
@@ -208,3 +208,22 @@ The tester from round 3 played on for 108 casts. With the new requests they woul
 | Walking crossed open water | Follows the shore |
 | Only "sell all", with no idea what was worth what | Lists what each sort fetches. Holding one back was left out: there is nothing else to do with a fish |
 | Same sentence twice when a fish was missed; notes only closed by their button; map's Close out of thumb reach; things you cannot afford too faint | Fixed |
+
+## Round 7: second fresh reviewer (the parts the first had no time for), and a second cold reader
+Reviewer: "None confirmed" under serious. Bottles, codes, coming home after hours, the shop, the long fight and every weather held up.
+
+| Found | Changed |
+|---|---|
+| Taking up a trap that still held fish lost them | Not offered until it is empty |
+| Close covered messages on small phones | Messages scroll clear of it |
+| "Flick up to cast" stayed across open panels | Hidden while anything is open |
+| The picture carries no link | Waiting for a public address (Milestone 4) |
+
+Reader: 95% sure what happened, and 85 to 90% sure of where, how and when the ending happens (55 to 90% before the rewrite). No real contradictions. Small line edits made.
+
+## Numbers
+- Four blind players on four different lakes, one of whom came back afterwards: all four reached the ending unaided, in 163 to 227 casts.
+- Simulated players could reach the ending by about cast 163 (quick) or 200 (slow). Anyone ignoring the clues never does.
+- Castable in 2.3 s on good 4G and 4.0 s on poor 4G with a slowed processor (Milestone 2: 2.8 and 4.7).
+- About 2,600 more lakes checked, all solvable. Existing lakes keep their answers.
+- Sound: nothing clips; the ending sits at -20 LUFS, ordinary evenings at -25.

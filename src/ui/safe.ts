@@ -25,18 +25,20 @@ export class Safe {
     } });
     const into = el('textarea', { label: 'Paste a code here' }), told = el('p', { class: 'soft mid', text: '' }), go = el('button', { class: 'main', text: 'Open that lake' });
     into.rows = 3; into.placeholder = 'Paste a code here'; into.autocomplete = 'off'; into.spellcheck = false;
+    const tell = (t: string) => { told.textContent = t; told.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
     let sure: Save | null = null;
     const reset = () => { sure = null; go.textContent = 'Open that lake'; };
     into.addEventListener('input', () => { reset(); told.textContent = ''; });
     go.addEventListener('click', () => {
       if (sure) { this.replace(sure); return; }
-      if (!into.value.trim()) { told.textContent = 'Paste a code first.'; return; }
+      if (!into.value.trim()) { tell('Paste a code first.'); return; }
       const r = fromCode(into.value, this.now());
-      if ('error' in r) { told.textContent = WRONG[r.error]; return; }
+      if ('error' in r) { tell(WRONG[r.error]); return; }
       const n = Object.keys(r.save.fish).length, had = this.w.kinds;
       sure = r.save;
-      told.textContent = `A lake with ${n} kinds of fish and ${r.save.pages.length} pages. It will take the place of this one, which has ${had} and ${this.w.save.pages.length}.`;
       go.textContent = 'Yes, swap them';
+      const many = (k: number, one: string, more: string) => `${k} ${k === 1 ? one : more}`;
+      tell(`That lake has ${many(n, 'kind', 'kinds')} of fish and ${many(r.save.pages.length, 'page', 'pages')} of the story. It will take the place of this one, which has ${many(had, 'kind', 'kinds')} and ${many(this.w.save.pages.length, 'page', 'pages')}.`);
     });
     return [el('button', { class: 'plain back', text: 'Back', on: back }), el('h2', { class: 'clear', text: 'Keep this lake safe' }), el('p', { text: 'Your lake lives on this phone and nowhere else. This code is the whole of it. Send it to yourself now and then, in case.' }), box, copy, said,
       el('h3', { text: 'Bring a lake here' }), el('p', { text: 'From another phone, or from before.' }), into, go, told];

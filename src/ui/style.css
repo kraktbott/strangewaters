@@ -191,3 +191,7 @@ textarea { width: 100%; margin-top: 12px; padding: 10px 12px; font: 400 14px/1.3
 .map .main { margin: 14px auto 0 10px; }
 .map .foot .plain { position: absolute; right: 18px; top: calc(env(safe-area-inset-top) + 14px); background: rgb(240 228 196 / .92); border-radius: 12px; font-size: 16px; }
 .map .foot .plain[hidden] { display: none; }
+/* Words on the lake wait while something is being read. */
+.busy #hint, .busy #title { opacity: 0; }
+/* The last lines clear the Close button. */
+.book #body { padding-bottom: 84px; }
