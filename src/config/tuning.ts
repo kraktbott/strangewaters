@@ -34,6 +34,7 @@ export const TUNING = {
     tell: 0.5, // warning before each hard move
     maxLine: 1.12,
     lastStandAt: 0.2,
+    jerk: 0.06, // tension added by grabbing the reel during a hard move
     tiredBonus: 1.5,
     tug: { pull: 0.5, seconds: [0.35, 0.6] as const },
   },

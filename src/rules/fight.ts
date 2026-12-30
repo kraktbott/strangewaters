@@ -40,6 +40,7 @@ export class Fight {
   private stood = false;
   private wobble = 0;
   private tugLeft = 0;
+  private held = false;
 
   constructor(readonly spec: FightSpec, private rng: Rng, x = 0, readonly heft = 1) {
     this.x = x;
@@ -113,6 +114,10 @@ export class Fight {
     const target = this.pull * F.pullToTension + (holding ? F.reelToTension : 0);
     const tau = target > this.tension ? F.riseTau : F.fallTau;
     this.tension += (target - this.tension) * (1 - Math.exp(-dt / tau));
+
+    // Snatching at the reel while the fish is hauling jerks the line.
+    if (holding && !this.held && this.hard) this.tension = Math.min(1, this.tension + F.jerk);
+    this.held = holding;
 
     const [lo, hi] = this.spec.band;
     const good = this.tension >= lo && this.tension <= hi;

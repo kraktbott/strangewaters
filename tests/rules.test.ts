@@ -78,6 +78,10 @@ describe('the fight', () => {
     expect(survey(s, by('first-timer')).rate).toBeGreaterThan(0.4);
     expect(survey(s, by('expert')).rate).toBeGreaterThan(0.95);
   });
+  test('mindless tapping is no answer to a giant', () => {
+    const s = speciesById('sexton');
+    expect(survey(s, by('mashes')).rate).toBeLessThan(survey(s, by('first-timer')).rate / 2);
+  });
   test('doing nothing loses the fish, and always ends', () => {
     for (const s of SPECIES) {
       const f = new Fight(s.fight, makeRng(1));
