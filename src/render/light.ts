@@ -16,7 +16,7 @@ const KEYS = {
   night: {
     skyTop: c('#0e1e2a'), skyMid: c('#1b3a45'), skyLow: c('#41706b'), cloudLit: c('#5f8882'), cloudShade: c('#162c37'),
     hills: c('#20404a'), shoreDark: c('#0a161b'), shoreLit: c('#28474e'), deep: c('#081b23'), near: c('#143331'),
-    glint: c('#d3ead2'), sun: c('#f2f3d8'), ambient: [0.36, 0.46, 0.52] as RGB, lamp: 1, dark: 1, sunX: 0.68, sunY: 0.62, mist: 0.55, ink: c('#071014'),
+    glint: c('#d3ead2'), sun: c('#f2f3d8'), ambient: [0.36, 0.46, 0.52] as RGB, lamp: 1, dark: 1, sunX: 0.84, sunY: 0.42, mist: 0.55, ink: c('#071014'),
   },
   dawn: {
     skyTop: c('#8aa6ad'), skyMid: c('#d8c4be'), skyLow: c('#f5d5b8'), cloudLit: c('#fde8d8'), cloudShade: c('#a8a0aa'),

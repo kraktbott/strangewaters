@@ -46,6 +46,7 @@ export class Scene {
   private off: Pt = [0, 0];
   private lastDrip = 0;
   private departing: { sp: Species; t: number; w: number; x: number } | null = null;
+  private shadowFlip = false;
   private shadow = { x: 0, s: 0.3, len: 0.1, dark: 0, dx: 1, dy: 0 };
   private wander = { x: -0.9, s: 0.24, on: false, dir: 1 };
   private heron = { here: true, flip: false, a: 1, next: 40 };
@@ -100,7 +101,7 @@ export class Scene {
       case 'tug': this.ring(0.6); this.shake = Math.max(this.shake, 0.2); break;
       case 'lost': this.ring(1); this.spray(e.how === 'snapped' ? 16 : 7, 0.8); this.shake = e.how === 'snapped' ? 0.6 : 0; this.bendV = -9; break;
       case 'landing': this.ring(1); this.spray(e.species.size === 'small' ? 14 : 44, e.species.size === 'large' ? 1.7 : 1); break;
-      case 'letgo': this.departing = { sp: e.species, t: 0, w: this.fishW(e.species), x: 0 }; break;
+      case 'letgo': this.departing = { sp: e.species, t: -0.16, w: this.fishW(e.species), x: 0 }; break;
       case 'quiet':
         if (e.on) this.wander = { x: -0.95 * (this.wander.dir = this.r() < 0.5 ? 1 : -1), s: 0.2, on: true, dir: this.wander.dir };
         break;
@@ -331,7 +332,13 @@ export class Scene {
       // The hook is in its mouth, so the body trails out from the line.
       const p: Pt = [W / 2 + sh.x * W + this.off[0] - (sh.dx / dl) * grip, R.horizon + sh.s * (H - R.horizon) - ((sh.dy * flat) / dl) * grip];
       const rot = Math.atan2(sh.dy * flat, sh.dx) + Math.PI, f = s.phase === 'fight' ? s.fight : null;
-      R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
+      // Each fish keeps its own outline under the surface. The giant, and the thing that passes, stay vague.
+      const own = f ? s.hooked!.species.id : this.departing?.sp.id, shape = { x: p[0], y: p[1], swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), flat: true, alpha: clamp(sh.dark * 0.95) };
+      if (own && own !== 'sexton' && R.has(own)) {
+        if (Math.abs(sh.dx) > 0.12) this.shadowFlip = sh.dx > 0;
+        const fw = w * 0.92, ink = mix3(L.ink, L.deep, 0.25);
+        R.draw(own, { ...shape, w: fw, h: fw * R.ratio(own) * 0.8, rot: rot - (this.shadowFlip ? Math.PI : 0), flip: this.shadowFlip, paint: 0, ink, alpha: shape.alpha * 0.85 });
+      } else R.draw('shade', { x: p[0], y: p[1], w, h: w * 0.343 * (0.55 + 0.45 * Math.abs(sh.dy)), rot, swim: t * (f ? 5 + f.pull * 12 : 3), swimAmp: 0.035 + (f ? f.pull * 0.03 : 0), tint: mix3(L.ink, L.deep, 0.25).map((v) => v * 6) as unknown as RGB, flat: true, alpha: clamp(sh.dark * 0.95) });
     }
     const reedSway = (0.02 + 0.018 * Math.sin(t * 0.7) + 0.008 * Math.sin(t * 1.9)) * (1 - this.calm * 0.9);
     const rw = Math.min(W * 0.42, H * 0.2), rh = rw * R.ratio('reeds');

@@ -32,10 +32,12 @@ export const TUNING = {
     spinUp: 0.25,
     spinDown: 0.35, // slow enough that easing off for a moment costs nothing
     tell: 0.7, // warning before each hard move
+    /** The closer a fish with a last stand gets, the shorter its warnings: seconds at the dock. */
+    tellNear: 0.42,
     grace: 0.14, // seconds into a hard move before it matters whether you let go
     gaveTires: 0.05, // stamina a fish loses when you give line at the right moment
     /** Line strain in a player's first big fights, while they learn. */
-    mercy: { fights: 2, strain: 0.5 },
+    mercy: { fights: 2, strain: 0.7 },
     maxLine: 1.12,
     lastStandAt: 0.2,
     jerk: 0.06, // tension added by grabbing the reel during a hard move
@@ -45,6 +47,6 @@ export const TUNING = {
   landTime: 1.0,
   lostTime: 1.4,
   /** The evening in this milestone runs faster than the real game clock. */
-  light: { cycleSeconds: 26 * 60, startAt: 0.02 },
-  quiet: { firstAfter: 120, every: [150, 230] as const, lasts: 50, fade: 7 },
+  light: { cycleSeconds: 26 * 60, startAt: 0.15 },
+  quiet: { firstAfter: 120, every: [210, 310] as const, lasts: 50, fade: 7 },
 } as const;

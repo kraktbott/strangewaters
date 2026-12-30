@@ -60,7 +60,7 @@ export class Hud {
         this.say(this.knows('hook', 2) ? '' : 'Tap!', 'now');
         break;
       case 'missed':
-        this.say(this.session().lostText, 'quiet', 3.4);
+        this.say(this.session().lostText + (this.knows('hook', 3) ? '' : '\n(Tap as soon as it goes under.)'), 'quiet', 3.4);
         this.offerBack = this.now + 3.8;
         break;
       case 'hook':
@@ -72,7 +72,7 @@ export class Hud {
         this.say(this.session().lostText + (this.knows('battle', 2) || !this.big() ? '' : e.how === 'snapped' ? '\n(Let go before it pulls.)' : '\n(Reel whenever it rests.)'), 'quiet', 5);
         break;
       case 'snatched':
-        if (!this.knows('battle', 3)) this.say('Too late. Let go sooner', 'quiet', 1.8);
+        if (!this.knows('battle', 3)) this.say('Too late. Let go sooner', 'quiet', 1);
         break;
       case 'retrieved':
         this.learn('back');

@@ -60,6 +60,12 @@ export class Fight {
     return this.tugLeft > 0;
   }
 
+  /** Seconds of warning before the next hard move. */
+  private get warning(): number {
+    const F = TUNING.fight;
+    return this.spec.last ? F.tellNear + (F.tell - F.tellNear) * Math.min(1, Math.max(0, this.line)) : F.tell;
+  }
+
   get hard(): boolean {
     return HARD.has(this.move.kind);
   }
@@ -96,7 +102,7 @@ export class Fight {
 
     this.left -= dt;
     const upcoming = this.queue[0] ?? this.spec.loop[this.loopAt % this.spec.loop.length]!;
-    this.tell = !this.hard && this.left < F.tell && this.stamina > 0 && HARD.has(upcoming.kind) ? upcoming.kind : null;
+    this.tell = !this.hard && this.left < this.warning && this.stamina > 0 && HARD.has(upcoming.kind) ? upcoming.kind : null;
     if (this.left <= 0) {
       this.move = this.next();
       this.left = this.duration(this.move);

@@ -44,6 +44,7 @@ async function play(size) {
   if ((await page.getAttribute('#mute', 'aria-pressed')) !== 'true') fail('mute did not take');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters:m1')));
   if (!saved.muted || !(saved.bests.bream > 0)) fail('the phone forgot');
+  if (typeof saved.hour !== 'number') fail('the hour was not remembered');
   if (await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1)) fail('page scrolls');
   if (errors.length) fail('console: ' + errors.join(' | '));
   await browser.close();

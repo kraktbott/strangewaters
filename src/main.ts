@@ -32,7 +32,7 @@ async function start() {
   const seed = debug && params.has('seed') ? Number(params.get('seed')) : crypto.getRandomValues(new Uint32Array(1))[0]!;
   const session = new Session(makeRng(seed), memory.bests, () => lightAt(hour).dark);
   session.battles = memory.learned.fought ?? 0;
-  let hour: number = TUNING.light.startAt;
+  let hour: number = memory.hour ?? TUNING.light.startAt;
   let hourLocked = false;
   const sound = new Sound(memory.muted);
   const input = new Input(canvas, () => session, () => sound.wake());
@@ -82,7 +82,10 @@ async function start() {
       sound.on(e, session);
       buzz(e.type);
       if (e.type === 'hook') memory.learned.fought = session.battles;
-      if (e.type === 'reveal') memory.save();
+      if (e.type === 'reveal' || e.type === 'plop') {
+        if (!hourLocked) memory.hour = hour % 1;
+        memory.save();
+      }
     }
     if (!hourLocked) hour += dt / TUNING.light.cycleSeconds;
   };

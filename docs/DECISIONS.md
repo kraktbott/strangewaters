@@ -5,7 +5,7 @@ Newest last. Reasons in a line or two.
 ## Setup
 1. **TypeScript, Vite, Vitest; no game engine.** One full-screen scene does not need one, and the whole game is about 30 KB of code compressed.
 2. **Raw WebGL2.** The look depends on one custom water effect. A library would add weight without helping. Safari 15+ and all current Chrome have it.
-3. **Rules know nothing about screens.** `src/rules` and `src/game/session.ts` run without a browser, so scripted players use the real game and the server can reuse them in Milestone 3.
+3. **Rules know nothing about screens.** `src/rules` and `src/game/session.ts` run without a browser, so scripted players use the real game.
 4. **Art is painted by code** (`tools/art`), thousands of strokes per sprite. Original, consistent, and every picture can be regenerated.
 5. **Preview is a private claude.ai page.** It costs nothing and needs nothing switched on. GitHub Pages needs a paid plan for a private repo.
 
@@ -28,7 +28,13 @@ Newest last. Reasons in a line or two.
 
     Test change logged: simulated players now have a realistic chance of noticing warnings (`heeds`). Before, "first-timer" ignored them all, which hid the flaw. No threshold was loosened.
 
+## Pivot to single player (owner, 30 December 2026)
+- **No multiplayer of any kind.** The brief was rewritten as version 2; the original is in the repo history.
+- **Owner's choices:** the mystery is the main pull; every player's lake has its own secrets; it ends and stays open; story in fragments; time passes while away but can be waited out; saved on the phone with a transfer code; shareable catch picture; 30 fish and 6 spots.
+- **Follows from that, decided by Claude:** no server, accounts or running costs. The story is the same for everyone and only hiding places differ, so it can be written properly. Every possible lake must be machine-checked as solvable. Answers can be dug out of one's own phone, which harms nobody.
+- **`CLAUDE.md` is unchanged.** It is the owner's file, and the brief wins where it still mentions servers, crews or cheating.
+
 ## Milestone 1 only
 18. **One evening passes in 26 minutes,** so a ten-minute visit sees the light change. The real five-hour day arrives with Milestone 2.
 19. **Every fish is let go.** Nothing to earn, as the milestone asks. Only personal bests are remembered, on the phone.
-20. **Bite conditions are in browser code.** Acceptable for this throwaway test build, never after Milestone 3.
+20. **Bite conditions are in browser code.** Acceptable for good, now that the game is single player.

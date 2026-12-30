@@ -7,6 +7,6 @@ Ranked. Top is next.
 3. Flick to recast while the line is out.
 4. Leaning the rod against a fish that runs sideways (a second skill, for large fish only).
 5. A way to play larger fights for people who cannot hold a press: tap to toggle the reel.
-6. Fish-specific swimming shapes under water. All species share one shadow now.
-7. Rain, fog and storm (Milestone 2).
-8. Move the bite rules to the server (Milestone 3).
+6. Rain, fog and storm (Milestone 2).
+7. A player who follows every prompt promptly lands nearly every giant. Later fish should bluff or change rhythm.
+8. Blind tapping while waiting hooks most fish, only slower. Harmless, but could be explained or discouraged.

@@ -47,8 +47,20 @@ A separate reviewer played the build knowing only the brief. Verdict: relaxing, 
 
 Our simulated players were part of the problem: none of them could notice a warning, so none showed that warnings did not matter. Each now has a chance of noticing, and one watches only the needle.
 
-## Numbers after round 4
+## Round 5: second fresh reviewer
+Nothing serious found. They praised the leap, the loss lines and the reveals.
+
+| Found | Changed |
+|---|---|
+| Short visits only ever saw golden hour, and four of the five fish | The evening starts later and is remembered between visits |
+| All fish shared one shadow | Each has its own outline under water; the giant stays vague |
+| Following the prompts beat every giant without risk | Warnings shorten as a big fish nears the dock, and it tugs more. **Only partly solved:** attentive players still land it nearly every time |
+| New players could beat big fish with a blind rhythm | First-fight help reduced |
+| The giant came too often to be an event | About one or two in ten minutes, down from two or three |
+| A missed bite did not say why; "Too late" lingered; released fish crossed its own name | Fixed |
+
+## Numbers after round 5
 - Castable in 2.1 s on good 4G and 4.4 s on poor 4G with a slowed processor (measured in round 3; the build has grown by 4 KB since).
 - Drawing speed on a real phone is unmeasured.
-- Ten minutes, 200 simulated visits: about 28 casts, first big fish after about 50 seconds. Players who only ever cast short met no large fish in 27% of visits.
-- The giant is landed by 1% watching only the needle, 12% tapping blindly, 32% clumsy, 72% first-timers, 97% regulars. Median fight 35 s. First two big fights are easier than this.
+- Ten minutes, 200 simulated visits: about 28 casts, first big fish after about 50 seconds. Players who only ever cast short met no large fish in 38% of visits.
+- The giant is landed by 1% watching only the needle, 11% tapping blindly, 27% clumsy, 70% first-timers, 98% regulars. Median fight 35 s. First two big fights are easier than this.

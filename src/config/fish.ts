@@ -130,7 +130,7 @@ export const SPECIES: readonly Species[] = [
     revealTime: 2.0,
     length: 0.98,
     fight: {
-      reelTime: 6.6, stamina: 17, slackTime: 2.3, runRate: 0.13, band: [0.24, 0.755], tugs: 0.32, snatch: 0.4,
+      reelTime: 6.6, stamina: 17, slackTime: 2.3, runRate: 0.13, band: [0.24, 0.755], tugs: 0.42, snatch: 0.4,
       opening: [rest(1, 1.4, 0.34), { kind: 'run', t: [1.6, 2.2], pull: 0.85, side: 0.16 }],
       loop: [
         rest(1.5, 2.4, 0.3),
@@ -155,7 +155,7 @@ export const SPECIES: readonly Species[] = [
     revealTime: 4.8,
     length: 1.95,
     fight: {
-      reelTime: 9.4, stamina: 24, slackTime: 2.6, runRate: 0.09, band: [0.27, 0.76], tugs: 0.3, snatch: 0.47,
+      reelTime: 9.4, stamina: 24, slackTime: 2.6, runRate: 0.09, band: [0.27, 0.76], tugs: 0.45, snatch: 0.47,
       opening: [{ kind: 'still', t: [2.6, 3.4], pull: 0.48 }, { kind: 'haul', t: [2.2, 2.8], pull: 1, side: 0.12 }],
       loop: [
         rest(1.8, 2.6, 0.36),
