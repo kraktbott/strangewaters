@@ -144,3 +144,45 @@ Left alone: open water is still called Stillwater, because it counts as Stillwat
 - Simulated players finish the book in 159 to 303 casts. Anyone ignoring the papers never does.
 - Sound: 15 scenes measured, no clipping, ambience -24 to -28 LUFS, storm -21.
 - Drawing speed on a real phone is still unmeasured.
+
+# Milestone 3
+
+## Round 1: the owner, and a cold reader
+| Found | Changed |
+|---|---|
+| **Owner:** places on the edge of the map could not be visited | Tapping them did nothing. All seven named places can now be rowed to, looked at and visited |
+| A separate agent read every page in three random orders and could say what happened each time | Kept |
+| It was unsure how the ending is reached: one reading of two was equally fair | Every page that touches it was rewritten to say one thing |
+| Two pairs of pages contradicted each other; two facts were told four times | Rewritten, one page replaced |
+| Three pages gave the whole story away if found early | People hold back what they know until you have some pages |
+| Every scrap ended on the same dry remark | The writers now sound different |
+
+## Round 2: two blind testers, two lakes, text version
+Both reached the ending unaided, at casts 163 and 172, and could say what had happened.
+
+| Found | Changed |
+|---|---|
+| Both worked out the ending early and met silence. One decided it was broken | Being right early is always answered, with what is missing |
+| Most of what you show people got the same brush-off | About fifty new replies |
+| Coins meant nothing after about cast 125 | Three comforts to save for |
+| Nothing much to return for afterwards | New notes that only come after the ending |
+
+## Round 3: two more blind testers, two more lakes, one who "just wants to fish"
+Both reached the ending, at casts 168 and 227. Four out of four. All called it moving, and named the changes around the lake afterwards as the best reward.
+
+| Found | Changed |
+|---|---|
+| Right place, hour and weather, but not enough story yet: still silence | Answered |
+| Right spot on the map at the wrong time only "felt like somewhere", so one tester doubted correct sums | Says plainly that the place is right and the time is not |
+| A hint about a light had two false answers | Reworded so only one fits |
+| After the ending, people went back to their old stories | Eighteen new lines. Nobody pretends any more |
+| All four would go back out, but only for a few visits once the book is full | Still the weakest point. See the backlog |
+
+## Round 4: my own look at every screen, small phone
+| Found | Changed |
+|---|---|
+| Edie, an old woman, had been painted with a beard | Repainted |
+| Map names sat on top of the rings; the cast hint was unreadable over buildings | Moved |
+| Closing the game during the ending lost the rest of it for good | It plays again in full, once |
+| Loading had slipped to 5.5 s on a slow phone | 4.5 s, faster than Milestone 2. The brush strokes were being painted twelve deep |
+| The bell was too loud, and too low for a phone speaker | Turned down, raised in pitch |

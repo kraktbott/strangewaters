@@ -174,7 +174,10 @@ export class Session {
     return true;
   }
   /** The end has been watched. */
-  finish() { if (this.phase === 'finale') this.reset(); }
+  finish() { if (this.phase !== 'finale') return; this.world.save.learned.finale = 1; this.world.pinned = null; this.reset(); }
+  /** The last scene was cut short, by a phone call perhaps. It only happens once, so it is owed in full. */
+  get owed() { return this.world.save.rung !== null && !this.world.save.learned.finale; }
+  again() { if (!this.owed || this.phase !== 'ready') return; { const { time, weather } = this.world.tale.day; this.world.pinned = { time, weather, u: { dawn: 0.07, day: 0.3, dusk: 0.6, night: 0.84 }[time], mix: { clear: 0, rain: 0, fog: 0, storm: 0, [weather]: 1 } }; } this.tolls = 4; this.go('finale'); this.emit({ type: 'finale' }); }
 
   /** Brings a cast back in without having to hold. */
   recall() {

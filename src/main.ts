@@ -95,11 +95,11 @@ async function start() {
     while (recent.length > 6) R.dropPicture(recent.shift()!);
   };
   const place = () => (save.shore ? [`s_${save.shore}`, ...(WHO[save.shore] ? [WHO[save.shore]!] : []), save.gear.boat ? 'bow' : 'walk'] : NEEDS[save.spot] ?? []);
-  const extras = () => [...(save.traps.length ? ['marker'] : []), ...(save.float !== 'red' ? [`bobber_${save.float}`] : []), ...(world.tale.canRing ? ['rower'] : []), ...(save.own.extra.includes('wireless') ? ['wireless'] : [])];
+  const extras = () => [...(save.traps.length ? ['marker'] : []), ...(save.float !== 'red' ? [`bobber_${save.float}`] : []), ...(world.tale.canRing || session.owed ? ['rower'] : []), ...(save.own.extra.includes('wireless') ? ['wireless'] : [])];
   await Promise.all([...CORE, ...place()].map(add));
   for (const n of extras()) void add(n).catch(() => undefined);
   waiting.classList.add('gone');
-  hud.showTitle(true);
+  if (session.owed) { await add('rower').catch(() => undefined); session.again(); } else hud.showTitle(true);
   setTimeout(() => stage.classList.add('up'), 400);
   // The rest arrive in the background: places first, then each fish into the phone's own cache.
   const rest = Promise.all(SOON.map((n) => add(n).catch(() => add(n)))).then(async () => {

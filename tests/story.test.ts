@@ -200,3 +200,12 @@ test('swapping lakes keeps the old one to one side', () => {
   expect(JSON.parse(h.m.get('strange-waters:before')!).seed).toBe(1);
   void skyAt;
 });
+
+test('an ending that is cut short is owed again, once', () => {
+  const w = aWorld(5); w.tale.ring(4);
+  const g = new Session(makeRng(5), w);
+  expect(g.owed).toBe(true);
+  g.again(); expect(g.phase).toBe('finale'); expect(w.sky.time).toBe(w.tale.day.time);
+  g.finish(); expect(g.phase).toBe('ready'); expect(g.owed).toBe(false); expect(w.pinned).toBeNull();
+  g.again(); expect(g.phase).toBe('ready');
+});
