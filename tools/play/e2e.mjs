@@ -191,7 +191,11 @@ async function shore(size) {
   await map(0.94, 0.55); await page.tap('.foot .main'); await until(page, () => sw.world.save.shore === 'boathouse', 9000, 'walking to the boathouse');
   await shows('#prompt', 'the hatch'); await page.tap('#p-shore'); await press('.act', 'Buy and sell'); await press('#body .main', 'Sell');
   await until(page, () => sw.world.save.coins > 0 && !sw.world.save.basket.length, 3000, 'coins');
-  await ev(() => { sw.world.save.coins = 90; }); await press('.act', 'Back'); await press('.act', 'Buy and sell'); await press('.good', 'A rowing boat'); await press('.good', 'A trap');
+  await ev(() => { sw.world.save.coins = 90; }); await press('.act', 'Back'); await press('.act', 'Buy and sell'); await page.waitForTimeout(800);
+  // Three quick taps buy one thing, not whatever slides in under the finger.
+  { const b = await page.locator('.good', { hasText: 'A rowing boat' }).boundingBox(), at = [b.x + b.width / 2, b.y + 20]; for (let i = 0; i < 3; i++) await page.touchscreen.tap(...at); }
+  await until(page, () => sw.world.save.gear.boat, 3000, 'a boat'); if (await ev(() => sw.world.save.coins !== 50 || sw.world.save.gear.line)) fail('a double tap bought two things');
+  await page.waitForTimeout(800); await press('.good', 'A trap');
   await until(page, () => sw.world.save.gear.boat && sw.world.save.own.traps === 1, 3000, 'a boat and a trap'); await page.tap('#close');
   // Every name round the edge of the map can be rowed to.
   for (const [id, x, y] of [['mill', 0.055, 0.69], ['house', 0.13, 0.27], ['quarry', 0.46, 0.075], ['pines', 0.83, 0.18], ['pump', 0.915, 0.92], ['willow', 0.115, 1.08]]) {
