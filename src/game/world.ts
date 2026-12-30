@@ -177,7 +177,10 @@ export class World {
   }
 
   openBottle(): Paper | null {
-    const s = this.save, p = s.bottle ? this.paper(s.bottle) : undefined;
+    const s = this.save;
+    let p = s.bottle ? this.paper(s.bottle) : undefined;
+    // Solved while it was still bobbing about? Then it says something else.
+    if (p && this.solved(p.target)) p = this.nextPaper() ?? p;
     s.bottle = null;
     s.sinceBottle = 0;
     if (!p) return null;
@@ -245,7 +248,7 @@ export class World {
       if (d < 0.2) return `An apple floats by. It has come from the ${way(a)}.`;
     } else if (s.names.hidB === undefined) {
       const d = far(at, b);
-      if (d < FIND) return 'Only water. But it feels like somewhere, and the lamp is leaning as if to look.';
+      if (d < FIND) return 'Only water, for now. But it feels like somewhere.';
       if (skyFits && d < 0.12) return `A light, low on the water, just to the ${way(b)}.`;
       if (skyFits && d < 0.24) return `For a moment there was a light, away to the ${way(b)}.`;
     }

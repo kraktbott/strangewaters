@@ -137,7 +137,7 @@ function attempt(seed: number, r: Rng): Lake {
   const skyF = pick(r, ['time', 'weather', 'moon'] as const);
   const hidBSky = { [skyF]: skyF === 'time' ? pick(r, ['night', 'dawn', 'dusk'] as const) : skyF === 'weather' ? pick(r, ['fog', 'rain'] as const) : pick(r, ['full', 'new'] as const) } as Needs;
 
-  const papers: Paper[] = [], used = new Set<string>(), leant = new Set<string>();
+  const papers: Paper[] = [], used = new Set<string>(), leant = new Set<string>(), ruled = new Set<Factor>();
   const fresh = (lines: readonly string[]) => { const f = shuffle(r, lines); const l = f.find((x) => !used.has(x)) ?? f[0]!; used.add(l); return l; };
   const voices = Object.keys(VOICES) as Voice[];
   let vq: Voice[] = [], fq: ((l: string[]) => string)[] = [];
@@ -151,11 +151,13 @@ function attempt(seed: number, r: Rng): Lake {
       const v = n[f]!, friend = kin(f, v), oddBait = v === 'thimble' || v === 'candle';
       const options: ('plain' | 'like' | 'not')[] = ['plain'];
       if (friend && !oddBait && !leant.has(friend.id)) options.push('like', 'like');
-      if (!oddBait && v !== 'hidA' && v !== 'hidB') options.push('not');
+      if (!oddBait && v !== 'hidA' && v !== 'hidB' && !ruled.has(f)) options.push('not');
       // At least one indirect clue each; the rarer the fish, the fewer plain ones.
       const wantHard = sp.rarity === 'rare' ? hard < 1 && i === fs.length - 1 : r() < 0.75;
       const style = wantHard && options.length > 1 ? pick(r, options.slice(1)) : sp.rarity === 'rare' ? pick(r, options) : 'plain';
       if (style !== 'plain') hard++;
+      // Ruling things out is a form to fill in if it happens often. Once for each kind of thing, at most.
+      if (style === 'not') ruled.add(f);
       let said: string, knows: string | undefined;
       if (style === 'like') { said = fill(fresh(LIKE[f]), { fish: friend!.name.replace(/^The /, '') }); knows = friend!.id; leant.add(knows); }
       else if (style === 'not') {

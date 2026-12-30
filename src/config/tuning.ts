@@ -66,7 +66,7 @@ export const TUNING = {
     stuckAfter: 45,
   },
   /** When everything a hidden fish wants is true: how often it is the next bite, by rarity. */
-  hidden: { rare: 0.42, epic: 0.34, mythic: 0.3, again: 0.5, sureAfter: 5, nearly: 0.16 },
+  hidden: { rare: 0.42, epic: 0.34, mythic: 0.3, again: 0.22, sureAfter: 5, nearly: 0.16 },
   mutation: 0.014,
   sit: {
     /** Lake seconds per real second when just sitting. */

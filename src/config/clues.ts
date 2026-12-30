@@ -60,16 +60,16 @@ export const LIKE: { [F in Factor]: Lines } = {
 
 /** Three (or two) of these leave one thing standing. */
 export const NOT: { [F in Factor]: By<F> } = {
-  spot: { dock: ['not off the dock', 'you will not get it from the boards'], reeds: ['not in among the reeds', 'the reeds are no good'], still: ['not out on the open water', 'not in the wide middle'], chapel: ['not by the steeple', 'nothing at the chapel'] },
+  spot: { dock: ['not off the dock', 'you will not get it from the boards'], reeds: ['not in among the reeds', 'the reeds are no good'], still: ['Stillwater was only still', 'nothing out at Stillwater'], chapel: ['not by the steeple', 'nothing at the chapel'] },
   depth: { shallow: ['not close in'], middle: ['not halfway'], deep: ['not at the end of a long cast'] },
   time: { dawn: ['nothing at first light', 'it is not an early riser'], day: ['nothing with the sun up', 'daylight does not agree with it'], dusk: ['nothing as the light goes', 'it does not come for the sunset'], night: ['nothing after dark', 'by night it is in bed'] },
   weather: { clear: ['not under a clean sky', 'fine weather puts it off'], rain: ['not in the wet', 'it does not care for rain'], fog: ['not in fog', 'never when it is thick out'], storm: ['not with thunder about', 'a bang sends it straight down'] },
-  bait: { worm: ['it will not look at a worm', 'worms are beneath it'], minnow: ['it lets a minnow swim straight past', 'it is polite to minnows'], grub: ['it does not care for anything that glows', 'it wants nothing lit up'] },
+  bait: { worm: ['it will not look at a worm', 'worms are beneath it'], minnow: ['it lets a minnow swim straight past', 'it has nothing against minnows, and no interest either'], grub: ['it does not care for anything that glows', 'it wants nothing lit up'] },
   moon: { new: ['not on a moonless night'], half: ['not under half a moon'], full: ['not under a full moon'] },
 };
 /** The same three things, crossed out by someone less patient. */
 export const TRIED: { [F in Factor]: Partial<Record<Value<F>, string>> } = {
-  spot: { dock: 'the dock', reeds: 'the reeds', still: 'the open water', chapel: 'the steeple' },
+  spot: { dock: 'the dock', reeds: 'the reeds', still: 'Stillwater', chapel: 'the chapel' },
   depth: { shallow: 'casting short', middle: 'casting halfway', deep: 'casting long' },
   time: { dawn: 'first light', day: 'the middle of the day', dusk: 'the last of the light', night: 'the dead of night' },
   weather: { clear: 'a clean sky', rain: 'rain', fog: 'fog', storm: 'thunder' },
@@ -122,7 +122,7 @@ export const LINES = {
 };
 export const LANE = {
   line: ['The lane ran straight from {x} to {y}, before. It still does. It is only lower down.', 'Row from {x} straight at {y}. The lane is under you the whole way.'],
-  far: ['The lamps begin as far from {a} as {p} is from {q}. I paced both, when you still could.', 'Measure {p} to {q}. Now measure the same from {a}. That is where the first lamp stands.'],
+  far: ['Along the lane, the lamps begin just as far from {a} as {p} is from {q}. I paced both, when you still could.', 'Measure {p} to {q}. Follow the lane until you are that far from {a}. That is where the first lamp stands.'],
   side: ['You want the end by {x}, not the end by {y}.', 'Nearer {x} than {y}, if you are getting muddled.'],
   sky: ['The lamps are only lit sometimes. I can only tell you how it was when I saw them. {plain}', 'Go to the lamps at the wrong time and there is only water. I went at the right time. {plain}'],
 };

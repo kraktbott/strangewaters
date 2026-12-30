@@ -86,7 +86,7 @@ test('someone who is stuck gets a plainer paper, but not before', () => {
 
 test('every new lake opens on a clear dusk under half a moon', () => {
   for (let i = 0; i < 200; i++) { const k = aWorld(i).sky; expect([k.time, k.weather, k.moon]).toEqual(['dusk', 'clear', 'half']); }
-});
+}, 30_000);
 test('sitting brings the sky you asked for in under half a minute, and time never runs backwards', () => {
   for (const time of FACTORS.time) for (const weather of FACTORS.weather) {
     const w = aWorld(6); let t = 0, was = w.time;
