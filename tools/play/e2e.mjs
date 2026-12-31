@@ -195,7 +195,17 @@ async function shore(size) {
   await until(page, () => sw.world.save.coins > 0 && !sw.world.save.basket.length, 3000, 'coins');
   await ev(() => { sw.world.save.coins = 90; }); await press('.act', 'Back'); await press('.act', 'Buy and sell'); await page.waitForTimeout(800);
   // Three quick taps buy one thing, not whatever slides in under the finger.
-  { const b = await page.locator('.good', { hasText: 'A rowing boat' }).boundingBox(), at = [b.x + b.width / 2, b.y + 20]; for (let i = 0; i < 3; i++) await page.touchscreen.tap(...at); }
+  // Quick is measured on the page: a busy machine can take a second over three taps, which is then three choices and proves nothing.
+  for (let go = 0; ; go++) {
+    const b = await page.locator('.good', { hasText: 'A rowing boat' }).boundingBox(), at = [b.x + b.width / 2, b.y + 20];
+    await ev(() => { window.taps = []; addEventListener('click', () => window.taps.push(performance.now()), true); });
+    for (let i = 0; i < 3; i++) await page.touchscreen.tap(...at);
+    const taps = await ev(() => window.taps), gap = Math.max(...taps.slice(1).map((x, i) => x - taps[i]));
+    if (taps.length >= 3 && gap < 650) break;
+    if (go > 4) fail(`could not tap quickly enough to test the shop: ${gap} ms`);
+    console.log(`taps were ${Math.round(gap)} ms apart, trying again`);
+    await ev(() => { const s = sw.world.save; s.coins = 90; s.gear.boat = s.gear.line = false; s.own.traps = 0; s.own.basket = false; }); await press('.act', 'Back'); await press('.act', 'Buy and sell'); await page.waitForTimeout(800);
+  }
   await until(page, () => sw.world.save.gear.boat, 3000, 'a boat'); if (await ev(() => sw.world.save.coins !== 50 || sw.world.save.gear.line)) fail('a double tap bought two things');
   await page.waitForTimeout(800); await press('.good', 'A trap');
   await until(page, () => sw.world.save.gear.boat && sw.world.save.own.traps === 1, 3000, 'a boat and a trap'); await page.tap('#close');

@@ -4,7 +4,8 @@ import type { ShoreId } from './config/story';
 import type { Moon, Spot, Time, Weather } from './config/world';
 import { Input } from './game/input';
 import { load, onShelf, store, swap } from './game/save';
-import { send, visit } from './game/tally';
+import { arrive, firstDay, send, visit } from './game/tally';
+import { ICON } from './ui/safe';
 import { HOME } from './config/site';
 import { Session } from './game/session';
 import { World } from './game/world';
@@ -47,7 +48,7 @@ async function start() {
   const fixed = debug && params.has('seed') ? Number(params.get('seed')) : null;
   const shelf = (() => { try { return window.localStorage; } catch { return null; } })();
   const save = load(shelf, Date.now(), () => fixed ?? pick());
-  let wrote = onShelf(shelf), stale = false;
+  let wrote = onShelf(shelf), stale = false, warned = false;
   // Test hooks work on a throwaway lake and never write over a real one.
   let frozen = false;
   /** The same lake open in another tab has moved on. Theirs is the newer one, so take it up rather than write over it. */
@@ -62,7 +63,8 @@ async function start() {
     if (frozen) return;
     world.settle(); save.seenAt = world.clock;
     if ((debug && !params.has('keep')) || behind()) return;
-    store(shelf, save); wrote = onShelf(shelf);
+    if (!store(shelf, save) && !warned && world.kinds) { warned = true; hud.note('This phone will not let the game save. Copy the code in your book before you go', 9); }
+    wrote = onShelf(shelf);
   };
   let ahead = 0;
   const world = new World(save, makeRng(fixed ?? pick()), () => (debug ? ahead : 0) + Date.now());
@@ -79,7 +81,7 @@ async function start() {
   scene.thunder = (delay, power) => sound.thunder(delay, power);
   const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n), now: () => world.clock,
     fetch: (names) => { for (const n of names) void add(n).catch(() => undefined); },
-    replace: (s) => { if (!swap(shelf, s)) { hud.note('This phone will not let the game save anything', 6); return; } frozen = true; waiting.textContent = 'Opening that lake…'; waiting.classList.remove('gone'); location.reload(); } });
+    replace: (s) => { if (!swap(shelf, s)) { hud.note('This phone will not let the game save anything', 6); return; } frozen = true; arrive(shelf, Date.now(), s.learned.since, Object.keys(s.fish).length > 0); waiting.textContent = 'Opening that lake…'; waiting.classList.remove('gone'); location.reload(); } });
   input.tapped = (x, y) => {
     const box = canvas.getBoundingClientRect(), c = scene.corkAt();
     if (c && Math.hypot(x - box.left - c[0], y - box.top - c[1]) < Math.max(34, R.w * 0.09)) { panels.lift(); return true; }
@@ -125,7 +127,12 @@ async function start() {
   rest.catch(() => undefined);
   void navigator.storage?.persist?.().catch(() => undefined);
   // Only at the game's own address: totals, and opening without a connection.
-  function tally() { if (HOME && !debug) send(visit(shelf, Date.now(), world.kinds > 0)); }
+  function tally() {
+    // An icon that opens to an empty lake is probably someone about to bring theirs.
+    if (!HOME || debug || (ICON && !world.kinds)) return;
+    send(visit(shelf, Date.now(), world.kinds > 0));
+    const d = firstDay(shelf); if (d !== undefined) save.learned.since = Math.min(d, save.learned.since ?? d);
+  }
   tally();
   if (HOME && !debug && 'serviceWorker' in navigator) void rest.catch(() => undefined).then(() => navigator.serviceWorker.register('./sw.js')).catch(() => undefined);
 
@@ -149,6 +156,7 @@ async function start() {
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if ((!debug || params.has('keep')) && behind()) return; else { tally(); if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
   addEventListener('pagehide', pause);
+  addEventListener('storage', () => { if (!debug || params.has('keep')) behind(); });
 
   const STEP = 1 / 60;
   let spent = 0, drawn = 0, last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = `${save.spot}${save.shore}`, had = '', asked = '';

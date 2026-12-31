@@ -75,7 +75,7 @@ export class Visit {
     if (just) goods.splice(Math.min(this.row, goods.length), 0, just);
     return [purse, ...(just ? [el('p', { class: 'mid', text: `${just.name}. Yours now.` })] : []), sell, ...(list ? [list] : []), el('h3', { text: 'On the shelf' }), ...goods.map((g, i) => {
       if (g === just) { const b = el('button', { class: 'choice good yours' }, el('img', { src: pic(g) }), el('span', {}, el('b', { text: g.name }), el('span', { text: USE[g.pic] ?? g.text })), el('b', { class: 'cost', text: 'Yours' })); b.disabled = true; return b; }
-      const can = s.coins >= g.cost, b = el('button', { class: `choice good${can ? '' : ' dear'}`, on: () => { if (performance.now() < this.deaf || !T.buy(g.id)) return; this.deaf = performance.now() + 700; this.just = g; this.row = i; this.sound('coins'); this.save(); this.draw(true); } }, el('img', { src: pic(g) }), el('span', {}, el('b', { text: g.name }), el('span', { text: g.text })), el('b', { class: 'cost', text: `${g.cost}` }));
+      const can = s.coins >= g.cost, b = el('button', { class: `choice good${can ? '' : ' dear'}`, on: () => { if (performance.now() < this.deaf) { this.deaf = performance.now() + 700; return; } if (!T.buy(g.id)) return; this.deaf = performance.now() + 700; this.just = g; this.row = i; this.sound('coins'); this.save(); this.draw(true); } }, el('img', { src: pic(g) }), el('span', {}, el('b', { text: g.name }), el('span', { text: g.text })), el('b', { class: 'cost', text: `${g.cost}` }));
       b.disabled = !can;
       return b;
     }), act('Back', () => { this.view = 'talk'; this.said = { text: '' }; this.hear({ text: w.tale.chat('pyke') }); })];

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { atHome } from '../src/config/site';
-import { daysSince, visit } from '../src/game/tally';
+import { arrive, daysSince, firstDay, visit } from '../src/game/tally';
 import type { Shelf } from '../src/game/save';
 import { COUNTED, Counts, sheet, wanted } from '../server/index';
 
@@ -27,6 +27,14 @@ describe('what a phone adds to the totals', () => {
     // A clock set back is a visit like any other, and never a negative number of days.
     expect(visit(s, T0 - 9 * DAY, false)).toEqual(['visit', 'day']);
   });
+  test('a lake brought to another phone is the same person, not a new one', () => {
+    const old = box(), icon = box();
+    visit(old, T0, true); visit(old, T0 + 8 * DAY, true);
+    arrive(icon, T0 + 8 * DAY, firstDay(old), true);
+    expect(visit(icon, T0 + 8 * DAY, true)).toEqual(['visit', 'day']);
+    expect(visit(icon, T0 + 15 * DAY, true)).toEqual(['visit', 'day', 'fortnight']);
+    expect(daysSince(icon, T0 + 15 * DAY)).toBe(16);
+  });
   test('only words the counter knows', () => { const s = box(); for (const d of [0, 1, 8, 15]) for (const w of visit(s, T0 + d * DAY, true)) expect(COUNTED).toContain(w); });
 });
 
@@ -52,6 +60,7 @@ describe('the counter', () => {
     const page = sheet([{ day: '2027-01-04', what: 'new', n: 4 }, { day: '2027-01-11', what: 'week', n: 2 }, { day: '2027-01-11', what: 'day', n: 3 }]);
     expect(page).toContain('<dd>4</dd>'); expect(page).toContain('50% of phones'); expect(page).toContain('<td>2027-01-11</td><td>3</td>');
     expect(sheet([])).toContain('Nobody has been yet');
+    expect(sheet([{ day: '2027-01-04', what: 'new', n: 4 }])).toContain('too early to say');
   });
 });
 

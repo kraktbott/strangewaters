@@ -37,18 +37,22 @@ export class Counts {
 
 const HEAD = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" };
 
+const first = (rows: Row[]) => rows.map((r) => r.day).sort()[0]!;
+
 /** The totals as a plain page. */
 export function sheet(rows: Row[]): string {
   const sum = (w: Counted) => rows.filter((r) => r.what === w).reduce((a, r) => a + Number(r.n), 0), of = (d: string, w: Counted) => Number(rows.find((r) => r.day === d && r.what === w)?.n ?? 0);
-  const all = sum('new'), part = (n: number) => (all ? ` <small>${Math.round((100 * n) / all)}% of phones</small>` : '');
-  const top: [string, string][] = [['Phones that opened it', String(all)], ['Caught a first fish', sum('fish') + part(sum('fish'))], ['Came back a week or more later', sum('week') + part(sum('week'))], ['Came back two weeks or more later', sum('fortnight') + part(sum('fortnight'))], ['Visits', String(sum('visit'))]];
   const days = [...new Set(rows.map((r) => r.day))].filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().reverse().slice(0, 60);
+  const age = days.length ? (Date.parse(days[0]!) - Date.parse(first(rows))) / 86400e3 : 0;
+  // No share of people coming back until there has been time to.
+  const all = sum('new'), part = (n: number, after: number) => (all && age >= after ? ` <small>${Math.round((100 * n) / all)}% of phones</small>` : after ? ' <small>too early to say</small>' : '');
+  const top: [string, string][] = [['Phones that opened it', String(all)], ['Caught a first fish', sum('fish') + part(sum('fish'), 0)], ['Came back a week or more later', sum('week') + part(sum('week'), 7)], ['Came back two weeks or more later', sum('fortnight') + part(sum('fortnight'), 14)], ['Visits', String(sum('visit'))]];
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Strange Waters: totals</title>
 <style>body{font:18px/1.5 Georgia,serif;background:#efe3bf;color:#24322f;margin:0 auto;padding:28px 20px 60px;max-width:34em}h1{font-size:28px}dl{display:grid;grid-template-columns:1fr auto;gap:8px 20px}dd{margin:0;text-align:right;font-weight:700}small{font-weight:400;display:block;color:#5b5a41}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{text-align:right;padding:7px 4px;border-bottom:1px solid #cbb98a}th:first-child,td:first-child{text-align:left}p{color:#5b5a41}</style>
 <h1>Strange Waters: totals</h1>${rows.length ? '' : '<p>Nobody has been yet.</p>'}
 <dl>${top.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
 <table><tr><th>Day</th><th>Phones</th><th>New</th><th>Visits</th></tr>${days.map((d) => `<tr><td>${d}</td><td>${of(d, 'day')}</td><td>${of(d, 'new')}</td><td>${of(d, 'visit')}</td></tr>`).join('')}</table>
-<p>Totals only. Someone who changes phone, or clears their browser, is counted again as new.</p></html>`;
+<p>Totals only. Someone who clears their browser is counted again as new. Phones that ask not to be tracked are not counted.</p></html>`;
 }
 
 export default {

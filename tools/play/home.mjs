@@ -42,10 +42,11 @@ if ((await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters')
 await two.close();
 // An icon on the home screen that opens to an empty lake offers the way back.
 {
-  const c3 = await browser.newContext({ viewport: SIZES.small, hasTouch: true, isMobile: true }), p = await c3.newPage(); watch(p);
+  const c3 = await browser.newContext({ viewport: SIZES.small, hasTouch: true, isMobile: true }), p = await c3.newPage(), was = sent.length; watch(p);
   await p.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = (q) => (q.includes('standalone') ? { matches: true, addEventListener() {} } : m(q)); });
   await p.goto(`${at}/`); await ready(p); await p.waitForSelector('#prompt.show', { timeout: 20000 }); await p.waitForTimeout(600);
   if (shots) await p.screenshot({ path: `${shots}/icon.png` });
+  if (sent.length !== was) fail('an empty icon was counted');
   await p.tap('#p-bring'); await p.waitForTimeout(400);
   if (!(await p.getByText('Bring a lake here').isVisible())) fail('no way to bring a lake to the icon');
   if (shots) await p.screenshot({ path: `${shots}/bring.png` });
@@ -73,4 +74,18 @@ if (/seed|\d{8,}/.test(out)) fail('the message gives something away');
 if (shots) await page.screenshot({ path: `${shots}/feedback.png`, fullPage: true });
 await page.reload(); if (!(await page.inputValue('#out')).includes('The heron.')) fail('answers were forgotten');
 if (errors.length) fail(errors.join('\n'));
+// A message changed by hand stays changed, whatever else is touched.
+await page.fill('#out', 'My own words.'); await page.getByText('A few times').tap(); await page.reload();
+if ((await page.inputValue('#out')) !== 'My own words.') fail('a message changed by hand was written over');
+await page.tap('#rewrite'); if (!(await page.inputValue('#out')).includes('A few times')) fail('the message could not be written again');
+if (errors.length) fail(errors.join('\n'));
+// A phone that will not save says so, and an icon with an empty lake is not counted.
+{
+  const c4 = await browser.newContext({ viewport: SIZES.small, hasTouch: true, isMobile: true }), p = await c4.newPage(); watch(p);
+  await p.goto(`${at}/?debug&keep&seed=5`); await ready(p); await p.waitForTimeout(500);
+  await p.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; const m = { spot: 'dock', depth: 'middle', time: 'dusk', weather: 'clear', bait: 'worm', moon: 'half' }; sw.world.save.fish.minnow = { n: 1, first: { kg: 0.01, at: 1, m }, best: { kg: 0.01, at: 1, m } }; dispatchEvent(new Event('pagehide')); });
+  await p.waitForFunction(() => /will not let the game save/.test(document.getElementById('hint').textContent), null, { timeout: 5000 });
+  if (shots) await p.screenshot({ path: `${shots}/nosave.png` });
+  await c4.close();
+}
 console.log(out); console.log('home ok'); await browser.close(); void touch;

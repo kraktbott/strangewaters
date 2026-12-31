@@ -15,9 +15,10 @@
   <h2>Your message</h2>
   <p>The last lines were added by the game. Delete anything you would rather keep.</p>
   <textarea id="out" rows="14" aria-label="Your message"></textarea>
+  <p id="again" hidden>You have changed the message, so new answers above are not added. <button id="rewrite" type="button">Write it again from my answers</button></p>
   <button id="send" type="button">Send it</button>
   <p id="said" role="status"></p>
-  <p><a href="./">Back to the lake</a></p>
+  <p><a class="back" href="./">Back to the lake</a></p>
 </main>
 <script type="module" src="./src/feedback.ts"></script>
 </body>

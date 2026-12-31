@@ -17,8 +17,8 @@ Everything from Milestones 1 and 2, and: seven shore places to visit, three peop
 Nothing known. Unproven: speed on a real phone, the phone's keyboard over the naming and code boxes, saving a picture by holding it on a real phone, and play at the real link (it needs the owner's sign-in, so only the hosted files were compared).
 
 ## Next step
-1. The owner's `workers.dev` address is not known here, and this session's network refuses it. Ask for it, then play the build at its real link and set the preview image for shared links (it needs a full address).
-2. Fresh-eyes review of a friend's first visit, then hand off.
+1. The owner's `workers.dev` address is not known here, and this session's network refuses it. Ask for it, then play the build at its real link and fill in `SITE` in `vite.config.ts` so shared links show the preview picture. A custom address also needs adding to `atHome` in `src/config/site.ts`.
+2. The fresh-eyes review is done and its findings are fixed. After the real-link check, hand off. Ask then whether to also count pictures sent, hidden places found and endings, as totals.
 
 ## Careful
 - Do not change how a lake is drawn (`attempt` in `src/lake/secrets.ts`) or what `whyUnfair` accepts, or lakes people already have will change their answers.

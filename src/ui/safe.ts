@@ -16,16 +16,25 @@ export const ICON = typeof matchMedia === 'function' && matchMedia('(display-mod
 /** Keeping the lake safe: a code out, or a code in. */
 export class Safe {
   constructor(private w: World, private now: () => number, private replace: (s: Save) => void) {}
-  draw(back: () => void): HTMLElement[] {
-    const code = toCode(this.w.save), box = el('textarea', { label: 'The code for this lake' }), said = el('p', { class: 'soft mid', text: '' });
-    box.readOnly = true; box.value = code; box.rows = 4;
-    box.addEventListener('focus', () => box.select());
-    const copy = el('button', { class: 'main', text: 'Copy the code', on: () => {
+  private copier(code: string, box: HTMLTextAreaElement, said: HTMLElement): HTMLElement {
+    return el('button', { class: 'main', text: 'Copy the code', on: () => {
       const byHand = () => { box.focus(); box.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* not here */ } said.textContent = ok ? 'Copied. Send it to yourself.' : 'Press and hold the code to copy it.'; };
       const p = navigator.clipboard?.writeText(code);
       if (p) p.then(() => { said.textContent = 'Copied. Send it to yourself.'; }, byHand); else byHand();
       this.w.save.learned.safe = 1;
     } });
+  }
+  /** The code and a button, for the one time the game brings it up itself. */
+  offer(): HTMLElement[] {
+    const code = toCode(this.w.save), box = el('textarea', { label: 'The code for this lake' }), said = el('p', { class: 'soft mid', text: '' });
+    box.readOnly = true; box.value = code; box.rows = 2;
+    return [box, this.copier(code, box, said), said];
+  }
+  draw(back: () => void): HTMLElement[] {
+    const code = toCode(this.w.save), box = el('textarea', { label: 'The code for this lake' }), said = el('p', { class: 'soft mid', text: '' });
+    box.readOnly = true; box.value = code; box.rows = 4;
+    box.addEventListener('focus', () => box.select());
+    const copy = this.copier(code, box, said);
     const into = el('textarea', { label: 'Paste a code here' }), told = el('p', { class: 'soft mid', text: '' }), go = el('button', { class: 'main', text: 'Open that lake' });
     into.rows = 3; into.placeholder = 'Paste a code here'; into.autocomplete = 'off'; into.spellcheck = false;
     const tell = (t: string) => { told.textContent = t; told.scrollIntoView({ block: 'center', behavior: 'smooth' }); };

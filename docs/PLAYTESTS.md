@@ -242,3 +242,19 @@ Reader: 95% sure what happened, and 85 to 90% sure of where, how and when the en
 - A phone holding an older build offline gets the newer one on its next visit, keeps its lake, and works offline again (`tools/play/update.mjs`).
 - Clearing out the old build's files took longer than 4 s twice, while the machine was busy; about 3 s in seven later runs. Late clearing leaves a few unused files and nothing worse.
 - Castable in 2.3 s on good 4G and 4.1 s on poor 4G with a slow phone, as before.
+
+## Round 3: fresh reviewer, as an invited friend
+Nothing serious. First fish in 14 to 17 s without help; something new in each of the next 18 casts; the shared picture gives nothing away; totals matched exactly.
+
+| Found | Changed |
+|---|---|
+| Asking for feedback at two weeks makes everyone count as "came back" | The guide says to keep a picture of the totals first |
+| A lake moved by code counted as a second, new person | The first day travels with the code; an empty home-screen icon is not counted |
+| Changes made by hand to the feedback message were lost | A changed message is left alone, with a button to write it again |
+| A phone that will not save said nothing | The game says so once, and points to the code |
+| The "Keep it safe" card had no way to act | It has the code and a copy button, and says why |
+| The first note gave the wrong way round to the boathouse | Corrected |
+| Two tabs both open: the older lost a catch | It takes up the newer lake at once |
+| Totals showed "0%" before anyone could have come back | Says "too early to say" |
+
+One check failed once on a busy machine: three quick taps in the shop bought two things. The likely cause is that the machine's taps were too slow to count as quick, but the failed run did not record them, so this is not proven. The shop now ignores hurried taps for as long as they keep coming, and the check measures its own taps. It has passed four times since.

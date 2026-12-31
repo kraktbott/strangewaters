@@ -28,10 +28,19 @@ function facts(): string[] {
     ...(pace?.fps ? [`Drawn at about ${Math.round(pace.fps)} frames a second, detail lowered ${pace.low ?? 0} times, on a ${screen.width} by ${screen.height} screen.`] : [])];
 }
 const out = byId<HTMLTextAreaElement>('out');
+// Once someone has changed the message by hand it is theirs, and nothing here touches it again unless asked.
+let own = typeof answers.own === 'string';
+const again = byId('again');
 function write() {
+  again.hidden = !own;
+  if (own) { if (out.value !== answers.own) out.value = answers.own ?? ''; fit(); try { shelf?.setItem(KEY, JSON.stringify(answers)); } catch { /* full */ } return; }
   out.value = [...ASKS.filter((a) => answers[a.id]?.trim()).map((a) => `${a.text}\n${answers[a.id]!.trim()}\n`), ...facts()].join('\n');
+  fit();
   try { shelf?.setItem(KEY, JSON.stringify(answers)); } catch { /* full */ }
 }
+function fit() { out.style.height = 'auto'; out.style.height = `${out.scrollHeight + 4}px`; }
+out.addEventListener('input', () => { own = true; answers.own = out.value; write(); });
+byId('rewrite').addEventListener('click', () => { own = false; delete answers.own; write(); });
 for (const a of ASKS) {
   const box = document.createElement(a.pick ? 'fieldset' : 'label');
   if (a.pick) {
@@ -49,6 +58,7 @@ for (const a of ASKS) {
   }
   byId('form').append(box);
 }
+void document.fonts?.ready.then(fit);
 byId('form').addEventListener('submit', (e) => e.preventDefault());
 write();
 const said = byId('said');

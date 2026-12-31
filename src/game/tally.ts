@@ -26,6 +26,15 @@ export function visit(shelf: Shelf | null, now: number, fish: boolean): string[]
   return out;
 }
 
+/** A lake arriving by code brings its player with it: not new, and as old as they were. Else one person looks like two. */
+export function arrive(shelf: Shelf | null, now: number, since: number | undefined, fish: boolean): void {
+  const today = dayOf(now), first = Math.min(today, since ?? today), done = ['new', ...(fish ? ['fish'] : []), ...(today - first >= 7 ? ['week'] : []), ...(today - first >= 14 ? ['fortnight'] : [])];
+  const had = shelf && read(shelf), t: Tally = { first, day: had?.day ?? -1, at: had?.at ?? 0, done };
+  try { shelf?.setItem(KEY, JSON.stringify(t)); } catch { /* full */ }
+}
+/** The day this phone began, to go along with the lake. */
+export function firstDay(shelf: Shelf | null): number | undefined { return (shelf && read(shelf))?.first; }
+
 /** Days since this phone first opened the lake, counting the first as 1. */
 export function daysSince(shelf: Shelf | null, now: number): number { const t = shelf && read(shelf); return t ? dayOf(now) - t.first + 1 : 0; }
 

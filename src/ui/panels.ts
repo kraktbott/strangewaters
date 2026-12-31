@@ -13,8 +13,7 @@ import { speciesById, type Species } from '../config/fish';
 import type { Save } from '../game/save';
 import { alt, paint, type Shown } from './picture';
 import { ADDRESS } from '../config/site';
-import { ICON } from './safe';
-import { Safe } from './safe';
+import { ICON, Safe } from './safe';
 import { Visit, leaf } from './visit';
 import type { Hud } from './hud';
 import { LakeMap } from './map';
@@ -51,7 +50,8 @@ export class Panels {
   private prompt = byId('prompt');
 
   constructor(private d: Deps) {
-    this.book = new Book(d.world, this.body, (t) => { this.heading.textContent = t; }, new Safe(d.world, d.now, d.replace), (s) => this.portrait(s));
+    this.safe = new Safe(d.world, d.now, d.replace);
+    this.book = new Book(d.world, this.body, (t) => { this.heading.textContent = t; }, this.safe, (s) => this.portrait(s));
     this.visit = new Visit(d.world, this.body, (t) => { this.heading.textContent = t; }, d.sound, d.save);
     this.map = new LakeMap(d.world, (at, shore) => { if (shore) d.world.moor(shore); else d.world.arrive(at); this.close(); this.wait = d.world.news.some((n) => n.type === 'found') ? 2.4 : 0.3; d.save(); }, () => d.sound('oar'), d.save);
     byId('close').addEventListener('click', () => this.close());
@@ -133,6 +133,7 @@ export class Panels {
     this.back = from === 'book' ? () => { this.open = 'book'; this.sheet.className = 'show book'; this.book.show('fish', c.species.id); } : null;
   }
   private back: (() => void) | null = null;
+  private safe: Safe;
 
   show(p: Panel) {
     if (this.open || this.d.session.phase !== 'ready' || this.d.world.sitting) return;
@@ -264,7 +265,7 @@ export class Panels {
     if (k > 0 && this.bar.hidden) this.bar.hidden = false;
     this.bar.classList.toggle('show', calm && k > 0);
     this.prompts(calm && this.wait <= 0);
-    if (idle && k >= 8 && !w.save.learned.safe && this.wait <= 0 && !w.news.length && s.t > 1) { w.save.learned.safe = 1; this.card('Keep it safe', 'This lake lives on this phone and nowhere else. There is a code in your book, under the fish, that can bring it back or move it to another phone.'); }
+    if (idle && k >= 8 && !w.save.learned.safe && this.wait <= 0 && !w.news.length && s.t > 1) { w.save.learned.safe = 1; this.card('Keep it safe', 'This lake lives on this phone and nowhere else, and some phones clear out what has not been opened for a week or so. This code can bring it all back. Send it to yourself.', 'Done', this.safe.offer(), undefined, 'keepsafe'); }
     this.sky.classList.toggle('show', idle && k > 0 || (s.phase === 'wait' && k > 0));
     // New buttons arrive one at a time, when there is something to use them for.
     const want = `${k > 0}${w.baits.length > 1}${k > 2 || w.save.gear.boat}${w.save.bait}${w.save.own.traps}${w.save.basket.length > 0}`;
