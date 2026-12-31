@@ -80,3 +80,9 @@ Newest last. Reasons in a line or two.
 52. **People say three new things a visit,** then have to get on. Their talk is the best writing in the game and was being used up in a minute.
 53. **The slowest test has a longer time limit** (20 s instead of 5). It checks exactly what it did; it only ran out of time when the machine was busy.
 54. **Hosting is Cloudflare Workers, files only.** `wrangler.jsonc` points it at `dist`, so nothing else in the repository (spoilers included) is served.
+55. **The counter keeps what the owner agreed to and no more:** visits, first fish, days played. Hidden places and sent pictures are asked in the feedback message instead, which people read before they send.
+56. **Feedback is a message, not a form that posts.** Nothing is collected, and it goes only where the player sends it.
+57. **The older of two tabs gives way.** It used to write over the newer lake. If the phone has cleared its storage, the copy still open is kept.
+58. **Offline play and the counter run only at the game's own address,** so previews and tests are never counted.
+59. **"Off screen" checks wait for the page to stop sliding.** They sometimes measured halfway. A button that ends off screen still fails.
+60. **Not listed by search engines yet** (`_headers`). The owner decides when it goes public.

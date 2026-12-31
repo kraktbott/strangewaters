@@ -146,6 +146,9 @@ export function load(shelf: Shelf | null, now: number, makeSeed: () => number): 
   return fromFirst(parse(old), makeSeed(), now);
 }
 
+/** The lake as last written, to tell whether another tab has been here since. */
+export function onShelf(shelf: Shelf | null): string | null { try { return shelf?.getItem(KEY) ?? null; } catch { return null; } }
+
 /** Puts another lake in this one's place. The old one is kept beside it, in case. */
 export function swap(shelf: Shelf | null, s: Save): boolean {
   try { const had = shelf?.getItem(KEY); if (had) shelf!.setItem(`${KEY}:before`, had); } catch { /* full */ }

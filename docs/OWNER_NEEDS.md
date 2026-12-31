@@ -14,7 +14,7 @@ Nothing. It runs on the same private page.
    The address it gives is open to anyone who has it.
 2. **A web address,** only if you want your own. The free one that comes with it is fine for a test.
 3. **10 to 20 people to invite,** ideally some who never play games. You invite them, not me.
-4. **A yes or no to counting visits.** Proposed: only totals (opened, first fish, days played), no names, nothing that identifies a phone.
+4. **Counting visits:** agreed by the owner, 31 December 2026. Totals only (opened, first fish, days played), no names, nothing that identifies a phone.
 
 ## For Milestone 5
 Whether and when it goes public.

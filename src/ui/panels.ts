@@ -12,6 +12,8 @@ import { FLOATS } from '../game/trade';
 import { speciesById, type Species } from '../config/fish';
 import type { Save } from '../game/save';
 import { alt, paint, type Shown } from './picture';
+import { ADDRESS } from '../config/site';
+import { ICON } from './safe';
 import { Safe } from './safe';
 import { Visit, leaf } from './visit';
 import type { Hud } from './hud';
@@ -68,6 +70,7 @@ export class Panels {
     byId('p-shore').addEventListener('click', () => this.show('shore'));
     byId('p-note').addEventListener('click', () => this.readNote());
     byId('p-trap').addEventListener('click', () => this.lift());
+    byId('p-bring').addEventListener('click', () => { this.show('book'); this.book.show('fish', null, true); });
     byId('keep').addEventListener('click', () => { const s = d.session, c = s.caught; if (this.open || !c || !s.keep()) return; d.hud.putAway(); d.sound('tap'); d.save(); d.hud.note(this.basketLine(), 2.6); });
     byId('paint').addEventListener('click', () => { const c = d.session.caught; if (!this.open && c && d.session.phase === 'reveal') this.frame({ species: c.species, kg: c.kg, line: c.note, ...(c.mut ? { mut: c.mut } : {}) }); });
     d.hud.offer = () => { const c = d.session.caught!, T = d.world.trade; return !T.buys(c.species.id) ? null : T.room > 0 ? 'Keep it' : null; };
@@ -121,7 +124,11 @@ export class Panels {
       let share = false; try { share = !!file && !!navigator.canShare?.({ files: [file] }); } catch { /* not here */ }
       if (this.open !== 'picture') return;
       put.textContent = 'Press and hold the picture to save it. It gives nothing away.';
-      this.body.replaceChildren(img, ...(share ? [el('button', { class: 'main', text: 'Send it to someone', on: () => { navigator.share({ files: [file!] }).catch(() => undefined); } })] : []), put);
+      this.body.replaceChildren(img, ...(share ? [el('button', { class: 'main', text: 'Send it to someone', on: () => {
+        // The way in goes along with the picture, on phones that take both.
+        const both = { files: [file!], text: `Do you know what this is? https://${ADDRESS}/` };
+        navigator.share(ADDRESS && navigator.canShare(both) ? both : { files: [file!] }).then(() => { const l = this.d.world.save.learned; l.sent = (l.sent ?? 0) + 1; this.d.save(); }, () => undefined);
+      } })] : []), put);
     }).catch(() => { put.textContent = 'The paint would not dry. Try again in a moment.'; });
     this.back = from === 'book' ? () => { this.open = 'book'; this.sheet.className = 'show book'; this.book.show('fish', c.species.id); } : null;
   }
@@ -232,7 +239,9 @@ export class Panels {
   /** The buttons that belong to a place: a door, a note, a trap. */
   private prompts(on: boolean) {
     const w = this.d.world, s = w.save, t = w.trade.trapHere;
-    const want = [s.pinned?.length ? 1 : 0, t && w.trade.catchOf(t, this.d.now()) > 0 ? 1 : 0, s.shore ? SHORES[s.shore].go : ''], ids = ['p-note', 'p-trap', 'p-shore'];
+    const want = [s.pinned?.length ? 1 : 0, t && w.trade.catchOf(t, this.d.now()) > 0 ? 1 : 0, s.shore ? SHORES[s.shore].go : '',
+      // An icon on the home screen can open to an empty lake while the real one is still in the browser.
+      !w.kinds && ICON ? 1 : 0], ids = ['p-note', 'p-trap', 'p-shore', 'p-bring'];
     ids.forEach((id, i) => { const b = byId(id); if (b.hidden === !!want[i]) b.hidden = !want[i]; });
     if (s.shore && byId('p-shore').textContent !== want[2]) byId('p-shore').textContent = String(want[2]);
     this.prompt.classList.toggle('show', on && want.some(Boolean));

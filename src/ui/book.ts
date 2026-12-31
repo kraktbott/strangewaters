@@ -8,6 +8,7 @@ import { THREADS, type Thread } from '../config/story';
 import { SHORES } from '../config/story';
 import { art, capital, el } from './dom';
 import type { Safe } from './safe';
+import { HOME } from '../config/site';
 import { leaf } from './visit';
 
 const COUNT = { rare: 'Two things have to be right.', epic: 'Three things have to be right.', mythic: 'Four things have to be right.' } as const;
@@ -72,6 +73,10 @@ export class Book {
     part('Not quite ordinary', SPECIES.filter((s) => s.rarity === 'uncommon'));
     part('In the papers', SPECIES.filter((s) => s.called));
     B.append(el('button', { class: 'plain mid', text: 'Keep this lake safe, or move it', on: () => this.show('fish', null, true) }));
+    if (HOME) {
+      B.append(el('button', { class: 'plain mid', text: 'Say how it went', on: () => { location.href = './feedback'; } }));
+      B.append(el('p', { class: 'soft mid', text: 'The game keeps daily totals: visits, first fish, and people who come back. Nothing about you or your lake is sent.' }));
+    }
   }
 
   private tile(s: Species) {

@@ -3,7 +3,9 @@ import { SPECIES } from './config/fish';
 import type { ShoreId } from './config/story';
 import type { Moon, Spot, Time, Weather } from './config/world';
 import { Input } from './game/input';
-import { load, store, swap } from './game/save';
+import { load, onShelf, store, swap } from './game/save';
+import { send, visit } from './game/tally';
+import { HOME } from './config/site';
 import { Session } from './game/session';
 import { World } from './game/world';
 import { hourTime, lightAt, skyBrightness, under, type HourName } from './render/light';
@@ -45,9 +47,23 @@ async function start() {
   const fixed = debug && params.has('seed') ? Number(params.get('seed')) : null;
   const shelf = (() => { try { return window.localStorage; } catch { return null; } })();
   const save = load(shelf, Date.now(), () => fixed ?? pick());
+  let wrote = onShelf(shelf), stale = false;
   // Test hooks work on a throwaway lake and never write over a real one.
   let frozen = false;
-  const keep = () => { if (frozen) return; world.settle(); save.seenAt = world.clock; if (!debug || params.has('keep')) store(shelf, save); };
+  /** The same lake open in another tab has moved on. Theirs is the newer one, so take it up rather than write over it. */
+  const behind = () => {
+    const there = onShelf(shelf);
+    // An empty shelf is a phone that cleared it: this copy is then the only one left.
+    if (!frozen && there !== null && there !== wrote) { frozen = true; stale = true; }
+    if (stale && !document.hidden) location.reload();
+    return stale;
+  };
+  const keep = () => {
+    if (frozen) return;
+    world.settle(); save.seenAt = world.clock;
+    if ((debug && !params.has('keep')) || behind()) return;
+    store(shelf, save); wrote = onShelf(shelf);
+  };
   let ahead = 0;
   const world = new World(save, makeRng(fixed ?? pick()), () => (debug ? ahead : 0) + Date.now());
   const session = new Session(makeRng(fixed ?? pick()), world);
@@ -108,6 +124,10 @@ async function start() {
   });
   rest.catch(() => undefined);
   void navigator.storage?.persist?.().catch(() => undefined);
+  // Only at the game's own address: totals, and opening without a connection.
+  function tally() { if (HOME && !debug) send(visit(shelf, Date.now(), world.kinds > 0)); }
+  tally();
+  if (HOME && !debug && 'serviceWorker' in navigator) void rest.catch(() => undefined).then(() => navigator.serviceWorker.register('./sw.js')).catch(() => undefined);
 
   const mute = document.getElementById('mute')!;
   const paintMute = () => {
@@ -122,12 +142,16 @@ async function start() {
     keep();
     paintMute();
   });
-  const pause = () => { session.release(); world.stand(); keep(); sound.sleep(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else { if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
+  const pause = () => {
+    session.release(); world.stand(); keep(); sound.sleep();
+    // For the feedback page only, where the player sees it before sending anything.
+    if (spent > 20 && !debug) try { shelf?.setItem('strange-waters:pace', JSON.stringify({ fps: drawn / spent, low: R.lowered })); } catch { /* full */ }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if ((!debug || params.has('keep')) && behind()) return; else { tally(); if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
   addEventListener('pagehide', pause);
 
   const STEP = 1 / 60;
-  let last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = `${save.spot}${save.shore}`, had = '', asked = '';
+  let spent = 0, drawn = 0, last = 0, bank = 0, manual = false, slow = 0, frames = 0, spot = `${save.spot}${save.shore}`, had = '', asked = '';
   const light = () => { const k = world.sky; return under(lightAt(k.u), k.mix, k.moon); };
   const tick = (dt: number) => {
     if (debug && manual) ahead += dt * 1000;
@@ -143,6 +167,7 @@ async function start() {
       buzz(e.type);
       if (e.type === 'hook') save.learned.fought = session.battles;
       if (e.type === 'reveal' || e.type === 'plop' || e.type === 'finale') keep();
+      if (e.type === 'reveal') tally();
     }
   };
   const draw = (dt: number) => {
@@ -177,6 +202,7 @@ async function start() {
     }
     draw(dt);
     // If a phone can't keep up, paint the water on a smaller canvas.
+    if (raw > 0 && raw < 0.5) { spent += raw; drawn++; }
     if (++frames > 40 && raw < 0.5) {
       slow = slow * 0.96 + (raw > 0.021 ? 1 : 0) * 0.04;
       if (slow > 0.6 && !document.hidden) {

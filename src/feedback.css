@@ -1,0 +1,20 @@
+@font-face { font-family: Averia; font-weight: 400; font-display: swap; src: url('@fontsource/averia-serif-libre/files/averia-serif-libre-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: Averia; font-weight: 700; font-display: swap; src: url('@fontsource/averia-serif-libre/files/averia-serif-libre-latin-700-normal.woff2') format('woff2'); }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 19px/1.45 Averia, Georgia, serif; color: #24322f; background: #e9d9ab; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: url('/art/paper.webp') center / cover; }
+main { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 22px calc(60px + env(safe-area-inset-bottom)); }
+h1 { font-size: 36px; line-height: 1.1; margin-bottom: 12px; }
+h2 { font-size: 25px; margin: 38px 0 6px; }
+fieldset { border: 0; padding: 0; margin-top: 30px; }
+legend, .ask { display: block; font-weight: 700; font-size: 20px; line-height: 1.3; padding: 0; margin-bottom: 10px; }
+.choice { display: inline-flex; margin: 0 8px 8px 0; }
+.choice input { position: absolute; opacity: 0; }
+.choice span { padding: 11px 18px; min-height: 48px; border-radius: 12px; background: rgb(255 248 224 / .78); }
+.choice input:checked + span { background: #2a3f38; color: #fbf1d8; }
+.choice input:focus-visible + span, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #8a3324; outline-offset: 2px; }
+textarea { width: 100%; font: inherit; color: inherit; padding: 12px 14px; border: 0; border-radius: 12px; background: rgb(255 248 224 / .78); resize: vertical; margin-top: 4px; }
+#out { font-size: 17px; margin-top: 14px; }
+button { font: 700 20px Averia, Georgia, serif; color: #fbf1d8; background: #2a3f38; border: 0; border-radius: 14px; padding: 15px 30px; margin: 18px 0 8px; }
+a { color: #7a2a1d; }
+#said { min-height: 1.5em; }

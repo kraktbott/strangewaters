@@ -159,6 +159,7 @@ export class Renderer {
     this.skyAge = this.waterAge = 99;
   }
 
+  get lowered(): number { return this.quality; }
   /** Steps down when a phone struggles. Returns false at the bottom. */
   lowerQuality(): boolean {
     if (this.quality >= QUALITY.length - 1) return false;

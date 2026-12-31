@@ -10,6 +10,9 @@ const WRONG: Record<CodeError, string> = {
   newer: 'That code is from a newer version of the game. Close this page, open it again, and try once more.',
 };
 
+/** Opened from an icon on the home screen rather than in a browser. */
+export const ICON = typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches;
+
 /** Keeping the lake safe: a code out, or a code in. */
 export class Safe {
   constructor(private w: World, private now: () => number, private replace: (s: Save) => void) {}
@@ -40,7 +43,12 @@ export class Safe {
       const many = (k: number, one: string, more: string) => `${k} ${k === 1 ? one : more}`;
       tell(`That lake has ${many(n, 'kind', 'kinds')} of fish and ${many(r.save.pages.length, 'page', 'pages')} of the story. It will take the place of this one, which has ${many(had, 'kind', 'kinds')} and ${many(this.w.save.pages.length, 'page', 'pages')}.`);
     });
-    return [el('button', { class: 'plain back', text: 'Back', on: back }), el('h2', { class: 'clear', text: 'Keep this lake safe' }), el('p', { text: 'Your lake lives on this phone and nowhere else. This code is the whole of it. Send it to yourself now and then, in case.' }), box, copy, said,
-      el('h3', { text: 'Bring a lake here' }), el('p', { text: 'From another phone, or from before.' }), into, go, told];
+    const top = el('button', { class: 'plain back', text: 'Back', on: back }), title = (text: string) => el('h2', { class: 'clear', text });
+    const bring = [el('p', { text: 'From another phone, or from before.' }), into, go, told];
+    // With nothing here yet there is nothing to keep, so only the way in is shown.
+    if (!this.w.kinds) return [top, title('Bring a lake here'), ...bring];
+    return [top, title('Keep this lake safe'), el('p', { text: 'Your lake lives on this phone and nowhere else. This code is the whole of it. Send it to yourself now and then, in case.' }), box, copy, said,
+      ...(ICON ? [] : [el('p', { class: 'soft', text: 'Putting the game on your home screen? The icon may open to an empty lake. Copy the code first, then choose Bring my lake here.' })]),
+      el('h3', { text: 'Bring a lake here' }), ...bring];
   }
 }

@@ -1,6 +1,8 @@
 // Plays the real build with real touches at several phone sizes. Fails on any console error.
 import { open, serve, touch } from './browser.mjs';
 const s = await serve();
+// Where things end up, not where they are while still sliding in.
+const settled = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => 0))).then(() => 0));
 const fail = (m) => { throw new Error(m); };
 const until = async (page, f, ms, what) => { try { await page.waitForFunction(f, null, { timeout: ms, polling: 50 }); } catch { fail(`never happened: ${what} (${await page.evaluate(() => sw.session.phase)})`); } };
 
@@ -91,7 +93,7 @@ async function lake(size) {
   page.setDefaultTimeout(9000);
   const { width: W, height: H } = page.viewportSize(), t = await touch(page), ev = (f, a) => page.evaluate(f, a);
   const shows = (sel, what) => until(page, `document.querySelector('${sel}')?.className.includes('show')`, 9000, what);
-  const fits = async (what) => { const bad = await ev(() => [...document.querySelectorAll('#sheet.show button, #news.show button, #news.show .words, #bar.show button')].filter((b) => !b.hidden && b.offsetParent && !b.closest('#body')).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
+  const fits = async (what) => { await settled(page); const bad = await ev(() => [...document.querySelectorAll('#sheet.show button, #news.show button, #news.show .words, #bar.show button')].filter((b) => !b.hidden && b.offsetParent && !b.closest('#body')).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
   await ev(() => { while (sw.renderer.lowerQuality()); });
   // Nothing but the lake until there is something to put in the book.
   if (await ev(() => document.getElementById('bar').className.includes('show'))) fail('buttons before the first fish');
@@ -172,7 +174,7 @@ async function shore(size) {
   const shows = (sel, what) => until(page, `document.querySelector('${sel}')?.className.includes('show')`, 12000, what);
   const has = (sel, text) => until(page, `[...document.querySelectorAll('${sel}')].some((b) => b.textContent.includes(${JSON.stringify(text)}))`, 6000, `${sel} saying ${text}`);
   const press = async (sel, text) => { await has(sel, text); await page.locator(sel, { hasText: text }).first().tap(); };
-  const inside = async (what) => { const bad = await ev(() => [...document.querySelectorAll('#deal.show button, #prompt.show button, #sheet.show #close, #news.show .main')].filter((b) => !b.hidden).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
+  const inside = async (what) => { await settled(page); const bad = await ev(() => [...document.querySelectorAll('#deal.show button, #prompt.show button, #sheet.show #close, #news.show .main')].filter((b) => !b.hidden).map((b) => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight)).map(([n]) => n)); if (bad.length) fail(`${what}: off screen: ${bad}`); };
   await ev(() => { while (sw.renderer.lowerQuality()); Object.assign(sw.world.save.learned, { cast: 9, hook: 9, land: 9, safe: 1 }); const w = sw.world, m = { kg: 0.4, at: w.time, m: w.moment(12) }; for (const id of ['minnow', 'bream', 'penny']) w.save.fish[id] = { n: 1, first: m, best: m }; w.save.pinned = ['One.', 'Two.']; sw.session.force = 'bream'; });
   await shows('#prompt', 'a note'); await inside('note'); await page.tap('#p-note'); await has('#news .note', 'Two.'); await page.tap('#news .main');
   // Catch one and keep it.

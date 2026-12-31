@@ -1,6 +1,13 @@
 {
-  // Tells Cloudflare to serve the built game, and nothing else in this repository.
+  // Serves the built game and nothing else in this repository, plus one small counter of totals.
   "name": "strangewaters",
+  "main": "server/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
+  "workers_dev": true,
+  "preview_urls": false,
+  // No request logs are kept.
+  "observability": { "enabled": false },
+  "assets": { "directory": "./dist" },
+  "durable_objects": { "bindings": [{ "name": "COUNTS", "class_name": "Counts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counts"] }]
 }

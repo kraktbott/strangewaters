@@ -227,3 +227,13 @@ Reader: 95% sure what happened, and 85 to 90% sure of where, how and when the en
 - Castable in 2.3 s on good 4G and 4.0 s on poor 4G with a slowed processor (Milestone 2: 2.8 and 4.7).
 - About 2,600 more lakes checked, all solvable. Existing lakes keep their answers.
 - Sound: nothing clips; the ending sits at -20 LUFS, ordinary evenings at -25.
+
+# Milestone 4
+
+## Round 1: on the host's own software, at a pretend address
+| Found | Changed |
+|---|---|
+| Offline, the game would not open (the host redirects its first page) | Stored in a form the browser accepts |
+| Two tabs: the older wrote over the newer lake | The older takes up the newer |
+| An icon on the home screen may open to an empty lake | It offers "Bring my lake here", and the code page warns first |
+| On an empty lake the code page began with a useless code | Only the way in is shown |
