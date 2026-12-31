@@ -1,0 +1,44 @@
+// A phone that kept an older build offline meets a newer one: it must get the new game, keep its lake, and work offline again.
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { cp, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { SIZES } from './browser.mjs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const fail = (m) => { throw new Error(m); }, dist = new URL('../../dist/', import.meta.url).pathname, tmp = await mkdtemp(join(tmpdir(), 'sw-'));
+// The newer build: another script name, one repainted picture.
+const next = join(tmp, 'next'); await cp(dist, next, { recursive: true });
+const js = (await readdir(join(next, 'assets'))).find((f) => /^index.*js$/.test(f)) ?? fail('no script'), js2 = js.replace(/-.*\./, '-newer.');
+await rename(join(next, 'assets', js), join(next, 'assets', js2));
+await writeFile(join(next, 'index.html'), (await readFile(join(next, 'index.html'), 'utf8')).replaceAll(js, js2).replace('<title>', '<title>Newer '));
+const sw = await readFile(join(next, 'sw.js'), 'utf8');
+await writeFile(join(next, 'sw.js'), sw.replace(js, js2).replace(/"index.html":"\w+"/, '"index.html":"newer00000"').replace(/"art\/minnow.webp":"\w+"/, '"art/minnow.webp":"newer00000"'));
+let root = dist, down = false;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
+const server = createServer(async (q, r) => { if (down) { q.socket.destroy(); return; } const p = q.url.split('?')[0]; try { const b = await readFile(join(root, p === '/' ? 'index.html' : p)); r.setHeader('content-type', types[extname(p === '/' ? '.html' : p)] ?? 'text/html'); r.setHeader('cache-control', 'public, max-age=0, must-revalidate'); r.end(b); } catch { r.statusCode = 404; r.end(); } });
+await new Promise((ok) => server.listen(0, ok));
+const url = `http://localhost:${server.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: SIZES.small, hasTouch: true, isMobile: true })).newPage(), errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+const ready = () => page.waitForSelector('#wait.gone', { state: 'attached', timeout: 40000 });
+const keys = () => page.evaluate(async () => (await (await caches.open('strange-waters')).keys()).map((k) => k.url));
+await page.goto(url); await ready();
+await page.evaluate(() => navigator.serviceWorker.register('./sw.js')); await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 40000 });
+await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+const seed = await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters')).seed), n = (await keys()).length;
+root = next;
+await page.reload(); await ready();
+if (!(await page.title()).startsWith('Newer')) fail('still on the old game while online');
+await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+await page.waitForFunction(async (f) => { const k = (await (await caches.open('strange-waters')).keys()).map((q) => q.url); return k.some((u) => u.includes(f)) && k.filter((u) => /assets\/index.*js/.test(u)).length === 1; }, js2, { timeout: 40000 });
+for (let i = 0; i < 100 && (await keys()).length !== n; i++) await page.waitForTimeout(200); // cleared one at a time
+console.log("cleared by", await page.evaluate(() => Math.round(performance.now())), "ms");
+if ((await keys()).length !== n) fail(`old files were left behind: ${(await keys()).length} for ${n}: ${(await keys()).filter((k) => /index|minnow/.test(k)).join(' ')} ${await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => [r.installing?.state, r.waiting?.state, r.active?.state].join()))}`);
+down = true;
+await page.reload(); await ready();
+if (!(await page.title()).startsWith('Newer')) fail('offline, the old game came back');
+await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+if ((await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters')).seed)) !== seed) fail('the lake changed with the update');
+if (errors.length) fail(errors.join('\n'));
+console.log(`update ok, ${n} files kept`); await browser.close(); server.close(); await rm(tmp, { recursive: true });

@@ -39,5 +39,6 @@ https://claude.ai/artifact/GP5MeTLhxqC8wcPX8pTQME (slug `7c8e2096-7f9c-4ece-9c5d
 - Whole evenings in the browser: `node tools/play/e2e.mjs` (or `rod`, `lake`, `shore`)
 - Look at any screen: `node tools/play/look.mjs out.png phone 3 "step" "step"`
 - Speed: `node tools/play/perf.mjs`
+- An update reaching a phone that kept the old build: `node tools/play/update.mjs`
 - Simulations: `npx vitest run --config vitest.sim.config.ts balance|life|lakes|evening`
 - Blind text version for clue testers: `npx vite build --ssr tools/lake/play.ts --outDir <dir>`
