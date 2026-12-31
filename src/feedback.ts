@@ -1,6 +1,6 @@
 import './feedback.css';
 import { mend } from './game/save';
-import { daysSince } from './game/tally';
+import { age } from './game/tally';
 import { SPECIES } from './config/fish';
 
 type Ask = { id: string; text: string; pick?: string[] };
@@ -22,8 +22,8 @@ const answers: Record<string, string> = Object.fromEntries(Object.entries((read(
 function facts(): string[] {
   const s = mend(read('strange-waters'), Date.now()), pace = read('strange-waters:pace') as { fps?: number; low?: number } | null;
   if (!s) return ['The game: no lake on this phone.'];
-  const found = Object.keys(s.names).length;
-  return [`The game: day ${Math.max(1, daysSince(shelf, Date.now()))}, ${s.casts} casts, ${Object.keys(s.fish).length} of ${SPECIES.length} fish, ${s.papers.length} papers, ${s.pages.length} pages, ${found} hidden ${found === 1 ? 'place' : 'places'}.`,
+  const found = Object.keys(s.names).length, { day, opened } = age(s, Date.now());
+  return [`The game: day ${day}, opened on ${opened} ${opened === 1 ? 'day' : 'days'}, ${s.casts} casts, ${Object.keys(s.fish).length} of ${SPECIES.length} fish, ${s.papers.length} papers, ${s.pages.length} pages, ${found} hidden ${found === 1 ? 'place' : 'places'}.`,
     `Story ${s.rung === null ? 'not finished' : 'finished'}. Pictures sent: ${s.learned.sent ?? 0}.`,
     ...(pace?.fps ? [`Drawn at about ${Math.round(pace.fps)} frames a second, detail lowered ${pace.low ?? 0} times, on a ${screen.width} by ${screen.height} screen.`] : [])];
 }

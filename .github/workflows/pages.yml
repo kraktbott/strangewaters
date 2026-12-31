@@ -20,8 +20,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      # Settings for the other host. They mean nothing here.
-      - run: rm -f dist/_headers
       - uses: actions/upload-pages-artifact@v4
         with: { path: dist }
   deploy:

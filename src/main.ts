@@ -4,8 +4,7 @@ import type { ShoreId } from './config/story';
 import type { Moon, Spot, Time, Weather } from './config/world';
 import { Input } from './game/input';
 import { load, onShelf, store, swap } from './game/save';
-import { arrive, firstDay, send, visit } from './game/tally';
-import { ICON } from './ui/safe';
+import { today } from './game/tally';
 import { HOME } from './config/site';
 import { Session } from './game/session';
 import { World } from './game/world';
@@ -81,7 +80,7 @@ async function start() {
   scene.thunder = (delay, power) => sound.thunder(delay, power);
   const panels = new Panels({ world, session, input, hud, save: keep, sound: (n) => sound.ui(n), now: () => world.clock,
     fetch: (names) => { for (const n of names) void add(n).catch(() => undefined); },
-    replace: (s) => { if (!swap(shelf, s)) { hud.note('This phone will not let the game save anything', 6); return; } frozen = true; arrive(shelf, Date.now(), s.learned.since, Object.keys(s.fish).length > 0); waiting.textContent = 'Opening that lake…'; waiting.classList.remove('gone'); location.reload(); } });
+    replace: (s) => { if (!swap(shelf, s)) { hud.note('This phone will not let the game save anything', 6); return; } frozen = true; waiting.textContent = 'Opening that lake…'; waiting.classList.remove('gone'); location.reload(); } });
   input.tapped = (x, y) => {
     const box = canvas.getBoundingClientRect(), c = scene.corkAt();
     if (c && Math.hypot(x - box.left - c[0], y - box.top - c[1]) < Math.max(34, R.w * 0.09)) { panels.lift(); return true; }
@@ -126,14 +125,8 @@ async function start() {
   });
   rest.catch(() => undefined);
   void navigator.storage?.persist?.().catch(() => undefined);
-  // Only at the game's own address: totals, and opening without a connection.
-  function tally() {
-    // An icon that opens to an empty lake is probably someone about to bring theirs.
-    if (!HOME || debug || (ICON && !world.kinds)) return;
-    send(visit(shelf, Date.now(), world.kinds > 0));
-    const d = firstDay(shelf); if (d !== undefined) save.learned.since = Math.min(d, save.learned.since ?? d);
-  }
-  tally();
+  today(save, Date.now());
+  // At the game's own address it also opens without a connection.
   if (HOME && !debug && 'serviceWorker' in navigator) void rest.catch(() => undefined).then(() => navigator.serviceWorker.register('./sw.js')).catch(() => undefined);
 
   const mute = document.getElementById('mute')!;
@@ -154,7 +147,7 @@ async function start() {
     // For the feedback page only, where the player sees it before sending anything.
     if (spent > 20 && !debug) try { shelf?.setItem('strange-waters:pace', JSON.stringify({ fps: drawn / spent, low: R.lowered })); } catch { /* full */ }
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if ((!debug || params.has('keep')) && behind()) return; else { tally(); if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if ((!debug || params.has('keep')) && behind()) return; else { today(save, Date.now()); if (session.phase === 'ready') { world.tale.comeBack(world.clock); } if (input.touched) sound.wake(); } });
   addEventListener('pagehide', pause);
   addEventListener('storage', () => { if (!debug || params.has('keep')) behind(); });
 
@@ -175,7 +168,6 @@ async function start() {
       buzz(e.type);
       if (e.type === 'hook') save.learned.fought = session.battles;
       if (e.type === 'reveal' || e.type === 'plop' || e.type === 'finale') keep();
-      if (e.type === 'reveal') tally();
     }
   };
   const draw = (dt: number) => {

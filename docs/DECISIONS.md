@@ -86,5 +86,5 @@ Newest last. Reasons in a line or two.
 58. **Offline play and the counter run only at the game's own address,** so previews and tests are never counted.
 59. **"Off screen" checks wait for the page to stop sliding.** They sometimes measured halfway. A button that ends off screen still fails.
 60. **Not listed by search engines yet** (`_headers`). The owner decides when it goes public.
-61. **GitHub Pages is the address to share.** The owner asked for it. It serves files only, so the counter stays on Cloudflare and accepts totals from exactly that one other address.
-62. **Cloudflare keeps serving the game too.** Sending it on to Pages would strand any lake already started there.
+61. **GitHub Pages only.** The owner does not want other hosts, so everything for Cloudflare is gone.
+62. **No visit counter.** Pages serves files and cannot count, and a second service only for that is not wanted. Days opened are noted in the lake and shown in the feedback message instead. This replaces 55, and 58 for the counter. The counter's own tests went with it; commit `9097846` still has all of it.
