@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** The game's full address, such as https://name.account.workers.dev. Messages need it to show the preview picture. Empty: no picture. */
-const SITE = '';
+const SITE = 'https://strangewaters.example.workers.dev';
 
 /** Writes the offline worker with a list of everything in the build. */
 const offline = (): Plugin => ({
