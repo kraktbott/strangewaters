@@ -74,7 +74,7 @@ export class Book {
     part('In the papers', SPECIES.filter((s) => s.called));
     B.append(el('button', { class: 'plain mid', text: 'Keep this lake safe, or move it', on: () => this.show('fish', null, true) }));
     if (HOME) {
-      B.append(el('button', { class: 'plain mid', text: 'Say how it went', on: () => { location.href = './feedback'; } }));
+      B.append(el('button', { class: 'plain mid', text: 'Say how it went', on: () => { location.href = './feedback.html'; } }));
       B.append(el('p', { class: 'soft mid', text: 'The game keeps daily totals: visits, first fish, and people who come back. Nothing about you or your lake is sent.' }));
     }
   }

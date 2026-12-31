@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
-/** The game's full address, such as https://name.account.workers.dev. Messages need it to show the preview picture. Empty: no picture. */
-const SITE = 'https://strangewaters.example.workers.dev';
+import { CLOUDFLARE, PAGES } from './src/config/site';
+
+/** The full address of this build. Messages need it to show the preview picture. Cloudflare sets WORKERS_CI on its own builds. */
+const SITE = process.env.WORKERS_CI ? CLOUDFLARE : PAGES;
 
 /** Writes the offline worker with a list of everything in the build. */
 const offline = (): Plugin => ({
   name: 'offline', apply: 'build',
-  transformIndexHtml: (_, c) => (SITE && c.filename.endsWith('index.html') ? [
+  transformIndexHtml: (_, c) => (c.filename.endsWith('index.html') ? [
     { tag: 'meta', attrs: { property: 'og:image', content: `${SITE}/preview.jpg` } }, { tag: 'meta', attrs: { property: 'og:url', content: `${SITE}/` } }, { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
   ] : []),
   closeBundle() {

@@ -1,4 +1,5 @@
 import type { Shelf } from './save';
+import { COUNTER } from '../config/site';
 
 /** What this phone remembers so each thing is counted once. It never leaves the phone. */
 interface Tally { first: number; day: number; at: number; done: string[] }
@@ -41,5 +42,5 @@ export function daysSince(shelf: Shelf | null, now: number): number { const t = 
 export function send(words: string[]): void {
   const n = navigator as Navigator & { globalPrivacyControl?: boolean };
   if (!words.length || n.globalPrivacyControl || n.doNotTrack === '1') return;
-  void fetch('./count', { method: 'POST', body: words.join(), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => undefined);
+  void fetch(COUNTER, { method: 'POST', body: words.join(), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => undefined);
 }

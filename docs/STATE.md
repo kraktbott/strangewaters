@@ -25,9 +25,13 @@ Nothing known. One failure of the lake-moving check is unexplained (`docs/PLAYTE
 - Do not change how a lake is drawn (`attempt` in `src/lake/secrets.ts`) or what `whyUnfair` accepts, or lakes people already have will change their answers.
 - `src/config/story.ts` and everything in `spoilers/` give the story away.
 
-## Public address
-https://strangewaters.example.workers.dev (played through at two sizes on 31 December 2026: cast, catch, save, offline, picture, feedback, no errors). If the owner changes it, change `SITE` in `vite.config.ts` too. The session environment named "strangewaters" can reach it. Test visits should ask not to be tracked, or they are counted.
-Cloudflare builds and deploys main by itself (`wrangler.jsonc`). `server/index.ts` is the counter; `/counts` shows the totals. To test it here: `npx wrangler dev --port 8788 --local-protocol https`, then `node tools/play/home.mjs`.
+## Public addresses
+- **Main one:** https://kraktbott.github.io/strangewaters/ (GitHub Pages, `.github/workflows/pages.yml`: every push to main is tested, built and put up).
+- **Also:** https://strangewaters.example.workers.dev (Cloudflare builds main by itself, `wrangler.jsonc`). It holds the counter for both: `server/index.ts`, totals at `/counts`. If it is ever switched off, the game on Pages still works but nothing is counted.
+- Both are listed in `src/config/site.ts`. A lake belongs to the address it was started at; the code moves it.
+- To test here: `node tools/play/home.mjs "" pages`, and for Cloudflare `npx wrangler dev --port 8788 --local-protocol https` then `node tools/play/home.mjs`.
+- The session environment named "strangewaters" can reach the addresses it lists. Test visits should ask not to be tracked, or they are counted.
+- The repository is public since 31 December 2026, spoilers included.
 
 ## Private page (Milestone 3, no longer updated)
 https://claude.ai/artifact/GP5MeTLhxqC8wcPX8pTQME (slug `7c8e2096-7f9c-4ece-9c5d-774394b3cdb1`). Republish every file in `dist`, replacing the old ones.

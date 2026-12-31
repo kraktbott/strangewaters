@@ -86,3 +86,5 @@ Newest last. Reasons in a line or two.
 58. **Offline play and the counter run only at the game's own address,** so previews and tests are never counted.
 59. **"Off screen" checks wait for the page to stop sliding.** They sometimes measured halfway. A button that ends off screen still fails.
 60. **Not listed by search engines yet** (`_headers`). The owner decides when it goes public.
+61. **GitHub Pages is the address to share.** The owner asked for it. It serves files only, so the counter stays on Cloudflare and accepts totals from exactly that one other address.
+62. **Cloudflare keeps serving the game too.** Sending it on to Pages would strand any lake already started there.

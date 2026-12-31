@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { atHome } from '../src/config/site';
+import { addressOf, atHome, counterFor, PAGES } from '../src/config/site';
 import { arrive, daysSince, firstDay, visit } from '../src/game/tally';
 import type { Shelf } from '../src/game/save';
 import { COUNTED, Counts, sheet, wanted } from '../server/index';
@@ -47,6 +47,8 @@ describe('the counter', () => {
     for (const bad of ['', 'visit,me@example.com', 'x'.repeat(500), 'constructor']) expect(await ask(bad)).toBeNull();
     expect(await ask('visit', { origin: 'https://elsewhere.example' })).toBeNull();
     expect(await ask('visit', {})).toBeNull();
+    expect(await ask('visit', { origin: 'https://kraktbott.github.io' })).toEqual(['visit']);
+    expect(await ask('visit', { origin: 'https://someone.github.io' })).toBeNull();
     expect(await wanted(new Request(`${at}/count`))).toBeNull();
   });
   test('stores a day, a word and a number, and nothing else', async () => {
@@ -66,5 +68,12 @@ describe('the counter', () => {
 
 test('home is the game’s own address and nowhere else', () => {
   expect(atHome('strangewaters.example.workers.dev')).toBe(true);
-  for (const h of ['localhost', 'claude.ai', 'abc.claudeusercontent.com', 'workers.dev', 'workers.dev.example.com', '']) expect(atHome(h)).toBe(false);
+  expect(atHome('kraktbott.github.io')).toBe(true);
+  expect(addressOf('kraktbott.github.io', '/strangewaters/')).toBe(PAGES.slice(8));
+  expect(addressOf('kraktbott.github.io', '/strangewaters/index.html')).toBe(PAGES.slice(8));
+  expect(addressOf('strangewaters.example.workers.dev', '/')).toBe('strangewaters.example.workers.dev');
+  expect(addressOf('localhost', '/')).toBe('');
+  expect(counterFor('strangewaters.example.workers.dev')).toBe('./count');
+  expect(counterFor('kraktbott.github.io')).toMatch(/^https:.*\/count$/);
+  for (const h of ['localhost', 'claude.ai', 'abc.claudeusercontent.com', 'workers.dev', 'workers.dev.example.com', 'someone.github.io', '']) expect(atHome(h)).toBe(false);
 });

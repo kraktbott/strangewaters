@@ -2,6 +2,10 @@
 
 A calm, quietly eerie fishing game for phones. It runs in the browser.
 
+**Play:** https://kraktbott.github.io/strangewaters/
+
+**Spoilers:** `spoilers/`, `src/config/story.ts` and the tests give the story away. Play first.
+
 - `FISHING_GAME_BRIEF.md`: what to build
 - `CLAUDE.md`: how the work is done
 - `docs/STATE.md`: where things stand and what comes next

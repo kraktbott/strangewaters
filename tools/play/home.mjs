@@ -1,9 +1,26 @@
 // Plays the build as its real host serves it: the counter, offline, two tabs, feedback and headers.
-// Needs `npx wrangler dev --port 8788 --local-protocol https` running in this folder. Pretends to be at the game's own address.
+// `node tools/play/home.mjs [folder for pictures] pages` plays it as GitHub Pages serves it: files only, in a folder, the counter elsewhere.
+// Without `pages` it needs `npx wrangler dev --port 8788 --local-protocol https` running in this folder. Pretends to be at the game's own address.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:https';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { SIZES, touch } from './browser.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const HOST = 'strangewaters.example.workers.dev', at = `https://${HOST}:8788`, shots = process.argv[2];
+const pages = process.argv[3] === 'pages', HOST = pages ? 'kraktbott.github.io' : 'strangewaters.example.workers.dev', dir = pages ? '/strangewaters' : '', at = `https://${HOST}:${pages ? 8789 : 8788}${dir}`, shots = process.argv[2];
+if (pages) {
+  const tmp = mkdtempSync(join(tmpdir(), 'sw-')), root = new URL('../../dist', import.meta.url).pathname;
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', `/CN=${HOST}`, '-keyout', `${tmp}/k`, '-out', `${tmp}/c`], { stdio: 'ignore' });
+  const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+  createServer({ key: readFileSync(`${tmp}/k`), cert: readFileSync(`${tmp}/c`) }, (q, r) => {
+    const u = q.url.split('?')[0];
+    if (u === dir) { r.writeHead(301, { location: `${dir}/` }); r.end(); return; }
+    const f = u.endsWith('/') ? `${u}index.html` : u;
+    try { if (!f.startsWith(`${dir}/`)) throw 0; const b = readFileSync(root + f.slice(dir.length)); r.writeHead(200, { 'content-type': types[f.split('.').pop()] ?? 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(b); } catch { r.writeHead(404); r.end('404'); }
+  }).listen(8789).unref();
+}
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--host-resolver-rules=MAP ${HOST} 127.0.0.1`, '--proxy-server=direct://', /* this machine's own certificate */ '--ignore-certificate-errors'] });
 const fail = (m) => { throw new Error(m); };
 const ctx = await browser.newContext({ viewport: SIZES.phone, hasTouch: true, isMobile: true });
@@ -13,17 +30,18 @@ const errors = [], sent = [];
 const watch = (page) => { page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text())); page.on('request', (q) => { if (q.url().endsWith('/count')) sent.push([q.postData(), Object.keys(q.headers())]); }); };
 const ready = (p) => p.waitForSelector('#wait.gone', { state: 'attached', timeout: 60000 });
 const totals = async () => { const p = await ctx.newPage(); const r = await p.goto(`${at}/counts`); const t = (await p.innerText('body')).replace(/\s+/g, ' '); await p.close(); return [r.status(), t]; };
-const before = await totals();
+// On Pages the counter lives elsewhere. Stand in for it, with the answer it gives.
+if (pages) await ctx.route('https://*.workers.dev/**', (r) => r.fulfill({ status: 204, headers: { 'access-control-allow-origin': `https://${HOST}:8789` } }));
+const before = pages ? null : await totals();
 const page = await ctx.newPage(); watch(page);
 const res = await page.goto(`${at}/`); await ready(page);
-if (!res.headers()['content-security-policy']) fail('no security headers');
+if (!pages && !res.headers()['content-security-policy']) fail('no security headers');
 await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 60000 });
 const kept = await page.evaluate(async () => (await (await caches.open('strange-waters')).keys()).length);
 console.log('kept for offline', kept, 'sent', JSON.stringify(sent));
 if (sent[0]?.[0] !== 'new,visit,day' || sent.length !== 1) fail('the first visit was not counted once');
 if (sent[0][1].includes('cookie')) fail('a cookie went with it');
-const after = await totals();
-console.log(after[0], after[1].slice(0, 260)); if (before[1] === after[1]) fail('the totals did not move');
+if (!pages) { const after = await totals(); console.log(after[0], after[1].slice(0, 260)); if (before[1] === after[1]) fail('the totals did not move'); }
 // Without a connection.
 await ctx.setOffline(true);
 await page.reload(); await ready(page);
@@ -61,7 +79,7 @@ await page.getByText('Make a picture', { exact: false }).tap(); await page.getBy
 if (shots) await page.screenshot({ path: `${shots}/picture.png` });
 await page.getByText('Send it to someone').tap(); await page.waitForTimeout(200);
 const shared = await page.evaluate(() => window.shared);
-if (shared.files !== 1 || shared.text !== `Do you know what this is? https://${HOST}/`) fail(`shared: ${JSON.stringify(shared)}`);
+if (shared.files !== 1 || shared.text !== `Do you know what this is? https://${HOST}${dir}/`) fail(`shared: ${JSON.stringify(shared)}`);
 if ((await page.evaluate(() => JSON.parse(localStorage.getItem('strange-waters')).learned.sent)) !== 1) fail('a sent picture was not noted');
 await page.tap('#close'); await page.waitForTimeout(200); await page.locator('.back').tap(); await page.waitForTimeout(200);
 await page.getByText('Say how it went').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);

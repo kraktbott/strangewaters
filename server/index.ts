@@ -10,9 +10,13 @@ interface State { storage: { sql: { exec(q: string, ...v: unknown[]): Rows } } }
 interface Env { COUNTS: { idFromName(n: string): unknown; get(id: unknown): { fetch(url: string, init?: RequestInit): Promise<Response> } } }
 type Row = { day: string; what: string; n: number };
 
+/** The game's other home, which has no counter of its own. */
+const FRIENDS = ['https://kraktbott.github.io'];
+const from = (q: Request) => { const o = q.headers.get('origin') ?? ''; return o === new URL(q.url).origin || FRIENDS.includes(o) ? o : null; };
+
 /** What a request asks to add. Null when it is not from the game itself, or not a word we know. */
 export async function wanted(q: Request): Promise<Counted[] | null> {
-  if (q.method !== 'POST' || q.headers.get('origin') !== new URL(q.url).origin) return null;
+  if (q.method !== 'POST' || !from(q)) return null;
   if (Number(q.headers.get('content-length') ?? 0) > 80) return null;
   const words = [...new Set((await q.text()).slice(0, 80).split(','))];
   return words.length && words.every((w) => (COUNTED as readonly string[]).includes(w)) ? (words as Counted[]) : null;
@@ -61,7 +65,8 @@ export default {
     if (pathname === '/count') {
       const words = await wanted(q);
       if (!words) return new Response('No.', { status: 400 });
-      return book().fetch('https://counts/', { method: 'POST', body: words.join() });
+      await book().fetch('https://counts/', { method: 'POST', body: words.join() });
+      return new Response(null, { status: 204, headers: { 'access-control-allow-origin': from(q)!, vary: 'origin' } });
     }
     if (pathname === '/counts' && q.method === 'GET') return new Response(sheet((await (await book().fetch('https://counts/')).json()) as Row[]), { headers: HEAD });
     return new Response('There is nothing here but water.', { status: 404 });
