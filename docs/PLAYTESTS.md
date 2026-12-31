@@ -262,5 +262,8 @@ One check failed once on a busy machine: three quick taps in the shop bought two
 ## Round 4: at the real address
 Two phone sizes, real touch, no test tools: castable in 2.4 s, two fish each, reopened offline with nothing lost, picture sent with the link, feedback message written, no errors. The live files are the same as the build here. Spoiler notes and source are not served.
 
+### One failure not explained
+"The lake did not arrive on the other phone" came up once while eight test browsers were running. It has not come back in 12 moves of simple lakes, 33 of the same finished lake, or three later full runs, each about a second. No cause was found. The check now prints what differed. The lake being replaced is kept on the phone (`strange-waters:before`), and the code still works on the first phone, so nothing is lost if it does happen.
+
 ### Pass if
 The targets need real people and two weeks, so none is judged yet.

@@ -239,7 +239,7 @@ async function shore(size) {
   await p2.waitForFunction(() => document.getElementById('bar').className.includes('show')); await p2.tap('#b-book'); await p2.locator('.plain', { hasText: 'Keep this lake safe' }).tap();
   await p2.fill('textarea >> nth=1', text.slice(0, 300)); await p2.locator('.main', { hasText: 'Open that lake' }).tap(); if (!(await p2.textContent('#body')).includes('end of the code is missing')) fail('half a code was not refused');
   await p2.fill('textarea >> nth=1', `Here: ${text}`); await p2.locator('.main', { hasText: 'Open that lake' }).tap(); await p2.locator('.main', { hasText: 'Yes, swap them' }).tap();
-  await p2.waitForFunction((w) => 'sw' in window && JSON.stringify([sw.world.save.seed, sw.world.save.pages, sw.world.save.coins, sw.world.save.rung]) === w, was, { timeout: 20000 }).catch(() => fail('the lake did not arrive on the other phone'));
+  await p2.waitForFunction((w) => 'sw' in window && JSON.stringify([sw.world.save.seed, sw.world.save.pages, sw.world.save.coins, sw.world.save.rung]) === w, was, { timeout: 20000 }).catch(async () => fail(`the lake did not arrive on the other phone: ${was} became ${await p2.evaluate(() => ('sw' in window ? JSON.stringify([sw.world.save.seed, sw.world.save.pages, sw.world.save.coins, sw.world.save.rung]) : 'nothing') + document.getElementById('wait').className + document.getElementById('body').textContent.slice(-160))}`));
   if (errors.length) fail('console: ' + errors.join(' | '));
   await browser.close();
   return `shore ${size} ok`;

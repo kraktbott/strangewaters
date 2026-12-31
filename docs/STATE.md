@@ -14,7 +14,7 @@
 Everything from Milestones 1 and 2, and: seven shore places to visit, three people to talk to and show pages to, the journal, the story from first page to ending and what follows it, coins, the shop, traps, notes, requests, the transfer code and catch pictures.
 
 ## Broken
-Nothing known. Unproven: speed on a real phone, the phone's keyboard over the naming and code boxes, saving and sending a picture on a real phone, and what an icon on an iPhone's home screen keeps.
+Nothing known. One failure of the lake-moving check is unexplained (`docs/PLAYTESTS.md`, Milestone 4, round 4). Unproven: speed on a real phone, the phone's keyboard over the naming and code boxes, saving and sending a picture on a real phone, and what an icon on an iPhone's home screen keeps.
 
 ## Next step
 1. Wait for the owner. They invite 10 to 20 people with `docs/FRIEND_TEST.md`; nobody else may.
