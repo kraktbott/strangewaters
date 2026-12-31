@@ -262,6 +262,10 @@ One check failed once on a busy machine: three quick taps in the shop bought two
 ## Round 4: at the real address
 Two phone sizes, real touch, no test tools: castable in 2.4 s, two fish each, reopened offline with nothing lost, picture sent with the link, feedback message written, no errors. The live files are the same as the build here. Spoiler notes and source are not served.
 
+## Round 5: at the GitHub Pages address
+Two phone sizes, real touch, no test tools: castable in 1.7 to 1.9 s, fish caught, reopened offline with nothing lost, picture sent with the new link, feedback written, nothing sent anywhere else, no errors. The live files are the same as the build here. The spoiler files are not served there, though anyone can read them in the public repository.
+- A script waited 30 s without a bite. Fish were biting: the "Tap!" prompt it looked for is only shown for the first two. In 1,200 simulated casts the longest wait was 11 s.
+
 ### One failure not explained
 "The lake did not arrive on the other phone" came up once while eight test browsers were running. It has not come back in 12 moves of simple lakes, 33 of the same finished lake, or three later full runs, each about a second. No cause was found. The check now prints what differed. The lake being replaced is kept on the phone (`strange-waters:before`), and the code still works on the first phone, so nothing is lost if it does happen.
 
