@@ -12,4 +12,3 @@ Ranked. Top is next.
 8. Common fish blur together after a hundred casts. More to notice about each: what it does on the hook, what it says in the book.
 9. After the ending, a player with a full book has requests, notes, weights and odd colours. Testers would come back for a week or two, not longer.
 10. A choice of any sky under Sit makes conditions easy. Kept, because waiting real hours is worse.
-11. A preview image when the link is sent in a message. It needs the full public address.

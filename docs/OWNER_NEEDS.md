@@ -4,7 +4,7 @@
 Nothing. It runs on the same private page.
 
 ## For Milestone 4: outside testers
-1. **A public place to host the game.** Cloudflare, free plan. In the dashboard: Workers & Pages, Create, import the `strangewaters` repository. Settings:
+1. **Done.** A public place to host the game. Cloudflare, free plan. In the dashboard: Workers & Pages, Create, import the `strangewaters` repository. Settings:
    - Project name: `strangewaters` (must match `wrangler.jsonc`)
    - Production branch: `main`
    - Build command: `npm run build`

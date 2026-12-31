@@ -258,3 +258,9 @@ Nothing serious. First fish in 14 to 17 s without help; something new in each of
 | Totals showed "0%" before anyone could have come back | Says "too early to say" |
 
 One check failed once on a busy machine: three quick taps in the shop bought two things. The likely cause is that the machine's taps were too slow to count as quick, but the failed run did not record them, so this is not proven. The shop now ignores hurried taps for as long as they keep coming, and the check measures its own taps. It has passed four times since.
+
+## Round 4: at the real address
+Two phone sizes, real touch, no test tools: castable in 2.4 s, two fish each, reopened offline with nothing lost, picture sent with the link, feedback message written, no errors. The live files are the same as the build here. Spoiler notes and source are not served.
+
+### Pass if
+The targets need real people and two weeks, so none is judged yet.
