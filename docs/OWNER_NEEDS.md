@@ -4,7 +4,14 @@
 Nothing. It runs on the same private page.
 
 ## For Milestone 4: outside testers
-1. **A public place to host the game.** The private page only opens for you. Easiest is Cloudflare Pages: make a free account at pages.cloudflare.com, choose "Connect to Git", pick this repository, build command `npm run build`, output folder `dist`. Nothing to pay.
+1. **A public place to host the game.** Cloudflare, free plan. In the dashboard: Workers & Pages, Create, import the `strangewaters` repository. Settings:
+   - Project name: `strangewaters` (must match `wrangler.jsonc`)
+   - Production branch: `main`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+   - Preview builds: off
+   - Root directory, variables: leave as they are. No keys are needed.
+   The address it gives is open to anyone who has it.
 2. **A web address,** only if you want your own. The free one that comes with it is fine for a test.
 3. **10 to 20 people to invite,** ideally some who never play games. You invite them, not me.
 4. **A yes or no to counting visits.** Proposed: only totals (opened, first fish, days played), no names, nothing that identifies a phone.

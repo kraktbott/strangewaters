@@ -1,0 +1,6 @@
+{
+  // Tells Cloudflare to serve the built game, and nothing else in this repository.
+  "name": "strangewaters",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

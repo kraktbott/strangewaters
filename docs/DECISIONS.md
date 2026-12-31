@@ -79,3 +79,4 @@ Newest last. Reasons in a line or two.
 51. **The last scene plays again in full if it was interrupted.**
 52. **People say three new things a visit,** then have to get on. Their talk is the best writing in the game and was being used up in a minute.
 53. **The slowest test has a longer time limit** (20 s instead of 5). It checks exactly what it did; it only ran out of time when the machine was busy.
+54. **Hosting is Cloudflare Workers, files only.** `wrangler.jsonc` points it at `dist`, so nothing else in the repository (spoilers included) is served.
