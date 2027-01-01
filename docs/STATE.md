@@ -8,7 +8,7 @@
 
 **Milestone 3: approved** (the owner said "continue", with no changes asked for). Restore point: `9f40ea2` on main (tags cannot be pushed from here).
 
-**Milestone 4: Friend test. Build handed off, waiting for the owner to invite people.** Restore point: `0fde737` on main (tags cannot be pushed from here). Built: offline play, link in shared pictures, feedback page, two-tab fix, `docs/FRIEND_TEST.md`.
+**Milestone 4: Friend test. Build handed off, waiting for the owner to invite people.** Restore point: `4186b53` on main (tags cannot be pushed from here). Built: offline play, link in shared pictures, feedback page, two-tab fix, `docs/FRIEND_TEST.md`.
 
 ## Works
 Everything from Milestones 1 and 2, and: seven shore places to visit, three people to talk to and show pages to, the journal, the story from first page to ending and what follows it, coins, the shop, traps, notes, requests, the transfer code and catch pictures.

@@ -87,5 +87,5 @@ Newest last. Reasons in a line or two.
 59. **"Off screen" checks wait for the page to stop sliding.** They sometimes measured halfway. A button that ends off screen still fails.
 60. **Not listed by search engines yet** (`_headers`). The owner decides when it goes public.
 61. **GitHub Pages only.** The owner does not want other hosts, so everything for Cloudflare is gone.
-62. **No visit counter.** Pages serves files and cannot count, and a second service only for that is not wanted. Days opened are noted in the lake and shown in the feedback message instead. This replaces 55, and 58 for the counter. The counter's own tests went with it; commit `7362be7` still has all of it.
-63. **History rewritten on 1 January 2027,** at the owner's request, to take a personal address off the first commit. Files, dates and messages are unchanged; every commit id is new.
+62. **No visit counter.** Pages serves files and cannot count, and a second service only for that is not wanted. Days opened are noted in the lake and shown in the feedback message instead. This replaces 55, and 58 for the counter. The counter's own tests went with it; commit `eb81ed1` still has all of it.
+63. **History rewritten on 1 January 2027,** twice, at the owner's request, to take personal details out of old commits. Everything else is unchanged; commit ids are new.
